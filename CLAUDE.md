@@ -6,7 +6,9 @@ Motor que cria canais de YouTube de qualquer nicho e faz os vídeos, renderizado
 
 > **Se a pessoa quer criar um canal** ("quero um canal de…", "acha uma oportunidade", "quero modelar este canal"), use a skill `criar-canal`. Ela conduz: oportunidade e idioma (garimpo) → marca → pasta do canal → YouTube → primeiro vídeo. Os vídeos são feitos depois, de dentro da pasta do canal (skills `pautas` e `produzir`).
 
-**Estado (26/11/2026):** fase 2. Funcionam o motor geral (vídeo a partir de `roteiro.json`), o garimpo, a mídia com crédito, as vozes, a marca e o `novo-canal`. Ainda não estão aqui: o motor de mapa de satélite, o render em outra máquina e o pacote para o GitHub. O plano completo (fases, pasta do canal, GitHub, memória no render) está em `docs/PLANO.md`.
+**Estado (07/12/2026):** fase 2. Funcionam o motor geral (vídeo a partir de `roteiro.json`), o garimpo, a mídia com crédito, as vozes, a marca, as capas e o `novo-canal`. Ainda não estão aqui: o motor de mapa de satélite e o render em outra máquina. O plano completo (fases, pasta do canal, GitHub, memória no render) está em `docs/PLANO.md`, só na máquina do dono.
+
+**No GitHub (público desde 07/12/2026):** https://github.com/nxcxlxs7/motor-de-canais. Quem baixou atualiza com `git pull`.
 
 ## Regras da casa
 
@@ -15,6 +17,7 @@ Motor que cria canais de YouTube de qualquer nicho e faz os vídeos, renderizado
 - **A conferência é por código, não por agente.** Rode `compilar` e conserte todos os avisos; revise pela folha de quadros (`contato`) antes do render. Nada de agentes revisando o trabalho de outros agentes.
 - **Um subagente só, e só para pesquisa** (fatos com fonte). O resto acontece na sessão.
 - **Chaves:** ficam em `~/.motor/chaves.env`. Nunca peça, imprima ou grave uma chave em outro lugar.
+- **O repositório é público:** nos arquivos do motor não entra chave, nome de canal do dono, e-mail nem nota pessoal (o `PROXIMA-SESSAO.md` e o `docs/PLANO.md` ficam fora pelo `.gitignore`). Comentário de origem diz "de um canal em francês", nunca o nome. Commit e push só quando o dono pedir, e antes de cada push: `git grep` atrás de chaves e de nomes.
 - **Crédito de voz:** a narração tem cache por bloco. Antes de narrar com a ElevenLabs, confira o texto; para testar cenas, use a voz grátis (`"motor": "edge"`).
 - **Não quebre o vídeo de ninguém:** mudança no kit vale para todos os canais. Peça nova é melhor que mudar o comportamento padrão de uma peça que já existe; se mudar, mantenha o padrão antigo e ponha a novidade atrás de uma propriedade.
 
