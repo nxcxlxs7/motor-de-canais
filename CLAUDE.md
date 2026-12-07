@@ -17,7 +17,7 @@ Motor que cria canais de YouTube de qualquer nicho e faz os vídeos, renderizado
 - **A conferência é por código, não por agente.** Rode `compilar` e conserte todos os avisos; revise pela folha de quadros (`contato`) antes do render. Nada de agentes revisando o trabalho de outros agentes.
 - **Um subagente só, e só para pesquisa** (fatos com fonte). O resto acontece na sessão.
 - **Chaves:** ficam em `~/.motor/chaves.env`. Nunca peça, imprima ou grave uma chave em outro lugar.
-- **O repositório é público:** nos arquivos do motor não entra chave, nome de canal do dono, e-mail nem nota pessoal (o `PROXIMA-SESSAO.md` e o `docs/PLANO.md` ficam fora pelo `.gitignore`). Comentário de origem diz "de um canal em francês", nunca o nome. Commit e push só quando o dono pedir, e antes de cada push: `git grep` atrás de chaves e de nomes.
+- **O repositório é público:** nos arquivos do motor não entra chave, nome de canal do dono, e-mail nem nota pessoal (o `PROXIMA-SESSAO.md` e o `docs/PLANO.md` ficam fora pelo `.gitignore`). Comentário de origem diz "de um canal em francês", nunca o nome. Commit e push só quando o dono pedir, e antes de cada push: varrer atrás de chaves e de nomes todos os objetos que vão subir, binários também (`git rev-list --objects` + `git cat-file`), não só o `git grep` no disco. Em 07/12/2026, três `.pyc` compilados antes da troca dos nomes subiram com o nome de um canal dentro, e foi preciso refazer o histórico.
 - **Crédito de voz:** a narração tem cache por bloco. Antes de narrar com a ElevenLabs, confira o texto; para testar cenas, use a voz grátis (`"motor": "edge"`).
 - **Não quebre o vídeo de ninguém:** mudança no kit vale para todos os canais. Peça nova é melhor que mudar o comportamento padrão de uma peça que já existe; se mudar, mantenha o padrão antigo e ponha a novidade atrás de uma propriedade.
 
@@ -30,11 +30,11 @@ Motor que cria canais de YouTube de qualquer nicho e faz os vídeos, renderizado
 - `bin/limpar.mjs`: o que ocupa disco por causa do motor (Temp, partes, pastas temporárias); só apaga com `--apagar`.
 - `bin/fechar.mjs`: fecha um vídeo pronto. Regra do dono (01/12/2026): do vídeo só ficam o render final e a thumb; o título e a descrição saem depois de publicar.
 - `bin/novo-canal.mjs`: cria a pasta de um canal a partir de `molde/` (CLAUDE.md do canal, atalho `motor.mjs`, skills `pautas`, `produzir` e `niche-bending`).
-- `motor/py/garimpo.py`: hits da semana, canal, checar, idiomas (na ordem do RPM de `motor/garimpo/linguas.json`), capas.
+- `motor/py/garimpo.py`: hits da semana, canal, checar, idiomas (na ordem do RPM de `motor/garimpo/linguas.json`), capas; desde 07/12/2026 também `legenda` (texto do hit), `comentarios` (o que o público pergunta) e `mecanismos` (palavras dos títulos que puxam views), para as pautas de sequência da skill `pautas`.
 - `motor/py/midia.py`: folha de candidatos (Pexels, Pixabay, Wikimedia) e download com crédito.
 - `motor/py/vozes.py`: listar vozes por idioma e gerar amostras.
 - `motor/lib/`: `caminhos.mjs` (canal, vídeo, Python, ffmpeg), `compilar.mjs` (tempos e avisos), `render.mjs` (partes, áudio, folha de quadros), `leve.mjs` (memória).
-- `motor/py/`: `narrar.py` (ElevenLabs ou Edge, com cache), `trilha.py` (música sintetizada).
+- `motor/py/`: `narrar.py` (ElevenLabs ou Edge, com cache; `"aparar": true` corta o silêncio das pontas de cada bloco), `trilha.py` (música sintetizada).
 - `motor/remotion/`: `Video.tsx` (a composição genérica), `kit/` (as peças), `tipos.ts`.
 - `motor/assets/sons/`: efeitos sonoros fixos.
 - `docs/ROTEIRO.md`: o formato do roteiro.

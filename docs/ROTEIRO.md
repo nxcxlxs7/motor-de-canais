@@ -35,7 +35,7 @@ node bin/fechar.mjs <vídeo> [publicado] [--apagar]   fecha o vídeo: só ficam 
 {
   "titulo": "…",
   "voz": {"motor": "elevenlabs", "id": "<voice_id>", "modelo": "eleven_v4", "ajustes": {"stability": 0.5}},
-  "inicio": 0.8, "cauda": 4.0,
+  "inicio": 0.8, "cauda": 4.0, "aparar": true,
   "trilha": {"pulso": ["blocoA", "blocoB"], "tambores": ["blocoA", "blocoB"]},
   "volMusica": 0.045,
   "legenda": {"oculta": [["titre-0.2", "km0-0.3"]]},
@@ -46,6 +46,7 @@ node bin/fechar.mjs <vídeo> [publicado] [--apagar]   fecha o vídeo: só ficam 
 
 - **voz:** sem ela, vale a do `canal.json`. Voz grátis para rascunho: `{"motor": "edge", "id": "pt-BR-AntonioNeural", "velocidade": "-2%"}`. A chave da ElevenLabs fica em `~/.motor/chaves.env`, nunca no roteiro.
 - **inicio / cauda:** segundos de silêncio antes da 1ª fala e depois da última.
+- **aparar** (opcional, no roteiro ou no `canal.json`; 07/12/2026): corta o silêncio que a voz sintética deixa nas pontas de cada bloco (medido: a ElevenLabs deixa ~0,4 s no fim; o Edge, ~0,2 s no começo e ~0,9 s no fim). Aí a `pausa` vira o silêncio de verdade entre as falas e o ritmo fica mais firme (num vídeo de 44 blocos, uns 18 s a menos). O áudio no cache não muda: a etapa narrar só mede as pontas (ffmpeg, -45 dB) e o render corta. Sem ele, nada muda.
 - **trilha:** entre quais blocos entram o pulso grave e os tambores (o trecho tenso). Sem isso, a música fica calma.
 - **volMusica:** volume da trilha (0,045 fica baixo, embaixo da voz).
 - **legenda:** a legenda sai da própria fala, palavra por palavra. Em francês, `"pontuar": true` (no roteiro ou no `canal.json` › `legenda`) devolve à palavra anterior o "?", o "!", o ":" e o ";" que vêm separados por espaço. `oculta` lista trechos sem legenda (o título, o cartão final); `"legenda": false` tira toda.
@@ -62,7 +63,7 @@ node bin/fechar.mjs <vídeo> [publicado] [--apagar]   fecha o vídeo: só ficam 
 
 - **id:** nome curto do bloco, único.
 - **texto:** o que a voz diz. `{marcador}` logo antes da palavra marca o instante em que ela é dita (ids únicos no vídeo inteiro).
-- **pausa:** silêncio depois do bloco (s). 0,35 é o padrão; antes de capítulo, ~0,8.
+- **pausa:** silêncio depois do bloco (s). 0,35 é o padrão; antes de capítulo, ~0,8. Sem `aparar`, soma-se ao silêncio que a voz já deixa no fim do bloco.
 - Blocos de 15 a 35 s. O ritmo depende da voz: meça na primeira narração (caracteres ÷ segundos) e use para estimar a duração.
 
 ## Tempos
@@ -140,5 +141,6 @@ No roteiro:
 
 - `"cta": false` no cabeçalho desliga tudo neste vídeo; `"cta": {…}` troca só o que disser (ex.: `{"etiqueta": ["meio"]}`).
 - `"cta": {"quando": {"inicio": "b3:Lufthansa"}}` fixa o instante de uma etiqueta (qualquer tempo da tabela acima).
+- **Vídeo em sequência** (07/12/2026): `"cta": {"proximo": {"pergunta": "Warum ignorierte die Crew den ersten Alarm?", "capa": "proximo.jpg"}}`. A pergunta que este vídeo deixa aparece na tela final no lugar do slogan, depois de "Próximo vídeo:" na língua do canal (até 90 caracteres); a capa do próximo (em `midia/`, opcional) enche a moldura da esquerda, com a etiqueta "Próximo vídeo". O fechamento do narrador anuncia o mesmo. No Studio, o elemento "vídeo específico" vai por cima dessa moldura quando o próximo sair.
 - No YouTube Studio, os elementos de tela final (vídeo, vídeo, inscrição) vão por cima das molduras e do selo. Depois do primeiro vídeo, dá para importar a tela final de um vídeo para o outro.
 - A marca mostra as duas peças antes do primeiro vídeo: `node motor.mjs marca etiqueta telafinal cta` (o `cta.mp4` é a animação).

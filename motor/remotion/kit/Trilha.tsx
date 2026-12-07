@@ -9,7 +9,7 @@ export const TrilhaDoc: React.FC<{beats: Beat[]; sons: SomDoc[]; totalFrames: nu
   <>
     {beats.map((b) => (
       <Sequence key={b.id} from={Math.round(b.inicio * FPS)} durationInFrames={Math.ceil((b.duracao + 0.3) * FPS)} layout="none">
-        <Audio src={staticFile(b.arquivo)} />
+        <Audio src={staticFile(b.arquivo)} trimBefore={b.corte ? Math.round(b.corte * FPS) : undefined} />
       </Sequence>
     ))}
     {musica && <Audio src={staticFile(musica)} volume={(f) => volMusica * Math.min(1, f / (1.5 * FPS), (totalFrames - f) / (3 * FPS))} />}

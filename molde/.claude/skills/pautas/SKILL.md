@@ -12,7 +12,7 @@ metadata:
 O canal modela hits gringos: pega um vídeo que está fazendo muitas vezes a média do próprio canal, traduz o título e refaz o vídeo para o país do canal, com os dados de lá. As fazendas de clone chegam em 4 a 9 dias, então a pauta boa é a da semana. O idioma e o país estão em `canal.json` (`idioma`, `pais`); o assunto, em `nicho` e nas buscas de `pautas/garimpo/config.json`.
 
 **Regras que valem aqui (do `CLAUDE.md` do canal):**
-- **Título:** o do vídeo gringo, só traduzido.
+- **Título:** o do vídeo gringo, só traduzido. Exceção (dono, 07/12/2026): a pauta de **sequência** (seção "Lacunas e sequência") tem título nosso, numa fórmula de título já provada no nicho.
 - **Só título inédito:** o idioma só está livre se ninguém publicou ainda aquele título traduzido. Um clone com 15 views já tira a pauta. Tema igual com título muito diferente não tira.
 - **Nada é produzido por esta skill:** ela só propõe; a escolha é do dono.
 
@@ -23,6 +23,9 @@ node motor.mjs garimpo rodar                                        rodada da se
 node motor.mjs garimpo canal @handle --n 120                        vídeos de um canal pela razão (formatos que se repetem)
 node motor.mjs garimpo checar "busca curta" "outra" --detalhe --janela mes [--original <id do canal de origem>]
 node motor.mjs garimpo capas <folha.jpg> <id> <id> ...              folha com as capas (abrir com Read)
+node motor.mjs garimpo legenda <id> --saida <arq.txt>               o texto falado do vídeo (legenda do autor ou a automática original)
+node motor.mjs garimpo comentarios <id> --n 300 --saida <arq.txt>   os comentários mais curtidos; [?] = os que perguntam
+node motor.mjs garimpo mecanismos @origem [@outro ...] --n 200      palavras dos títulos que puxam views (num canal ou num nicho)
 ```
 
 - **Razão:** views do vídeo ÷ mediana dos últimos 30 vídeos do canal. Hit = razão alta com views de verdade.
@@ -43,9 +46,28 @@ node motor.mjs garimpo capas <folha.jpg> <id> <id> ...              folha com as
 3. **Achar a origem.** O hit pode ser cópia. Busque o padrão do título em inglês (`checar --detalhe --janela mes`): a versão mais antiga é a origem, e o título vem dela. Rode `canal` na origem: 3 vídeos ou mais acima da mediana com o mesmo jeito de título = formato provado; senão, é tema quente (aposta de um vídeo).
 4. **Conferir o título no idioma do canal.** Traduza o título como iria ao ar; faça 2 a 4 buscas curtas tiradas dele (`checar --detalhe --janela mes`, ou `ano` se o tema é antigo; `--original <id da origem>` marca a dublagem automática, que não conta). Mesmo título traduzido achado: 🔴 tomado. Tema com título bem diferente, ou nada: 🟢 livre (cite as buscas).
 5. **Capas** das pautas que sobraram, com `capas` e Read.
-6. **Ranquear de 3 a 5:** livres primeiro, depois força na origem, idade e quanto o dado do país muda o vídeo.
+6. **Ranquear de 3 a 5:** livres primeiro, depois força na origem, idade e quanto o dado do país muda o vídeo. Na dúvida entre duas, `garimpo mecanismos` na origem (e nos canais do mesmo nicho) mostra as palavras que puxam views ali: a pauta com o mecanismo forte vai na frente.
+7. **Lacunas da pauta escolhida:** quando o dono escolher, siga a seção abaixo antes de passar para a `produzir`.
 
 **Cuidado com o YouTube:** tudo em sequência, numa sessão só. Muitas buscas em paralelo fazem o YouTube pedir login.
+
+## Lacunas e sequência (07/12/2026)
+
+Um hit dá mais que um vídeo. O YouTube mostra o vídeo novo primeiro a quem viu um parecido; se essa gente fica satisfeita, ele alarga. Quem terminou o hit ficou querendo saber alguma coisa, e o vídeo que responde a isso cai no mesmo público. Pedir "mais 10 vídeos no estilo" leva ao grupo lotado ("as maiores X", "as piores X", "as mais chocantes X"): quem viu um já viu todos.
+
+Só para a pauta escolhida (não para a lista toda):
+1. **Ler o hit:** `garimpo legenda <id> --saida pautas/estudo/<id>-legenda.txt` e `garimpo comentarios <id> --saida pautas/estudo/<id>-comentarios.txt` (Read nos dois).
+2. **Escrever `pautas/estudo/<id>.md`**, curto:
+   - **Promessa:** o que o título promete e por que clicaram (a razão do vídeo);
+   - **O que não cumpriu:** o que o título promete e o vídeo deixa de fora (às vezes o narrador admite: "não deu para falar de todos");
+   - **O que perguntam:** as perguntas [?] mais curtidas, agrupadas por assunto;
+   - **O ângulo que ninguém cobriu:** nem o hit, nem as cópias (`checar`).
+3. **A nossa versão cumpre a promessa inteira.** Vai na proposta da `produzir`: é o que faz o vídeo valer mais que a dublagem e que o original.
+4. **Sequência:** de 2 a 4 pautas que respondem às lacunas, numa ordem em que cada vídeo deixa a pergunta que o seguinte responde (o fechamento anuncia o próximo e a tela final mostra a capa dele: `cta.proximo` no `docs/ROTEIRO.md` do motor).
+   - **Título:** nosso, numa fórmula de título já provada no nicho (a do hit, ou outra que o `garimpo canal` e o `mecanismos` da origem mostrem). Nunca fórmula inventada, nem um título que já existe com uma palavra trocada.
+   - **Inédito:** `checar` no idioma do canal, como qualquer pauta.
+   - **Na fila:** logo depois da pauta-mãe, com "sequência de #n" no Estado e a pergunta que cada uma deixa.
+5. **No chat:** a promessa, o que não cumpriu, as 2 a 4 pautas da sequência (título, a pergunta que responde, a que deixa) e o link do hit por extenso. O dono escolhe quais entram.
 
 ## Saída
 

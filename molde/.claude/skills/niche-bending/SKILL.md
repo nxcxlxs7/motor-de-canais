@@ -46,6 +46,7 @@ node motor.mjs garimpo capas <arquivo.jpg no scratchpad> <id> <id> ...
    - jeito da capa;
    - duração.
    Um formato precisa de 3 vídeos ou mais acima da mediana do canal. Canal com menos de 10 vídeos quase nunca prova formato: tratar o hit como tema quente.
+   **Mecanismos:** `garimpo mecanismos @origem --n 200` conta as palavras e expressões que se repetem nos títulos e quanto os vídeos com elas fazem sobre a mediana (um avião, um objeto, um povo: "P-51 Mustang", "American soldiers"). As fortes entram na dobra; as muito usadas com razão baixa mostram onde o canal insiste sem retorno.
    **Achar a origem de verdade:** buscar o padrão do título em inglês com `checar --detalhe --janela mes`. O hit do garimpo pode ser só uma cópia: no teste de 24/11, o hit dos EUA veio de um canal canadense 8 dias antes, com a mesma capa. Contar quantos países o formato já pegou e em quantos dias.
 3. **Sem canal citado.** Pegar no relatório do garimpo os canais com formato mais claro (de preferência os que têm mais de um hit) e ler cada um como no passo 2.
 4. **Olhar as capas** de todo vídeo usado, com `capas` e Read. Dizer se alguma não carregou.

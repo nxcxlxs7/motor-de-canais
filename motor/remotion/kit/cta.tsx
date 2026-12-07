@@ -1,21 +1,21 @@
 // CTA do canal (regra do dono, 28/11/2026): etiqueta de inscrição e like num canto da tela e tela final com a marca.
 // Só entram em canal com canal.json › cta: o compilar (motor/lib/compilar.mjs) põe as duas peças e os sons sozinho.
 // Tudo nas cores, fontes e símbolo do canal. Movimentos suaves, sem tremor.
-import {AbsoluteFill} from 'remotion';
+import {AbsoluteFill, Img, staticFile} from 'remotion';
 import {clamp01, janela, lerp, prog, saida, suave} from './anim';
 import {iniciais, Selo, type Simbolo} from './marca';
 import {CONF, K} from './pecas';
 import {F} from './tela';
 
-export type TextosCta = {inscrever: string; inscrito: string};
+export type TextosCta = {inscrever: string; inscrito: string; proximo: string};
 /** Os rótulos do YouTube em cada língua (o tema do canal escolhe; canal.json › cta.textos troca). */
 export const TEXTOS_CTA: Record<string, TextosCta> = {
-  de: {inscrever: 'Abonnieren', inscrito: 'Abonniert'},
-  fr: {inscrever: "S'abonner", inscrito: 'Abonné'},
-  it: {inscrever: 'Iscriviti', inscrito: 'Iscritto'},
-  es: {inscrever: 'Suscribirse', inscrito: 'Suscrito'},
-  pt: {inscrever: 'Inscrever-se', inscrito: 'Inscrito'},
-  en: {inscrever: 'Subscribe', inscrito: 'Subscribed'},
+  de: {inscrever: 'Abonnieren', inscrito: 'Abonniert', proximo: 'Nächstes Video'},
+  fr: {inscrever: "S'abonner", inscrito: 'Abonné', proximo: 'Prochaine vidéo'},
+  it: {inscrever: 'Iscriviti', inscrito: 'Iscritto', proximo: 'Prossimo video'},
+  es: {inscrever: 'Suscribirse', inscrito: 'Suscrito', proximo: 'Próximo vídeo'},
+  pt: {inscrever: 'Inscrever-se', inscrito: 'Inscrito', proximo: 'Próximo vídeo'},
+  en: {inscrever: 'Subscribe', inscrito: 'Subscribed', proximo: 'Next video'},
 };
 const rotulos = (t?: Partial<TextosCta>): TextosCta => ({...(TEXTOS_CTA[CONF.local.slice(0, 2).toLowerCase()] ?? TEXTOS_CTA.en), ...(t ?? {})});
 
@@ -110,15 +110,19 @@ export const Inscricao: React.FC<{t: number; em: number; ate: number; marca?: Ma
 /**
  * Tela final: a marca do canal em tela cheia, com 2 molduras de vídeo e o selo de inscrição nos lugares onde entram os
  * elementos de tela final do YouTube (vídeo, vídeo, inscrição). O narrador fecha com o CTA por cima.
+ * Com `proximo` (vídeo em sequência, 07/12/2026): a pergunta que este vídeo deixa aparece no lugar do slogan, e a capa
+ * do próximo vídeo enche a moldura da esquerda (onde vai o elemento "vídeo específico" do YouTube; enquanto o próximo
+ * não sai, quem vê a capa é o público). Sem `proximo`, nada muda.
  */
-export const TelaFinal: React.FC<{t: number; em: number; ate: number; marca?: MarcaVideo; textos?: Partial<TextosCta>; slogan?: string}> = ({t, em, ate, marca, textos, slogan}) => {
+export type Proximo = {pergunta?: string; capa?: string};
+export const TelaFinal: React.FC<{t: number; em: number; ate: number; marca?: MarcaVideo; textos?: Partial<TextosCta>; slogan?: string; proximo?: Proximo}> = ({t, em, ate, marca, textos, slogan, proximo}) => {
   if (t < em - 0.1 || t > ate + 0.1) return null;
   const T = rotulos(textos);
   const r = t - em;
   const a = janela(t, em, ate + 1, 0.5);
   const sobe = (atraso: number) => (1 - saida(prog(r, 0.2 + atraso, 0.9 + atraso))) * 40;
   const nome = marca?.nome ?? '';
-  const Moldura: React.FC<{x: number; atraso: number}> = ({x, atraso}) => (
+  const Moldura: React.FC<{x: number; atraso: number; capa?: string}> = ({x, atraso, capa}) => (
     <div
       style={{
         position: 'absolute', left: x, top: 250, width: 720, height: 405, borderRadius: 16, border: `4px solid ${K.destaque}`, boxSizing: 'border-box',
@@ -126,9 +130,18 @@ export const TelaFinal: React.FC<{t: number; em: number; ate: number; marca?: Ma
         transform: `translateY(${sobe(atraso)}px)`, opacity: saida(prog(r, 0.2 + atraso, 0.8 + atraso)),
       }}
     >
-      <svg viewBox="0 0 24 24" width={120} height={120} style={{opacity: 0.22}}>
-        <path d="M8 5v14l11-7z" fill={K.cinza} />
-      </svg>
+      {capa ? (
+        <>
+          <Img src={staticFile(capa)} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', borderRadius: 12}} />
+          <div style={{position: 'absolute', left: 14, top: 14, padding: '8px 18px', borderRadius: 10, backgroundColor: K.destaque, color: K.base, fontFamily: F.texto, fontWeight: 800, fontSize: 28}}>
+            {T.proximo}
+          </div>
+        </>
+      ) : (
+        <svg viewBox="0 0 24 24" width={120} height={120} style={{opacity: 0.22}}>
+          <path d="M8 5v14l11-7z" fill={K.cinza} />
+        </svg>
+      )}
     </div>
   );
   return (
@@ -136,9 +149,16 @@ export const TelaFinal: React.FC<{t: number; em: number; ate: number; marca?: Ma
       <AbsoluteFill style={{backgroundImage: 'repeating-linear-gradient(-45deg, transparent 0 46px, rgba(255,255,255,0.025) 46px 48px)'}} />
       <div style={{position: 'absolute', top: 64, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', transform: `translateY(${sobe(0) * 0.5}px)`}}>
         <div style={{fontFamily: F.titulo, fontWeight: 800, fontSize: 76, color: K.branco, lineHeight: 1}}>{nome}</div>
-        {slogan && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 34, color: K.cinza, marginTop: 14}}>{slogan}</div>}
+        {proximo?.pergunta ? (
+          <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 38, lineHeight: 1.15, color: K.branco, marginTop: 14, maxWidth: 1600, textAlign: 'center'}}>
+            <span style={{color: K.destaque}}>{T.proximo}: </span>
+            {proximo.pergunta}
+          </div>
+        ) : (
+          slogan && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 34, color: K.cinza, marginTop: 14}}>{slogan}</div>
+        )}
       </div>
-      <Moldura x={150} atraso={0.1} />
+      <Moldura x={150} atraso={0.1} capa={proximo?.capa} />
       <Moldura x={1050} atraso={0.25} />
       <div style={{position: 'absolute', top: 712, left: 0, right: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 40, transform: `translateY(${sobe(0.4)}px)`, opacity: saida(prog(r, 0.6, 1.2))}}>
         <Selo simbolo={marca?.simbolo ?? iniciais(nome || '?')} tam={200} />

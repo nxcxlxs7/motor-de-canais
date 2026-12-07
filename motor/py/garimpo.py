@@ -15,6 +15,13 @@ Uso (de qualquer pasta; o python é o do .venv do motor):
       lista os vídeos longos recentes do canal pela razão, para achar os formatos que se repetem
   garimpo.py capas <saída.jpg> <id> [<id> ...]
       junta as capas dos vídeos numa folha (para olhar as capas antes de usar um formato)
+  garimpo.py legenda <vídeo> [--saida <arq.txt>]
+      o texto falado do vídeo (a legenda do autor ou a automática da língua original), com o minuto a cada ~30 s
+  garimpo.py comentarios <vídeo> [--n 300] [--saida <arq.txt>]
+      os comentários mais curtidos (sem respostas); [?] marca os que perguntam: o que o público ficou querendo
+  garimpo.py mecanismos <canal> [<canal> ...] [--n 200] [--min 3] [--top 30]
+      palavras e expressões (1 a 3 palavras) que se repetem nos títulos e quanto os vídeos com elas fazem sobre a
+      mediana do canal: os "mecanismos" que puxam views num canal ou num nicho (vários canais)
 
 Saída da rodada: <pasta>/relatorios/AAAA-MM-DD.md e .json; estado.json guarda o que já foi visto e os canais que
 já tiveram hit (esses são revistos a cada rodada, mesmo fora das buscas). Veio de um projeto anterior (scripts/garimpo.py).
@@ -78,8 +85,17 @@ def canal(cid: str, cache: dict, n: int = 30) -> dict:
     """Inscritos e views, data aproximada e duração dos n vídeos longos mais recentes do canal."""
     chave = (cid, n)
     if chave not in cache:
-        d = ytdlp(url_canal(cid), n)
-        vids = {e["id"]: {"views": e.get("view_count"), "ts": e.get("timestamp"), "titulo": e.get("title"), "dur": e.get("duration")}
+        for tentativa in range(3):
+            d = ytdlp(url_canal(cid), n)
+            ents = [e for e in d.get("entries", []) if e and e.get("id")]
+            # às vezes a lista inteira vem sem views (falha passageira): repetir. Lista com parte das views é outra
+            # coisa: o yt-dlp não lê as views de alguns vídeos de certos canais, e repetir não muda (07/12/2026)
+            if not ents or any(e.get("view_count") for e in ents):
+                break
+            time.sleep(4 * (tentativa + 1))
+        else:
+            print(f"  aviso: o canal {cid} veio sem nenhuma view em 3 tentativas", flush=True)
+        vids ={e["id"]: {"views": e.get("view_count"), "ts": e.get("timestamp"), "titulo": e.get("title"), "dur": e.get("duration")}
                 for e in d.get("entries", []) if e and e.get("id")}
         cache[chave] = {"nome": d.get("channel") or "", "handle": d.get("uploader_id") or "", "id": d.get("channel_id") or cid,
                         "inscritos": d.get("channel_follower_count"), "videos": vids}
@@ -270,6 +286,201 @@ def ler_canal(args: list[str]) -> None:
         print(f"{razao:>5.1f}×  {k(v['views']):>8}  {idade:>5}  {mmss(v['dur']):>5}  {vid}  {v['titulo']}")
 
 
+def id_video(x: str) -> str:
+    """Id de 11 caracteres a partir do id, do link watch?v=, youtu.be/ ou /shorts/."""
+    m = re.search(r"(?:v=|youtu\.be/|/shorts/|/live/)([\w-]{11})", x)
+    return m.group(1) if m else x.strip()
+
+
+def info_video(vid: str, extra: list[str] | None = None) -> dict:
+    """Dados completos de um vídeo (yt-dlp -J, sem baixar), com 3 tentativas."""
+    args = [sys.executable, "-m", "yt_dlp", "-J", "--skip-download", "--no-warnings", *(extra or []), f"https://www.youtube.com/watch?v={vid}"]
+    for tentativa in range(3):
+        r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8")
+        if r.returncode == 0 and r.stdout.strip():
+            return json.loads(r.stdout)
+        time.sleep(5 * (tentativa + 1))
+    sys.exit(f"Não consegui ler o vídeo {vid}: {r.stderr.strip()[-300:]}")
+
+
+def baixar_texto(url: str) -> str:
+    """GET simples; o YouTube responde 429 quando se pede legenda rápido demais: espera e tenta de novo."""
+    import urllib.error
+    import urllib.request
+    for espera in (0, 8, 20, 45):
+        time.sleep(espera)
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            return urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as erro:
+            if erro.code != 429:
+                raise
+    sys.exit("O YouTube recusou a legenda (429, pedidos demais): espere uns minutos e rode de novo.")
+
+
+def vtt_para_texto(vtt: str, cada: int = 30) -> str:
+    """Legenda VTT em texto corrido, com [m:ss] a cada `cada` segundos. A automática repete cada linha ao rolar: sai."""
+    saida, vistos, ultimo = [], set(), -cada
+    for ln in vtt.splitlines():
+        m = re.match(r"(\d+):(\d\d):(\d\d)\.\d+ -->", ln) or re.match(r"(\d\d):(\d\d)\.\d+ -->", ln)
+        if m:
+            g = [int(x) for x in m.groups()]
+            s = g[0] * 3600 + g[1] * 60 + g[2] if len(g) == 3 else g[0] * 60 + g[1]
+            if s - ultimo >= cada:
+                saida.append(f"\n[{s // 60}:{s % 60:02d}] ")
+                ultimo = s
+            continue
+        if not ln.strip() or ln.startswith(("WEBVTT", "Kind:", "Language:", "NOTE")) or ln.strip().isdigit():
+            continue
+        txt = re.sub(r"<[^>]+>", "", ln).strip()
+        if txt and txt not in vistos:
+            vistos.add(txt)
+            saida.append(txt + " ")
+    return "".join(saida).strip() + "\n"
+
+
+def escrever(texto: str, ops: dict) -> None:
+    if ops.get("--saida"):
+        arq = Path(ops["--saida"])
+        arq.parent.mkdir(parents=True, exist_ok=True)
+        arq.write_text(texto, encoding="utf-8")
+        print(f"{len(texto)} caracteres -> {arq}")
+    else:
+        print(texto)
+
+
+def legenda(args: list[str]) -> None:
+    """O texto falado de um vídeo: a legenda do autor na língua do vídeo ou, sem ela, a automática original."""
+    soltos, ops = opcoes(args, ("--saida",))
+    vid = id_video(soltos[0])
+    d = info_video(vid)
+    lingua = (d.get("language") or "").split("-")[0].lower()
+    manuais, autos = d.get("subtitles") or {}, d.get("automatic_captions") or {}
+    escolha = None
+    for fonte, chaves in (("do autor", [c for c in manuais if lingua and c.split("-")[0].lower() == lingua and c != "live_chat"]),
+                          ("automática", [c for c in autos if c.endswith("-orig") and (not lingua or c.split("-")[0].lower() == lingua)]),
+                          ("automática", [c for c in autos if lingua and c.lower() == lingua]),
+                          ("automática", [c for c in autos if c.endswith("-orig")])):
+        if chaves:
+            escolha = (fonte, chaves[0], (manuais if fonte == "do autor" else autos)[chaves[0]])
+            break
+    if not escolha:
+        sys.exit(f"O vídeo {vid} não tem legenda (nem automática). Língua informada: {d.get('language') or '?'}.")
+    fonte, chave_leg, formatos = escolha
+    url = next((f["url"] for f in formatos if f.get("ext") == "vtt"), None)
+    if not url:
+        sys.exit(f"A legenda {chave_leg} do vídeo {vid} não vem em VTT.")
+    cab = (f"# {d.get('title')}\n{d.get('channel')} · {k(d.get('view_count'))} views · {mmss(d.get('duration'))} · "
+           f"publicado em {d.get('upload_date') or '?'} · https://www.youtube.com/watch?v={vid}\nLegenda {fonte} ({chave_leg}).\n\n")
+    escrever(cab + vtt_para_texto(baixar_texto(url)), ops)
+
+
+def comentarios(args: list[str]) -> None:
+    """Os comentários mais curtidos de um vídeo (só os de primeiro nível), do mais curtido para o menos."""
+    soltos, ops = opcoes(args, ("--n", "--saida"))
+    vid = id_video(soltos[0])
+    n = int(ops.get("--n", 300))
+    d = info_video(vid, ["--write-comments", "--extractor-args", f"youtube:comment_sort=top;max_comments={n},{n},0,0"])
+    lista = [c for c in (d.get("comments") or []) if c.get("parent", "root") == "root" and (c.get("text") or "").strip()]
+    lista.sort(key=lambda c: -(c.get("like_count") or 0))
+    pergunta = lambda t: bool(re.search(r"[?¿]", re.sub(r"https?://\S+", "", t)))  # o "?" de um link não é pergunta
+    linhas = [f"# Comentários: {d.get('title')}",
+              f"{d.get('channel')} · {k(d.get('view_count'))} views · {k(d.get('comment_count'))} comentários no total · https://www.youtube.com/watch?v={vid}",
+              f"{len(lista)} lidos (os mais curtidos, sem as respostas); {sum(pergunta(c['text']) for c in lista)} perguntam [?]; [canal] = o dono do canal.", "",
+              " likes  comentário"]
+    for c in lista:
+        txt = re.sub(r"\s+", " ", c["text"]).strip()
+        marcas = ("[fixado] " if c.get("is_pinned") else "") + ("[canal] " if c.get("author_is_uploader") else "") + ("[?] " if pergunta(txt) else "")
+        linhas.append(f"{k(c.get('like_count') or 0):>6}  {marcas}{txt[:400]}{'…' if len(txt) > 400 else ''}")
+    escrever("\n".join(linhas) + "\n", ops)
+
+
+# palavras que sozinhas não dizem nada: não abrem nem fecham uma expressão (inglês, português, espanhol, francês,
+# alemão e italiano, que são as línguas dos canais do motor)
+VAZIAS = set("""
+a an the of to in on at for from by with and or but is are was were be been it its this that these those as into than
+then so if not no yes you your we our they their he his she her i my me them what why how who when where which
+will would can could should do does did has have had just only even still ever never more most very about after before
+over under up down out off all any every each one two three vs
+o os as um uma uns umas de do da dos das no na nos nas em por para pelo pela com sem e ou mas que se é foi são ser à às ao aos
+seu sua seus suas ele ela eles elas isso esse essa este esta isto aqui ali como quando onde quem porque mais menos
+muito muita já ainda nunca sempre
+el la los las un una unos unas del al y en con sin por para es fue son su sus lo le se que como cuando donde quien
+porqué más menos muy ya
+le les une des du au aux et ou en dans sur pour par avec sans est sont été ce cette ces qui quoi comment quand où
+plus moins très son sa ses leur leurs il elle ils elles on ne pas
+der die das ein eine einer eines einem einen und oder in im am an auf für mit ohne von vom zu zum zur ist sind war
+wurde den dem des wie was wer wann wo warum nicht kein keine mehr sehr noch nur auch sich es er sie wir ihr
+il lo la gli le uno una dei degli delle di da del della e o in con senza per su è sono era che come quando dove chi
+perché più meno molto
+""".split())
+
+
+def palavras_titulo(t: str) -> list[str]:
+    t = t.lower().replace("’", "'")
+    t = re.sub(r"\b(\w)\.(\w)\.", r"\1\2", t)  # U.S. -> us
+    return [re.sub(r"'s$", "", w) for w in re.findall(r"[\w][\w'\-]*", t)]
+
+
+def mecanismos(args: list[str]) -> None:
+    """Expressões que se repetem nos títulos e a força delas: razão mediana dos vídeos que as usam (cada vídeo sobre a
+    mediana do próprio canal). Com vários canais, junta tudo: dá o mapa do nicho."""
+    soltos, ops = opcoes(args, ("--n", "--min", "--top"))
+    n, minimo, top = int(ops.get("--n", 200)), int(ops.get("--min", 3)), int(ops.get("--top", 30))
+    cache: dict = {}
+    vids: dict = {}  # id -> (razão, views, título, canal)
+    for x in soltos:
+        c = canal(x, cache, n)
+        lidos = 0
+        for vid, v in c["videos"].items():
+            razao, _ = avaliar(vid, v["views"] or 0, c)
+            if razao is not None and v.get("titulo") and v["views"]:
+                vids[vid] = (razao, v["views"], v["titulo"], c["nome"])
+                lidos += 1
+        falta = len(c["videos"]) - lidos
+        dica = f" (o YouTube não mandou as views de {falta}; um --n maior costuma trazer mais)" if falta > len(c["videos"]) / 3 else ""
+        print(f"{c['nome']} ({c['handle'] or c['id']}): {lidos} vídeos longos com views{dica}", flush=True)
+    if not vids:
+        sys.exit("Nenhum vídeo lido.")
+    grupos: dict = {}  # expressão -> set de vídeos
+    for vid, (_, _, titulo, _) in vids.items():
+        ws = palavras_titulo(titulo)
+        for tam in (1, 2, 3):
+            for i in range(len(ws) - tam + 1):
+                g = ws[i:i + tam]
+                if g[0] in VAZIAS or g[-1] in VAZIAS or g[0].isdigit():
+                    continue
+                if tam == 1 and (len(g[0]) < 3 or g[0].isdigit()):
+                    continue
+                grupos.setdefault(" ".join(g), set()).add(vid)
+    grupos = {g: s for g, s in grupos.items() if len(s) >= minimo}
+    # "mustang" e "p-51 mustang" nos mesmos vídeos: fica só a expressão maior
+    por_conjunto: dict = {}
+    for g, s in grupos.items():
+        por_conjunto.setdefault(frozenset(s), []).append(g)
+    final = []
+    for s, gs in por_conjunto.items():
+        for g in gs:
+            if not any(g != h and f" {g} " in f" {h} " for h in gs):
+                rs = sorted(vids[v][0] for v in s)
+                final.append({"g": g, "n": len(s), "razao": statistics.median(rs), "hits": sum(r >= 2 for r in rs),
+                              "views": sum(vids[v][1] for v in s), "canais": len({vids[v][3] for v in s}),
+                              "ex": [vids[v][2] for v in sorted(s, key=lambda v: -vids[v][0])[:2]]})
+    total_hits = sum(r >= 2 for r, *_ in vids.values())
+    print(f"\n{len(vids)} vídeos · {total_hits} fazem 2× a mediana do canal ou mais · expressões em {minimo} vídeos ou mais")
+    print("Razão = views do vídeo ÷ mediana dos outros vídeos do canal; a coluna é a razão mediana dos vídeos com a expressão.")
+    varios = len(soltos) > 1
+
+    def tabela(itens: list, titulo: str) -> None:
+        print(f"\n{titulo}\n razão  vídeos  ≥2×     views {' canais' if varios else ''}  expressão · melhores títulos")
+        for x in itens:
+            ex = " | ".join(t[:70] for t in x["ex"])
+            print(f"{x['razao']:>5.1f}×  {x['n']:>6}  {x['hits']:>3}  {k(x['views']):>8} {str(x['canais']).rjust(7) if varios else ''}  {x['g']} · {ex}")
+
+    tabela(sorted(final, key=lambda x: (-x["razao"], -x["n"]))[:top], "Mais fortes (as que puxam views):")
+    tabela(sorted(final, key=lambda x: (-x["n"], -x["razao"]))[:15], "Mais usadas (onde o canal insiste):")
+
+
 def capas(args: list[str]) -> None:
     """Junta as capas (mqdefault, 320 px) de vários vídeos numa folha só, com o id em cada uma."""
     import io
@@ -318,7 +529,8 @@ def idiomas(args: list[str]) -> None:
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    comandos = {"rodar": rodar, "checar": checar, "idiomas": idiomas, "canal": ler_canal, "capas": capas}
+    comandos = {"rodar": rodar, "checar": checar, "idiomas": idiomas, "canal": ler_canal, "capas": capas,
+                "legenda": legenda, "comentarios": comentarios, "mecanismos": mecanismos}
     if len(sys.argv) > 1 and sys.argv[1] in comandos:
         comandos[sys.argv[1]](sys.argv[2:])
     else:

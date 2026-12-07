@@ -21,6 +21,7 @@ node motor.mjs <vídeo> capa <imagem> "LINHA 1" ["LINHA 2"]   uma capa só, sem 
 node motor.mjs midia folha <vídeo> <nome> "<busca>" [--fonte pexels|pixabay|wikimedia] [--tipo video|foto]
 node motor.mjs midia baixar <vídeo> <nome> <números> [--como <arquivo>]
 node motor.mjs garimpo rodar | checar "<busca>" --detalhe | idiomas <buscas.json> | canal @handle | capas <folha.jpg> <ids>
+node motor.mjs garimpo legenda <id> | comentarios <id> | mecanismos @canal [@outro…]   texto do hit, o que o público pergunta, palavras que puxam views
 node motor.mjs vozes listar edge|elevenlabs [--lingua xx] | amostra <pasta> <texto.txt> <voz.json>…
 node motor.mjs marca                      logo, banner e prancha em marca/
 node motor.mjs limpar [--apagar]          o que ocupa disco (só mostra; --apagar apaga o seguro, com o OK do dono)
@@ -32,7 +33,7 @@ O formato do `roteiro.json` está em `{{motor}}/docs/ROTEIRO.md`, e as peças do
 ## Regras do canal
 
 O dono decide as regras; cada regra nova entra aqui, com a data. As de partida:
-- **Título:** o do vídeo modelado, só traduzido. O título é o que mais pesa.
+- **Título:** o do vídeo modelado, só traduzido. O título é o que mais pesa. Exceção (07/12/2026): a pauta de sequência (a lacuna que o hit deixou; skill `pautas`) tem título nosso, numa fórmula de título já provada no nicho.
 - **Idioma livre só com título inédito:** se alguém já publicou o título traduzido (com quaisquer views), a pauta está tomada. Tema igual com título bem diferente não tira.
 - **Propor antes de narrar:** título, gancho e estrutura vão para o dono antes de gastar voz.
 - **Link do modelado:** toda pauta ou proposta vai no chat com o link do vídeo gringo de origem, por extenso.

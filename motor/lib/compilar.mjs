@@ -148,7 +148,16 @@ export const compilar = (video) => {
         const dur = total - emTF;
         if (dur < Math.min(segTF, 10) - 0.5) avisos.push(`cta: a tela final ficou com ${dur.toFixed(1)} s (o canal pede ${segTF}); rode a etapa narrar de novo`);
         if (dur > 20) avisos.push(`cta: a tela final ficou com ${dur.toFixed(1)} s; o YouTube só põe os elementos de tela final nos últimos 20 s (encurte o fechamento)`);
-        fxCta.push({tipo: 'telafinal', em: emTF, ate: total + 0.1, marca: marcaVideo, ...(cta.slogan ?? marcaCanal.slogan ? {slogan: cta.slogan ?? marcaCanal.slogan} : {}), ...textos});
+        // vídeo em sequência (07/12/2026): "cta": {"proximo": {"pergunta": "…", "capa": "<arquivo em midia/>"}} no roteiro
+        let proximo = null;
+        if (cta.proximo && typeof cta.proximo === 'object') {
+          const {pergunta, capa} = cta.proximo;
+          if (pergunta && pergunta.length > 90) avisos.push(`cta.proximo: a pergunta tem ${pergunta.length} caracteres; acima de 90 ela passa de 2 linhas e encosta nas molduras`);
+          if (capa && !fs.existsSync(path.join(video.midia, capa))) avisos.push(`cta.proximo: a capa ${capa} não existe em midia/`);
+          if (!pergunta && !capa) avisos.push('cta.proximo: sem "pergunta" nem "capa", não aparece nada');
+          proximo = {...(pergunta ? {pergunta} : {}), ...(capa && fs.existsSync(path.join(video.midia, capa)) ? {capa: `midia/${capa}`} : {})};
+        }
+        fxCta.push({tipo: 'telafinal', em: emTF, ate: total + 0.1, marca: marcaVideo, ...(cta.slogan ?? marcaCanal.slogan ? {slogan: cta.slogan ?? marcaCanal.slogan} : {}), ...textos, ...(proximo ? {proximo} : {})});
         ocultaCta.push([emTF, total + 1]);
         if (comSom) sonsCta.push({t: emTF, arq: 'sons/whoosh.wav', vol: 0.12});
       }

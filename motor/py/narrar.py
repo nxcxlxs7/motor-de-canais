@@ -7,6 +7,9 @@ A voz vem do roteiro.json do vídeo ou, sem ela, do canal.json do canal:
   "voz": {"motor": "elevenlabs", "id": "<voice_id>", "modelo": "eleven_v4", "ajustes": {"stability": 0.5}}
 Marcadores {id} no texto, logo antes da palavra, viram instantes em "marcas" no gerado/timeline.json.
 Mexer só nos marcadores não gera a voz de novo (o cache, em gerado/narracao/cache-<motor>.json, usa o texto limpo).
+"aparar": true (no roteiro ou no canal.json) corta o silêncio que a voz sintética deixa nas pontas de cada bloco
+(ElevenLabs: ~0,4 s no fim; Edge: ~0,2 s no começo e ~0,9 s no fim, medidos em 07/12/2026); aí a "pausa" de cada
+bloco passa a ser o silêncio de verdade entre as falas. Sem ele, nada muda.
 
 Chave da ElevenLabs (nunca vai para o roteiro nem para o repositório): variável ELEVENLABS_API_KEY, uma linha
 ELEVENLABS_API_KEY=... em ~/.motor/chaves.env ou, no Windows, a variável do perfil do usuário (registro).
@@ -26,6 +29,7 @@ import urllib.request
 from pathlib import Path
 
 MARCA = re.compile(r"\{([A-Za-z0-9_\-]+)\}")
+FPS = 30  # o mesmo de motor/remotion/kit/tempo.ts: o corte do começo cai num quadro inteiro, como o Remotion corta
 API = "https://api.elevenlabs.io/v1/text-to-speech/{voz}/with-timestamps?output_format=mp3_44100_128"
 
 
@@ -35,6 +39,18 @@ def duracao(arq: Path) -> float:
         capture_output=True, text=True, check=True,
     )
     return float(out.stdout.strip())
+
+
+def fala(arq: Path) -> list[float]:
+    """[início, fim] da fala no arquivo (ffmpeg silencedetect a -45 dB): o silêncio das pontas fica de fora."""
+    out = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(arq), "-af", "silencedetect=noise=-45dB:d=0.08", "-f", "null", "-"],
+                         capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
+    dur = duracao(arq)
+    comecos = [float(x) for x in re.findall(r"silence_start: (-?[\d.]+)", out)]
+    fins = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", out)]
+    ini = fins[0] if comecos and comecos[0] <= 0.01 and fins else 0.0
+    fim = comecos[-1] if comecos and comecos[-1] > ini and (len(fins) < len(comecos) or fins[-1] >= dur - 0.05) else dur
+    return [round(ini, 3), round(fim, 3)] if fim - ini > 0.2 else [0.0, round(dur, 3)]
 
 
 def normaliza(s: str) -> str:
@@ -187,6 +203,7 @@ def main() -> None:
     if motor == "elevenlabs" and not voz.get("id"):
         sys.exit("Falta o id da voz da ElevenLabs em \"voz\": {\"id\": ...}.")
     chave_el = None  # só é procurada quando algum bloco precisa de voz nova (com tudo no cache, não precisa de chave)
+    aparar = bool(rot.get("aparar", canal.get("aparar", False)))
 
     pasta_audio = video / "gerado" / "narracao"
     pasta_audio.mkdir(parents=True, exist_ok=True)
@@ -199,7 +216,7 @@ def main() -> None:
     # sem gerar de novo: o nome do arquivo leva o número do bloco, que muda quando se insere um bloco antes (28/11/2026)
     por_hash = {v.get("hash"): k for k, v in cache.items() if v.get("hash") and (pasta_audio / k).exists()}
     t = rot.get("inicio", 1.0)
-    beats, marcas, novos, chars = [], {}, 0, 0
+    beats, marcas, novos, chars, aparado = [], {}, 0, 0, 0.0
     for i, (b, (limpo, tokens, mks)) in enumerate(zip(rot["beats"], limpos), 1):
         arq = pasta_audio / f"{i:02d}-{b['id']}{'-el' if motor == 'elevenlabs' else ''}.mp3"
         h = hashlib.sha1(json.dumps([motor, voz.get("id"), voz.get("velocidade"), voz.get("modelo"), voz.get("estabilidade"), voz.get("estilo"), json.dumps(voz.get("ajustes"), sort_keys=True), limpo]).encode()).hexdigest()
@@ -237,6 +254,17 @@ def main() -> None:
             cache[arq.name] = {"hash": h, "palavras": palavras}
             arq_cache.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
         dur = duracao(arq)
+        corte = 0.0
+        if aparar:
+            if "fala" not in cache[arq.name]:  # medido uma vez por áudio (some com o áudio quando o texto muda)
+                cache[arq.name]["fala"] = fala(arq)
+                arq_cache.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
+            ini, fim = cache[arq.name]["fala"]
+            corte = int(max(0.0, ini - 0.03) * FPS) / FPS  # 30 ms de folga antes da 1ª sílaba
+            novo = round(min(dur, fim + 0.1) - corte, 3)  # 100 ms depois da última, para não comer o fim da palavra
+            aparado += dur - novo
+            dur = novo
+            palavras = [{**p, "inicio": round(min(dur, max(0.0, p["inicio"] - corte)), 3), "fim": round(min(dur, max(0.0, p["fim"] - corte)), 3)} for p in palavras]
         palavras = alinhar(limpo, [dict(p) for p in palavras])
         inicios, pos = [], 0
         for tk in tokens:
@@ -253,6 +281,7 @@ def main() -> None:
             "arquivo": f"narracao/{arq.name}",
             "inicio": round(t, 3),
             "duracao": round(dur, 3),
+            **({"corte": round(corte, 3)} if corte else {}),
             "palavras": [{"texto": p["texto"], "inicio": round(t + p["inicio"], 3), "fim": round(t + p["fim"], 3)} for p in palavras],
         })
         t += dur + b.get("pausa", 0.35)
@@ -273,6 +302,8 @@ def main() -> None:
     )
     print(f"{len(beats)} blocos, {total:.1f} s ({total / 60:.1f} min), {len(marcas)} marcadores -> {saida}")
     print(f"caracteres: {chars} no roteiro, {novos} gerados agora ({motor})")
+    if aparar:
+        print(f"aparar: {aparado:.1f} s de silêncio tirados das pontas dos blocos")
 
 
 if __name__ == "__main__":

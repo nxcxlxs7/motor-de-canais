@@ -9,6 +9,8 @@ export type Beat = {
   arquivo: string;
   inicio: number;
   duracao: number;
+  /** Segundos cortados do começo do áudio ("aparar": true no roteiro ou no canal; motor/py/narrar.py). */
+  corte?: number;
   palavras: Palavra[];
   /** Início do bloco seguinte (ou fim do vídeo). */
   fim: number;
