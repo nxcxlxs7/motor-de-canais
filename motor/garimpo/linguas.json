@@ -1,0 +1,11 @@
+{
+  "_leia": "Idiomas de destino, do que paga mais (RPM) para o que paga menos. O garimpo testa nesta ordem e o primeiro idioma em que o título traduzido ainda não existe vira o idioma do canal. A língua do vídeo original sai da lista. Mude a ordem à vontade: ela é só um ponto de partida.",
+  "ordem": [
+    {"codigo": "de", "nome": "alemão", "pais": "Alemanha", "local": "de-DE"},
+    {"codigo": "fr", "nome": "francês", "pais": "França", "local": "fr-FR"},
+    {"codigo": "it", "nome": "italiano", "pais": "Itália", "local": "it-IT"},
+    {"codigo": "es", "nome": "espanhol", "pais": "Espanha", "local": "es-ES"},
+    {"codigo": "en", "nome": "inglês trocando o país (Reino Unido ou Austrália)", "pais": "Reino Unido", "local": "en-GB"},
+    {"codigo": "pt", "nome": "português", "pais": "Brasil", "local": "pt-BR"}
+  ]
+}

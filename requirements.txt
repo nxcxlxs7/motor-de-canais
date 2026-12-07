@@ -1,0 +1,5 @@
+# Dependências do Python do motor (o bin/instalar.mjs cria o .venv e instala isto)
+numpy>=2.0
+edge-tts>=7.0
+pillow>=10.0
+yt-dlp>=2026.10

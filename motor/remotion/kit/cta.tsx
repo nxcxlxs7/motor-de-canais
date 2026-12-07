@@ -1,0 +1,149 @@
+// CTA do canal (regra do dono, 28/11/2026): etiqueta de inscrição e like num canto da tela e tela final com a marca.
+// Só entram em canal com canal.json › cta: o compilar (motor/lib/compilar.mjs) põe as duas peças e os sons sozinho.
+// Tudo nas cores, fontes e símbolo do canal. Movimentos suaves, sem tremor.
+import {AbsoluteFill} from 'remotion';
+import {clamp01, janela, lerp, prog, saida, suave} from './anim';
+import {iniciais, Selo, type Simbolo} from './marca';
+import {CONF, K} from './pecas';
+import {F} from './tela';
+
+export type TextosCta = {inscrever: string; inscrito: string};
+/** Os rótulos do YouTube em cada língua (o tema do canal escolhe; canal.json › cta.textos troca). */
+export const TEXTOS_CTA: Record<string, TextosCta> = {
+  de: {inscrever: 'Abonnieren', inscrito: 'Abonniert'},
+  fr: {inscrever: "S'abonner", inscrito: 'Abonné'},
+  it: {inscrever: 'Iscriviti', inscrito: 'Iscritto'},
+  es: {inscrever: 'Suscribirse', inscrito: 'Suscrito'},
+  pt: {inscrever: 'Inscrever-se', inscrito: 'Inscrito'},
+  en: {inscrever: 'Subscribe', inscrito: 'Subscribed'},
+};
+const rotulos = (t?: Partial<TextosCta>): TextosCta => ({...(TEXTOS_CTA[CONF.local.slice(0, 2).toLowerCase()] ?? TEXTOS_CTA.en), ...(t ?? {})});
+
+/** Instantes da etiqueta, em segundos depois do `em`. O compilar põe os sons nesses mesmos instantes (ETIQUETA_T lá). */
+export const ETIQUETA_T = {entra: 0.5, clique: 1.4, like: 2.4, cursorSai: 3.1};
+
+export type MarcaVideo = {nome: string; simbolo?: Simbolo};
+export type Canto = 'superior-direito' | 'superior-esquerdo' | 'inferior-direito' | 'inferior-esquerdo';
+
+// Ícone "thumb_up" do Material Icons (Google, licença Apache 2.0).
+const JOINHA = 'M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z';
+const CERTO = 'M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z';
+
+const Cursor: React.FC<{x: number; y: number; esc: number; a: number}> = ({x, y, esc, a}) => (
+  <svg viewBox="0 0 28 36" width={34} height={44} style={{position: 'absolute', left: x, top: y, opacity: a, transform: `scale(${esc})`, transformOrigin: '2px 2px', filter: 'drop-shadow(0 3px 6px rgba(0,0,0,0.5))'}}>
+    <path d="M2 2 L2 30 L9.5 23 L14.5 34 L19 32 L14 21.5 L24 21.5 Z" fill="#FFFFFF" stroke="#111111" strokeWidth={2} strokeLinejoin="round" />
+  </svg>
+);
+
+/** Desce e volta uma vez no clique (sem tremer). */
+const aperto = (r: number, em: number, fundo = 0.07) => 1 - fundo * Math.sin(Math.PI * clamp01((r - em) / 0.24));
+
+/**
+ * Etiqueta de inscrição e like: selo e nome do canal, o botão de inscrição (que vira "inscrito") e o joinha (que se
+ * pinta), com um cursor que clica nos dois. Fica num canto, fora da faixa da legenda.
+ */
+export const Inscricao: React.FC<{t: number; em: number; ate: number; marca?: MarcaVideo; canto?: Canto; textos?: Partial<TextosCta>; escala?: number}> = ({
+  t, em, ate, marca, canto = 'superior-direito', textos, escala = 1,
+}) => {
+  if (t < em - 0.1 || t > ate + 0.1) return null;
+  const T = rotulos(textos);
+  const r = t - em;
+  const direita = canto.endsWith('direito');
+  const cima = canto.startsWith('superior');
+  const entra = saida(prog(r, 0, ETIQUETA_T.entra));
+  const sai = suave(prog(t, ate - 0.45, ate));
+  const a = Math.min(entra, 1 - sai);
+  const dx = (1 - entra + sai) * (direita ? 80 : -80);
+  const clicado = r >= ETIQUETA_T.clique;
+  const curtido = r >= ETIQUETA_T.like;
+  // cursor: entra por baixo, vai ao botão, clica, vai ao joinha, clica e some (coordenadas na caixa dos botões)
+  const ida = suave(prog(r, 0.7, ETIQUETA_T.clique - 0.08));
+  const volta = suave(prog(r, ETIQUETA_T.clique + 0.35, ETIQUETA_T.like - 0.08));
+  const cx = r < ETIQUETA_T.clique + 0.35 ? lerp(380, 150, ida) : lerp(150, 300, volta);
+  const cy = r < ETIQUETA_T.clique + 0.35 ? lerp(120, 36, ida) : 36;
+  const escCursor = Math.min(aperto(r, ETIQUETA_T.clique, 0.16), aperto(r, ETIQUETA_T.like, 0.16));
+  const aCursor = janela(r, 0.6, ETIQUETA_T.cursorSai + 0.35, 0.25);
+  const nome = marca?.nome ?? '';
+  return (
+    <div
+      style={{
+        position: 'absolute', ...(cima ? {top: 46} : {bottom: 196}), ...(direita ? {right: 56} : {left: 56}),
+        opacity: a, transform: `translateX(${dx}px) scale(${escala})`, transformOrigin: `${cima ? 'top' : 'bottom'} ${direita ? 'right' : 'left'}`,
+        display: 'flex', alignItems: 'center', gap: 20, padding: '12px 22px 12px 12px', borderRadius: 60,
+        backgroundColor: `${K.base}F2`, border: `2px solid ${K.destaque}66`, boxShadow: '0 10px 30px rgba(0,0,0,0.45)',
+      }}
+    >
+      <Selo simbolo={marca?.simbolo ?? iniciais(nome || '?')} tam={80} />
+      {nome && <div style={{fontFamily: F.titulo, fontWeight: 800, fontSize: 32, color: K.branco, maxWidth: 380, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>{nome}</div>}
+      <div style={{position: 'relative', width: 332, height: 64, flexShrink: 0}}>
+        <div
+          style={{
+            position: 'absolute', left: 0, top: 0, width: 254, height: 64, borderRadius: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+            backgroundColor: clicado ? K.base2 : K.destaque, color: clicado ? K.cinza : K.base, border: `2px solid ${clicado ? K.cinza : K.destaque}`, boxSizing: 'border-box',
+            fontFamily: F.texto, fontWeight: 800, fontSize: 27, transform: `scale(${aperto(r, ETIQUETA_T.clique)})`,
+          }}
+        >
+          {clicado && (
+            <svg viewBox="0 0 24 24" width={30} height={30}>
+              <path d={CERTO} fill={K.cinza} />
+            </svg>
+          )}
+          {clicado ? T.inscrito : T.inscrever}
+        </div>
+        <div
+          style={{
+            position: 'absolute', left: 268, top: 0, width: 64, height: 64, borderRadius: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            backgroundColor: curtido ? K.destaque : 'transparent', border: `2px solid ${curtido ? K.destaque : K.cinza}`, boxSizing: 'border-box',
+            transform: `scale(${aperto(r, ETIQUETA_T.like, 0.1)})`,
+          }}
+        >
+          <svg viewBox="0 0 24 24" width={32} height={32}>
+            <path d={JOINHA} fill={curtido ? K.base : K.branco} />
+          </svg>
+        </div>
+        {aCursor > 0 && <Cursor x={cx} y={cy} esc={escCursor} a={aCursor} />}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Tela final: a marca do canal em tela cheia, com 2 molduras de vídeo e o selo de inscrição nos lugares onde entram os
+ * elementos de tela final do YouTube (vídeo, vídeo, inscrição). O narrador fecha com o CTA por cima.
+ */
+export const TelaFinal: React.FC<{t: number; em: number; ate: number; marca?: MarcaVideo; textos?: Partial<TextosCta>; slogan?: string}> = ({t, em, ate, marca, textos, slogan}) => {
+  if (t < em - 0.1 || t > ate + 0.1) return null;
+  const T = rotulos(textos);
+  const r = t - em;
+  const a = janela(t, em, ate + 1, 0.5);
+  const sobe = (atraso: number) => (1 - saida(prog(r, 0.2 + atraso, 0.9 + atraso))) * 40;
+  const nome = marca?.nome ?? '';
+  const Moldura: React.FC<{x: number; atraso: number}> = ({x, atraso}) => (
+    <div
+      style={{
+        position: 'absolute', left: x, top: 250, width: 720, height: 405, borderRadius: 16, border: `4px solid ${K.destaque}`, boxSizing: 'border-box',
+        backgroundColor: `${K.base}B0`, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        transform: `translateY(${sobe(atraso)}px)`, opacity: saida(prog(r, 0.2 + atraso, 0.8 + atraso)),
+      }}
+    >
+      <svg viewBox="0 0 24 24" width={120} height={120} style={{opacity: 0.22}}>
+        <path d="M8 5v14l11-7z" fill={K.cinza} />
+      </svg>
+    </div>
+  );
+  return (
+    <AbsoluteFill style={{opacity: a, background: `linear-gradient(135deg, ${K.base} 0%, ${K.base2} 55%, ${K.base} 100%)`}}>
+      <AbsoluteFill style={{backgroundImage: 'repeating-linear-gradient(-45deg, transparent 0 46px, rgba(255,255,255,0.025) 46px 48px)'}} />
+      <div style={{position: 'absolute', top: 64, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', transform: `translateY(${sobe(0) * 0.5}px)`}}>
+        <div style={{fontFamily: F.titulo, fontWeight: 800, fontSize: 76, color: K.branco, lineHeight: 1}}>{nome}</div>
+        {slogan && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 34, color: K.cinza, marginTop: 14}}>{slogan}</div>}
+      </div>
+      <Moldura x={150} atraso={0.1} />
+      <Moldura x={1050} atraso={0.25} />
+      <div style={{position: 'absolute', top: 712, left: 0, right: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 40, transform: `translateY(${sobe(0.4)}px)`, opacity: saida(prog(r, 0.6, 1.2))}}>
+        <Selo simbolo={marca?.simbolo ?? iniciais(nome || '?')} tam={200} />
+        <div style={{height: 84, padding: '0 46px', borderRadius: 42, backgroundColor: K.destaque, color: K.base, display: 'flex', alignItems: 'center', fontFamily: F.texto, fontWeight: 800, fontSize: 40}}>{T.inscrever}</div>
+      </div>
+    </AbsoluteFill>
+  );
+};

@@ -1,0 +1,36 @@
+---
+name: produzir
+description: Use quando o dono escolher uma pauta e pedir o vídeo, a proposta, o roteiro, a narração, as imagens, o render ou a capa de um vídeo deste canal. Leva a pauta até o vídeo pronto em videos/<vídeo>/saida, com o motor de canais (um roteiro.json por vídeo, sem código por vídeo) e as aprovações do dono antes de gastar voz e antes de entregar.
+---
+
+# Produzir um vídeo
+
+Um vídeo é a pasta `videos/<vídeo>/` (nome curto, sem acento nem espaço) com um `roteiro.json`. O formato completo está em `<motor>/docs/ROTEIRO.md` e as peças em `<motor>/motor/remotion/kit/LEIA-ME.md` (o caminho do motor está em `canal.json` › `motor.caminho`). Leia os dois antes do primeiro roteiro da sessão.
+
+✋ marca onde o dono aprova. Não passe de um ✋ sem a resposta dele.
+
+## Passos
+
+1. **Pauta.** Vem da fila (`pautas/fila.md`) ou do dono. Confira de novo, no dia, se o título traduzido continua inédito (`node motor.mjs garimpo checar "…" --detalhe --janela mes`). Se alguém publicou nesse meio-tempo, avise antes de seguir.
+2. **Estudar o modelo.** A transcrição dele serve para estudar estrutura, ganchos e ritmo: o nosso texto é escrito do zero, nunca traduzido nem lido do modelo (é o que o YouTube chama de conteúdo reutilizado; `<motor>/docs/DIRETRIZES.md` §2). Transcrição do vídeo de origem (o botão "Mostrar transcrição" no navegador funciona quando o yt-dlp é bloqueado), estrutura por blocos, ganchos, duração, peças visuais que ele usa. A capa dele e as dos concorrentes do tema (`garimpo capas`).
+3. **Pesquisa.** Um subagente em segundo plano (o único da produção) com o roteiro pretendido em tópicos: fatos numerados, fonte (URL oficial, de preferência do país do canal), confiança e o que está errado ou disputado. Grava `videos/<vídeo>/pesquisa.md`. Troque os dados gringos pelos do país do canal: leis, preços, órgãos, marcas. Tradução pura não vale nada (o YouTube já dubla o original).
+4. **Proposta ✋.** Título (o do modelo, traduzido), gancho, estrutura em blocos com a duração estimada e as peças/animações de cada parte, o pedido do narrador e o fechamento (se o canal tiver CTA), e a capa pretendida (referência × nossa). Curta: uma tela.
+5. **Roteiro.** `videos/<vídeo>/roteiro.json`: blocos de 15 a 35 s, `{marcador}` antes de cada palavra que dispara uma peça, `fundo` (um clipe a cada 6 a 12 s), `fx` (peças do kit), `sons`, `legenda`. Duração: caracteres ÷ ritmo da voz (medido na amostra da voz do canal; `canal.json` › `voz`).
+   - **CTA do canal** (`canal.json` › `cta`, escolhido pelo dono na criação; sem ele, nada): no bloco de cada posição de `pedido`, uma frase curta e natural do narrador pedindo a inscrição e o like, no tom do canal, com `"cta": "<posição>"` (`"meio"` no padrão). Se houver `telaFinal`, o último bloco é o fechamento (agradecer, convidar para os vídeos da tela final, pedir a inscrição) com `"telaFinal": true`, escrito para durar uns 10 a 12 s. As etiquetas, os sons e a tela final o compilar põe sozinho (`docs/ROTEIRO.md`, seção "CTA do canal"). O pedido e o fechamento entram na proposta.
+   - **Mostrar o objeto:** quando a fala explica como uma máquina, obra ou processo funciona, o vídeo mostra (peça de animação). Se o kit não tiver, proponha ao dono uma peça nova e genérica (textos em propriedades, nada fixo no idioma do canal) e, com o OK dele, crie-a no kit do motor, `<motor>/motor/remotion/kit/`, como manda o `LEIA-ME.md` de lá. O motor não lê uma pasta `kit/` do canal; a peça nova passa a servir para todos os canais.
+6. **Ensaio sem gastar voz.** Para testar cenas, ponha `"voz": {"motor": "edge", "id": "<voz grátis do idioma>"}` no roteiro e rode `node motor.mjs <vídeo>`; conserte todos os avisos do compilar; `contato` com ~2 quadros por bloco; olhe as folhas (Read). Depois tire a voz de rascunho do roteiro.
+7. **Mídia.** Para cada cena: `node motor.mjs midia folha <vídeo> <nome> "<busca em inglês>"`, olhe a folha, escolha e `midia baixar`. Ordem que funciona: a coisa certa primeiro (acervo oficial, Wikimedia `--fonte wikimedia`, imprensa com termos que permitem), banco grátis (Pexels, Pixabay) só para cena genérica. Cada arquivo fica com crédito em `midia/creditos.json`.
+8. **Narrar ✋.** Com o roteiro aprovado: `node motor.mjs <vídeo>` (voz do canal; o cache não paga duas vezes o mesmo bloco). Confira a pronúncia de números, siglas e nomes próprios ouvindo os blocos que tiverem.
+9. **Revisar.** `compilar` sem avisos e `contato` nos pontos de cada peça. Câmera parada demais, texto cortado, peça embaixo da legenda: conserte e recompile (`rapido`).
+10. **Checagem das diretrizes, antes do render** (`<motor>/docs/DIRETRIZES.md` §8): os itens do roteiro, da pesquisa e da mídia, um por um (depois do render a pesquisa e o roteiro saem); título e capa entram no passo 12. O que ficar em dúvida vai numa seção "Riscos" do `publicacao.md`.
+11. **Render.** `node motor.mjs <vídeo> render` em segundo plano (avise o tempo: ~6 quadros por segundo com 1 aba; mais abas com mais RAM livre). Ele mostra a RAM livre no começo: com menos de 4 GB, peça ao dono para fechar as sessões e os programas parados antes. Se cair, rode de novo: as partes prontas ficam. Com o final conferido, o render apaga as partes e a pasta temporária sozinho; a versão de celular só sai com `render celular`.
+12. **Capa ✋** no molde das capas dos concorrentes, com o comando `capa` do motor (nada de script de capa por vídeo): a imagem de base (sem texto, se vier de IA) vai para `videos/<vídeo>/saida/ia/` ou `midia/`; os textos, as posições e a capa do modelo (`referencia`) vão em `videos/<vídeo>/capa.json` (formato em `<motor>/docs/CAPA.md`); `node motor.mjs <vídeo> capa` grava `saida/Capa<Vídeo>1.png`, `2`, `3`… e a `saida/capas-folha.jpg` (modelo × nossas). Conserte os avisos (texto sobre o bicho, texto longo), olhe a folha (Read) e mostre ao dono. Depois, o **texto de publicação** em `videos/<vídeo>/publicacao.md`: título, descrição no modelo da referência (sem a lista de fontes; créditos de imagem e de voz no fim), capítulos do `gerado/timeline.json`, tags (as das referências; vazio se elas não usam), categoria e idioma. Confira aqui os itens 6 e 7 da checagem (título, miniatura, selo de IA).
+13. **Fechar o vídeo** (regra do dono, 01/12/2026: do vídeo só ficam o render final e a thumb): com a capa e o `publicacao.md` prontos, `node motor.mjs <vídeo> fechar` mostra o que sai e `fechar --apagar` apaga mídia, narração, timeline, trilha, roteiro, pesquisa, proposta, transcrições, folhas e prévia. Ficam `saida/final.mp4`, as thumbs (`saida/capa*`), o `publicacao.md` e o `midia/creditos.json` até publicar. Depois de fechar, mudar o vídeo pede tudo de novo: diga isso ao dono na entrega.
+14. **Entregar ✋.** O vídeo está em `videos/<vídeo>/saida/final.mp4`. Quem publica é o dono, no horário do canal. Depois que ele publicar: `node motor.mjs <vídeo> fechar publicado --apagar` (saem o título, a descrição e os créditos; ficam o final e a thumb). De vez em quando, `node motor.mjs limpar` para os restos do Temp.
+
+## Economia
+
+- Um `roteiro.json` por vídeo; nada de código por vídeo.
+- Conferência por código (avisos, folhas de quadros), não por agentes revisando agentes.
+- Um subagente só, o da pesquisa.
+- Leia o `ROTEIRO.md` e o `LEIA-ME.md` do kit uma vez por sessão, não a cada passo.

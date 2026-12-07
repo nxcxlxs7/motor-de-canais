@@ -1,0 +1,78 @@
+# Capa (miniatura do YouTube)
+
+`node motor.mjs <vídeo> capa` (na pasta do canal) faz as capas de um vídeo, 1280×720, a partir de uma imagem e de um texto curto. Não precisa de roteiro: roda depois do render, antes de fechar o vídeo (skill `produzir`, passo 12). O código é `motor/py/capa.py`, com o Pillow do motor.
+
+```
+node motor.mjs <vídeo> capa                                    todas as versões do videos/<vídeo>/capa.json
+node motor.mjs <vídeo> capa <imagem> "LINHA 1" ["LINHA 2"]     uma versão, sem JSON (no número livre seguinte)
+     [--texto topo|esquerda|direita|baixo] [--escala 0.8] [--ancora baixo-direita] [--pb] [--tamanho 110] [--fonte Anton] [--n 4]
+```
+
+Fora de um canal: `node bin/motor.mjs <pasta do vídeo> capa …`.
+
+## O que sai
+
+- `saida/Capa<Vídeo>1.png`, `2`, `3`… (o nome do vídeo com a inicial maiúscula: `orcaumani` → `CapaOrcaumani1.png`). Rodar de novo refaz as mesmas versões; o `fechar` guarda as `Capa*` e o dono escolhe qual sobe.
+- `saida/capas-folha.jpg`: a capa do modelo (se houver `referencia`) e as nossas, lado a lado. É a folha "referência × nossa" que vai para o dono. O `fechar` apaga a folha.
+- No terminal, para cada versão: o lado do texto, o tamanho da fonte, quanto do texto cai sobre a imagem, e os avisos.
+
+## capa.json
+
+Fica em `videos/<vídeo>/capa.json`. As chaves de fora de `versoes` valem para todas as versões; cada versão muda o que quiser.
+
+```json
+{
+  "referencia": "cnS4Ip6oEUU",
+  "versoes": [
+    {"imagem": "saida/ia/orcaumani-ia-1.png", "linhas": ["COSA È ANDATO", "STORTO?"], "ancora": "baixo"},
+    {"imagem": "saida/ia/orcaumani-ia-1.png", "linhas": ["SOLO", "IN VASCA"], "escala": 0.85, "ancora": "baixo"},
+    {"imagem": "saida/ia/orcaumani-ia-2.png", "linhas": ["HANNO ROTTO", "LA REGOLA"], "texto": "esquerda", "escala": 0.85, "ancora": "baixo-direita"},
+    {"imagem": "saida/ia/orcaumani-ia-1.png", "linhas": ["SOLO *IN VASCA?*"], "escala": 0.9, "ancora": "baixo-direita",
+     "circulo": {"imagem": "saida/ia/orcaumani-ia-2.png", "foco": [0.78, 0.62], "zoom": 2}}
+  ]
+}
+```
+
+Caminhos relativos valem a partir da pasta do vídeo (depois, da do canal).
+
+| chave | padrão | o que faz |
+|---|---|---|
+| `referencia` | nenhuma | capa do modelo na folha: id ou link do vídeo do YouTube, ou um arquivo. Pode ser uma lista. Só vai para a folha, nunca para a nossa capa (`DIRETRIZES.md` §1). |
+| `imagem` | obrigatória | a imagem de base (a do ChatGPT, uma foto da mídia). |
+| `linhas` | obrigatória | 1 ou 2 linhas (3 com aviso). A linha 1 sai na 1ª cor, a 2 na 2ª. `*trecho*` pinta só aquele trecho com a outra cor: `"BUCHI *PERFETTI?*"`. O texto sai como foi escrito (maiúsculas são do autor). |
+| `cores` | `["#FFFFFF", "#E61E24"]` | cor de cada linha; a 2ª também pinta o `*destaque*` e o anel do círculo. `#RRGGBB` ou um nome de `canal.json` › `tema.cores` (`"vermelho"` do tema pode ser outro vermelho; para o da capa, use o `#`). |
+| `fonte` | Impact | nome da fonte ou caminho de um `.ttf`. Procura nas fontes da máquina e em `cache/fontes/`; a que não estiver lá vem do Google Fonts uma vez (`"Oswald:700"` para um peso). Sem Impact na máquina (Linux), usa `tema.fontes.titulo` do canal. |
+| `texto` | `auto` | onde vai o texto: `topo` (centrado), `esquerda`, `direita` (no alto, alinhado ao lado), `baixo` (centrado). `auto` testa topo, esquerda e direita e fica com o que cobre menos o bicho (empate: topo). |
+| `tamanho` | 120 | px da fonte. As linhas têm o mesmo tamanho, que encolhe até a mais larga caber em `larguraMax`. |
+| `larguraMax` | 1000 (topo, baixo) / 640 (lados) | largura máxima do texto, em px. |
+| `margem` | 48 | distância do texto à borda. |
+| `entrelinha` | 0.08 | espaço entre as linhas, em fração do tamanho. |
+| `sombra` | `true` | sombra preta borrada atrás das letras. |
+| `contorno` | 0 | contorno preto nas letras, em px (para fundo claro). |
+| `deslocarTexto` | `[0, 0]` | ajuste fino do texto, em px. |
+| `escala` | 1 | 1 = a imagem cobre o quadro inteiro (o excesso é cortado); menos que 1 = imagem menor, com preto em volta. |
+| `ancora` | `centro` | onde a imagem encosta: `topo`, `baixo`, `esquerda`, `direita`, `centro`, ou combinações (`baixo-direita`). Com `escala` 1, diz que parte fica (`baixo`: corta em cima, sobra preto para o texto). |
+| `deslocar` | `[0, 0]` | ajuste fino da imagem, em px. |
+| `borda` | 0.12 | as bordas da imagem que ficam dentro do quadro somem no preto (fração do lado; 0 = corte seco). |
+| `pb` | `false` | imagem em preto e branco. |
+| `circulo` | nenhum | foto recortada num círculo com anel: `imagem`, `lugar` (`baixo-esquerda`, `baixo-direita`, `topo-esquerda`, `topo-direita`), `diametro` (240), `anel` (8 px), `cor` (a 2ª cor), `foco` (`[x, y]` de 0 a 1: o centro do recorte na foto), `zoom` (1 = o maior quadrado da foto; 2 = metade), `pb`, `posicao` (`[x, y]` do centro, em px, no lugar de `lugar`). `"circulo": null` numa versão tira o círculo de cima. |
+| `n` | a ordem na lista | número da versão no nome do arquivo. |
+
+Chave desconhecida é erro (pega erro de digitação).
+
+## Padrões do canal
+
+`canal.json` › `capa` muda os padrões de todos os vídeos do canal, com as mesmas chaves (ex.: `{"fonte": "Anton", "cores": ["#FFFFFF", "#FFD400"], "tamanho": 110}`). Sem esse bloco, valem os da tabela.
+
+## Avisos (a conferência é por código)
+
+- **o texto cai sobre a imagem:** mais de 12% do texto (com uma folga em volta) está sobre o que não é fundo preto. Olhe se tapa o bicho; troque `texto`, `escala` ou `ancora`.
+- **texto longo / mais de 5 palavras:** no celular, 2 a 4 palavras leem melhor.
+- **imagem pequena:** ampliada mais de 1,6×, pode borrar.
+
+O aviso não substitui olhar a folha: o dono escolhe pela `capas-folha.jpg`.
+
+## Notas
+
+- A imagem do ChatGPT vem sem texto (vale para qualquer canal que use IA na capa). O texto entra aqui, no espaço vazio.
+- O canto de baixo à direita leva a duração do vídeo no YouTube: evite o círculo e texto importante ali.

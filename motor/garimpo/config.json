@@ -1,0 +1,81 @@
+{
+ "_leia": "Buscas em inglês por nicho. Cada busca pega os vídeos mais vistos da semana (filtro do próprio YouTube). Um vídeo vira hit quando tem pelo menos min_views e faz razao_min vezes a mediana do próprio canal. Canais acima de max_inscritos (TV, jornal, marcas grandes) ficam de fora: o que interessa é a fórmula, não o tamanho do canal.",
+ "nichos": {
+  "carros": [
+   "car prices",
+   "car dealership",
+   "unsold cars",
+   "car auction",
+   "pickup truck",
+   "used car market",
+   "chinese cars",
+   "electric cars",
+   "toyota",
+   "ford",
+   "car repair",
+   "car insurance",
+   "police cars",
+   "government auction",
+   "cheapest cars"
+  ],
+  "outros": [
+   "airline",
+   "cargo ship",
+   "construction megaproject",
+   "power tools",
+   "abandoned",
+   "why is it so expensive",
+   "trains"
+  ],
+  "aposentados": [
+   "retirement money",
+   "retirees",
+   "retirement mistakes",
+   "retirement trap",
+   "social security",
+   "pension",
+   "downsizing retirement",
+   "seniors money",
+   "retire in"
+  ]
+ },
+ "por_busca": 20,
+ "min_views": 20000,
+ "razao_min": 3.0,
+ "duracao_min_s": 240,
+ "duracao_max_s": 3600,
+ "excluir_titulo": [
+  "live",
+  "stream",
+  "#shorts",
+  "full race",
+  "podcast",
+  "episode",
+  "ep.",
+  "gta",
+  "gta 6",
+  "gameplay",
+  "game",
+  "simulator",
+  "roblox",
+  "minecraft",
+  "bodycam",
+  "breaking",
+  "transporting",
+  "mcqueen",
+  "full movie",
+  "₹",
+  "lakh",
+  "crore",
+  "bpsc",
+  "epfo",
+  "news"
+ ],
+ "excluir_canal": [
+  "Mecum Auctions",
+  "Barrett-Jackson",
+  "Honda Global",
+  "Ed's Marketing"
+ ],
+ "max_inscritos": 500000
+}

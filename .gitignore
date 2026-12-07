@@ -1,0 +1,19 @@
+node_modules/
+.venv/
+cache/
+*.log
+__pycache__/
+*.pyc
+
+# chaves: ficam em ~/.motor/chaves.env, fora do repositório; isto é só uma trava a mais
+.env
+.env.*
+*.env
+chaves*
+*.key
+*.pem
+.claude/settings.local.json
+
+# notas do dono, que não vão para o GitHub
+PROXIMA-SESSAO.md
+docs/PLANO.md

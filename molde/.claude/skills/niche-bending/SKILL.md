@@ -1,0 +1,113 @@
+---
+name: niche-bending
+description: Use quando ele quiser levar um formato ou um hit gringo para outro país ou língua (niche bending), a partir de um canal que ele citar ou dos hits do garimpo. Versão grátis da skill da TubeLab, roda com o garimpo do motor (yt-dlp), sem o MCP pago.
+license: MIT
+metadata:
+  adaptado_de: "niche-bending v5.1, TubeLab (github.com/TubeLabHQ/youtube-research-skills), licença MIT"
+  mudanca: "troca o MCP pago da TubeLab pelo garimpo (yt-dlp); tudo em pt-BR; regras dos canais de modelagem"
+---
+
+# Niche bending (versão do garimpo)
+
+## O que é
+
+Um nicho é um mercado mais um formato. O mercado é o que o público quer ver (carros, aviação, dinheiro). O formato é o pacote que se repete: o padrão do título, o jeito da capa e a estrutura, como "Why {coisa} {fato estranho}". Dobrar o nicho é levar um formato que estourou num mercado para outro país ou outra língua. O conteúdo é novo e o formato já foi provado. Nunca inventar um nicho.
+
+Na nossa ideia de canal, a dobra vale de dois jeitos:
+- **Formato:** o canal de origem repetiu o padrão em 3 vídeos ou mais acima da mediana dele. É a dobra da TubeLab.
+- **Tema quente:** um hit só, da semana, que vale pela pressa. As fazendas de clone chegam em 4 a 9 dias. É aposta de um vídeo e precisa dizer isso.
+
+**Regra da casa:** a versão no destino troca os dados pelos do país (preços, leis, lugares, marcas, órgãos do governo). Tradução pura não tem valor: o YouTube já dubla o original e as fazendas já traduzem. O piloto do leilão francês (encheres-domaine.gouv.fr) é o exemplo.
+
+**O que não temos sem a TubeLab:** estimativa de receita e de audiência, e a busca no índice inteiro do YouTube. Dizer isso no relatório em vez de chutar.
+
+## Ferramentas (todas grátis)
+
+Rodar da pasta do canal:
+
+```
+node motor.mjs garimpo canal <@handle | id | link> --n 120
+node motor.mjs garimpo checar "<busca 1>" "<busca 2>" --detalhe --janela ano [--original <id do canal de origem>]
+node motor.mjs garimpo capas <arquivo.jpg no scratchpad> <id> <id> ...
+```
+
+- **`canal`:** os vídeos longos recentes do canal, em ordem de razão (views ÷ mediana dos outros vídeos dele), com idade e duração. Leva uns 2 s.
+- **`checar --detalhe`:** busca no YouTube já escrita na língua de destino. Para cada resultado, mostra views, razão do vídeo no próprio canal, inscritos e idade. Leva uns 30 s por busca.
+  - **`+30 v`:** o vídeo não está entre os 30 mais recentes do canal, ou seja, é mais antigo.
+  - **Título em inglês:** a interface vai em inglês para as views virem certas, e o YouTube traduz o título de alguns vídeos. O canal continua sendo da língua dele.
+- **`capas`:** junta as capas numa folha só. Abrir o arquivo com Read para ver.
+- **Relatórios do garimpo:** `pautas/garimpo/relatorios/AAAA-MM-DD.json` tem os hits do dia, com canal, razão, views e idade.
+
+## Passo a passo
+
+1. **Escopo.** Começar pelo canal que ele citar. Sem canal, usar o relatório mais recente do garimpo. Se ele citar um destino, dobrar para ele primeiro. Sem destino, o canal já tem o idioma dele (canal.json › idioma); para escolher idioma de canal novo, a ordem do RPM está em motor/garimpo/linguas.json.
+2. **Ler o canal** com `canal --n 120`. Achar de 1 a 3 formatos por trás dos melhores vídeos pela razão:
+   - padrão do título com as lacunas marcadas;
+   - jeito da capa;
+   - duração.
+   Um formato precisa de 3 vídeos ou mais acima da mediana do canal. Canal com menos de 10 vídeos quase nunca prova formato: tratar o hit como tema quente.
+   **Achar a origem de verdade:** buscar o padrão do título em inglês com `checar --detalhe --janela mes`. O hit do garimpo pode ser só uma cópia: no teste de 24/11, o hit dos EUA veio de um canal canadense 8 dias antes, com a mesma capa. Contar quantos países o formato já pegou e em quantos dias.
+3. **Sem canal citado.** Pegar no relatório do garimpo os canais com formato mais claro (de preferência os que têm mais de um hit) e ler cada um como no passo 2.
+4. **Olhar as capas** de todo vídeo usado, com `capas` e Read. Dizer se alguma não carregou.
+5. **Dobrar** cada formato para mercados onde a promessa continua fazendo sentido e o público é grande. Mercado novo é outro país ou outra língua, não um assunto vizinho. Dizer qual dado local faz a versão valer mais que a dublagem.
+6. **Conferir as 3 melhores dobras** com `checar --detalhe --janela ano` na língua do destino:
+   - **Buscas:** 2 a 4 buscas curtas, de 2 a 5 palavras-chave cada (ex.: "voitures invendues", "parking voitures neuves"). Frase longa traz lixo, como novela chinesa e jogos.
+   - **Canal de origem:** passar `--original <id>` para marcar a dublagem automática dele. Ela não conta como concorrente, mas mostra que o público do destino já viu a ideia.
+   - **Contagem:** contar só os resultados com a mesma promessa, porque a busca sempre devolve 20.
+   - **Fazenda de clone:** é um canal pequeno (até ~10 mil inscritos), com título traduzido do gringo e publicado dias depois do original. Fazenda com razão alta no destino quer dizer que o tema já foi pego.
+   - **Status, pela legenda do ranking:** se a dobra estiver lotada, descartar ou dobrar mais (outro país, outro recorte com dado local). Dizer quais dobras ficaram sem conferir.
+7. **Ranquear de 4 a 6 dobras** pela força do formato na origem, tamanho do mercado, quão cedo a dobra está e quanto o dado local pesa. Poucas dobras fortes valem mais que seis forçadas.
+
+## Saída
+
+Gravar em `pautas/bending/AAAA-MM-DD-<canal ou tema>.md` e mandar no chat só o resumo (a melhor dobra e o ranking), com o link do arquivo.
+
+```markdown
+# 🔀 Niche bending: {[canal](link), ou "hits do garimpo de {data}"}
+
+- **Melhor dobra:** {uma frase, com números}
+- **Origem:** {o canal (inscritos, mediana, quantos vídeos lidos) ou quantos canais do garimpo foram lidos}
+- **Sem TubeLab:** sem estimativa de receita e de audiência; busca só pelas palavras listadas abaixo.
+
+## 🏆 Ranking
+🟢 aberto: ninguém achado · 🟡 provado e cedo: 1 ou 2 canais pequenos com razão forte, o melhor caso · 🔴 lotado: vários canais ou fazendas de clone · ⚪ não conferido. Potencial é julgamento: Alto, Médio ou Baixo.
+
+| # | Dobra | Formato | Mercado novo | Status | Potencial |
+|---|---|---|---|---|---|
+| 1 | {nome} | "{padrão do título}" | {mercado e língua} | {🟢, 🟡, 🔴 ou ⚪} | {Alto, Médio ou Baixo} |
+
+## 🔀 Dobras
+
+### 1. {Nome da dobra}
+
+**Nicho:** [{canal de origem}]({link}) · {mercado} · {formato ou tema quente}
+
+[![](https://i.ytimg.com/vi/{id}/mqdefault.jpg)](https://www.youtube.com/watch?v={id}) {até 3 capas na mesma linha}
+
+⬇️ **Dobra:** {mercado novo e a língua}
+
+{Só quando alguém já faz no destino: até 3 capas dele, na mesma linha.}
+
+- **Formato:** "{padrão com lacunas}" · {capa em poucas palavras} · {duração de costume}
+- **Prova na origem:** {n} vídeos usam o formato · melhor: [{título}]({link}) · {views, razão, idade}
+- **Por que esse mercado:** {uma frase}
+- **Dado local:** {o que muda no destino: preço, lei, lugar, órgão, marca; e a fonte oficial, se já souber}
+- **Já existe lá:** {"ninguém achado", ou [canal](link) · [título](link) · views, razão, inscritos, idade, ou "lotado" com quem}
+- **Buscas feitas:** "{busca}" · "{busca}"
+- **Primeiros títulos:** "{título}" · "{título}" · "{título}"
+- **Capa:** {o que manter do jeito da capa e o que trocar}
+```
+
+- **Tamanho e texto:** cerca de 1.000 palavras, de 4 a 6 dobras, a melhor primeiro. Frases curtas e completas, sem abreviar.
+- **Itens de lista:** um fato cada, com menos de 25 palavras (fora citações e títulos literais). Sem seções extras.
+- **Se passar do tamanho:** cortar dobras inteiras, nunca a prova.
+- **Links:** todo vídeo e canal citado leva link, montado com os ids e handles que os comandos devolvem. Nunca chutar link.
+
+## Armadilhas
+
+- **Formato sem repetição:** não construir formato em cima de hit que a origem nunca repetiu. Um vídeo de sorte prova o tema, não o formato.
+- **Cópia:** não copiar título, arte, personagem nem nome da origem. Manter só a estrutura, senão o canal vira cópia (e corre o risco de "conteúdo reutilizado" do YouTube).
+- **Promessa que quebra:** não dobrar para um mercado onde ela não faz sentido. "Carros parados no deserto" só funciona onde houver o pátio de verdade, com dado local.
+- **"Aberto" sem prova:** não chamar de aberto sem dizer o que foi buscado. Resultado vazio pode ser palavra errada: tentar outras palavras antes.
+- **Views truncadas:** as views das buscas só vêm certas com a interface em inglês, e o script já faz assim. Não trocar `lang`.
+- **Pressa:** nada de publicar ou programar por esta skill. Ela só pesquisa e propõe; a escolha é dele.

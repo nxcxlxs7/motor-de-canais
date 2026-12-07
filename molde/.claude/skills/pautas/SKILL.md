@@ -1,0 +1,58 @@
+---
+name: pautas
+description: Use quando o dono pedir pautas novas, o garimpo, o próximo vídeo do canal, ou perguntar o que está estourando lá fora. Roda o garimpo da semana (yt-dlp, grátis), separa os hits que este canal consegue fazer, acha a origem de cada um, confere se o título traduzido ainda está inédito no idioma do canal e traz de 3 a 5 pautas para ele escolher. Para levar um canal gringo inteiro para cá, a skill é a niche-bending.
+metadata:
+  inspirado_em: "ideia de outliers da TubeLab (github.com/TubeLabHQ/youtube-research-skills, MIT), feita de graça com yt-dlp"
+---
+
+# Pautas do canal
+
+## O que é
+
+O canal modela hits gringos: pega um vídeo que está fazendo muitas vezes a média do próprio canal, traduz o título e refaz o vídeo para o país do canal, com os dados de lá. As fazendas de clone chegam em 4 a 9 dias, então a pauta boa é a da semana. O idioma e o país estão em `canal.json` (`idioma`, `pais`); o assunto, em `nicho` e nas buscas de `pautas/garimpo/config.json`.
+
+**Regras que valem aqui (do `CLAUDE.md` do canal):**
+- **Título:** o do vídeo gringo, só traduzido.
+- **Só título inédito:** o idioma só está livre se ninguém publicou ainda aquele título traduzido. Um clone com 15 views já tira a pauta. Tema igual com título muito diferente não tira.
+- **Nada é produzido por esta skill:** ela só propõe; a escolha é do dono.
+
+## Comandos (da pasta do canal)
+
+```
+node motor.mjs garimpo rodar                                        rodada da semana (~10 min) com pautas/garimpo/config.json
+node motor.mjs garimpo canal @handle --n 120                        vídeos de um canal pela razão (formatos que se repetem)
+node motor.mjs garimpo checar "busca curta" "outra" --detalhe --janela mes [--original <id do canal de origem>]
+node motor.mjs garimpo capas <folha.jpg> <id> <id> ...              folha com as capas (abrir com Read)
+```
+
+- **Razão:** views do vídeo ÷ mediana dos últimos 30 vídeos do canal. Hit = razão alta com views de verdade.
+- **Relatório:** `pautas/garimpo/relatorios/AAAA-MM-DD.md` e `.json`.
+- **Buscas curtas:** 2 a 5 palavras-chave por busca, já escritas no idioma do canal. Frase longa traz lixo.
+- **Títulos em inglês no resultado:** a interface vai em inglês para as views virem certas, e o YouTube traduz o título de alguns vídeos. Compare o sentido, não as palavras.
+
+## Passo a passo
+
+1. **Data e rodada.** Rode `date`. Se o relatório de hoje existe, use; senão, rode `garimpo rodar` em segundo plano e espere o aviso de fim (sem ficar olhando o arquivo).
+2. **Filtrar o JSON do dia.** Fique com o que serve ao canal:
+   - assunto do canal;
+   - formato que o motor faz: narração com voz sintética, peças do kit, banco grátis e acervo aberto (nada de vlog, gente na câmera, review, reação, jogo, notícia do dia, compilação de vídeos de outros);
+   - sem a tragédia como isca: pauta cujo centro é morte, acidente com vítimas, desastre ou violência vai ao dono marcada "tema sensível" (`<motor>/docs/DIRETRIZES.md` §5), nunca direto para a proposta;
+   - promessa que faz sentido no país do canal, com as leis, os preços e os órgãos de lá;
+   - de preferência razão 10× ou mais, 30 mil views ou mais, até 7 dias, 8 a 20 min.
+   Sobrando poucos, diga isso em vez de forçar pauta fraca.
+3. **Achar a origem.** O hit pode ser cópia. Busque o padrão do título em inglês (`checar --detalhe --janela mes`): a versão mais antiga é a origem, e o título vem dela. Rode `canal` na origem: 3 vídeos ou mais acima da mediana com o mesmo jeito de título = formato provado; senão, é tema quente (aposta de um vídeo).
+4. **Conferir o título no idioma do canal.** Traduza o título como iria ao ar; faça 2 a 4 buscas curtas tiradas dele (`checar --detalhe --janela mes`, ou `ano` se o tema é antigo; `--original <id da origem>` marca a dublagem automática, que não conta). Mesmo título traduzido achado: 🔴 tomado. Tema com título bem diferente, ou nada: 🟢 livre (cite as buscas).
+5. **Capas** das pautas que sobraram, com `capas` e Read.
+6. **Ranquear de 3 a 5:** livres primeiro, depois força na origem, idade e quanto o dado do país muda o vídeo.
+
+**Cuidado com o YouTube:** tudo em sequência, numa sessão só. Muitas buscas em paralelo fazem o YouTube pedir login.
+
+## Saída
+
+Grave em `pautas/AAAA-MM-DD.md`: melhor pauta numa frase, tabela (título no idioma · origem com link · views, razão e idade · 🟢/🔴) e, para cada pauta, origem, caminho (cópia de quem), formato, buscas feitas, dado do país e jeito da capa. Todo vídeo e canal com link montado dos ids que os comandos devolvem; nunca chute link. As 🟢 entram em `pautas/fila.md`.
+
+No chat, mande a melhor pauta, a tabela e o link do arquivo, e pergunte qual vira proposta. **Regra do dono (27/11/2026): cada pauta vai no chat com o link do vídeo gringo que vamos modelar** (`https://www.youtube.com/watch?v=…`, por extenso, na própria linha da pauta), e com o link da cópia ou da versão de outro país quando citar uma. A proposta segue na skill `produzir`.
+
+## Ajustar
+
+Outro assunto: mexa em `pautas/garimpo/config.json` (nichos e buscas em inglês, views mínimas, razão mínima, duração, tamanho máximo do canal, palavras e canais excluídos) e avise o que mudou. Cada busca a mais soma uns 20 s à rodada.

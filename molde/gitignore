@@ -1,0 +1,7 @@
+# gerado pelo motor (pode refazer) e vídeos prontos (vão para o Drive, não para o git)
+videos/*/gerado/
+videos/*/saida/
+# mídia baixada: pesada; o crédito de cada arquivo fica em midia/creditos.json
+videos/*/midia/*
+!videos/*/midia/creditos.json
+pautas/garimpo/estado.json
