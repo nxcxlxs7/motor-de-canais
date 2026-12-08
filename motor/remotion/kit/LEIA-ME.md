@@ -58,7 +58,7 @@ Com estilo:
 | `editorial` | Playfair Display + Inter | ouro #C8A55A (`ouro`), `sepia` (fundo sépia), `frio`, `vidro` (liga a grade) | véu 0,5, sem grade | `lento`: entra subindo em 0,7 s, a frase 0,6 s depois; sai em 0,5 s |
 | `arquivo` | Special Elite + Courier Prime | vermelho #B3261E (`arquivo`), `manila`, `necroterio`, `vidro` (liga a grade) | véu 0,38, fundo sépia e grão | `maquina`: tarja corre da esquerda e o texto é batido (30 letras/s); sai em 0,3 s |
 
-Toda paleta aceita também `canal` (o destaque do tema do canal).
+Toda paleta aceita também `canal` (o destaque do tema do canal). Nela, o texto sobre o destaque (tarja, letra das barras, item marcado da linha do tempo) é o do estilo se tiver contraste de 3:1 com a cor do canal; senão, troca sozinho pela cor de tela ou de texto do estilo (`sobreODestaque` em `estilos.ts`, 08/12/2026: no grade, o branco sobre o ciano #5CE1E6 de um canal dava 1,6:1 e virou escuro).
 
 **A tabela fica em `estilos.json`**: fontes (nomes do Google Fonts, carregadas na hora do render), pesos, `caixaAlta`, `italicoImpacto`, `tarjaTitulo` (o título do conceito sobre a tarja), `tarja` (pilula, filete ou faixa), `mov` (seco, lento ou maquina), `cores` (`destaque`, `sobreDestaque` = o texto sobre o destaque, `texto`, `apagado`, `trilho`, `tela`), `veu`, `grade` e `gradeTela` ({`cel`, `opac`} ou null), `sepia`, `grao` e `paletas` (cada uma troca só o que disser). A 1ª paleta é a padrão.
 - **Estilo novo:** é uma entrada nova no `estilos.json`, sem código, se os 3 movimentos e as 3 tarjas servirem.

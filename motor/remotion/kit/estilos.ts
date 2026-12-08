@@ -59,6 +59,37 @@ export const E = {
 };
 const E_PADRAO = {...E};
 
+/** Luminância relativa de uma cor #rgb ou #rrggbb (WCAG); null se não for hex. */
+const luminancia = (cor: string) => {
+  const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(cor.trim());
+  if (!m) return null;
+  const h = m[1].length === 3 ? m[1].replace(/./g, (c) => c + c) : m[1];
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(h.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contraste = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+/**
+ * O texto que vai sobre o destaque do canal (paleta "canal", 08/12/2026). O do estilo fica se tiver contraste de 3:1
+ * (o mínimo para texto grande, como as tarjas); senão, a cor de tela ou de texto do estilo que contrastar mais.
+ * Antes, o do estilo ficava sempre, e um destaque claro (ex.: ciano #5CE1E6) deixava o texto branco ilegível (1,6:1).
+ */
+export const sobreODestaque = (destaque: string, cores: Pick<DefEstilo['cores'], 'sobreDestaque' | 'tela' | 'texto'>) => {
+  const fundo = luminancia(destaque);
+  const doEstilo = luminancia(cores.sobreDestaque);
+  if (fundo === null || doEstilo === null || contraste(fundo, doEstilo) >= 3) return cores.sobreDestaque;
+  let melhor = cores.sobreDestaque;
+  let maior = contraste(fundo, doEstilo);
+  for (const c of [cores.tela, cores.texto]) {
+    const l = luminancia(c);
+    if (l !== null && contraste(fundo, l) > maior) [melhor, maior] = [c, contraste(fundo, l)];
+  }
+  return melhor;
+};
+
 /** Troca o estilo atual (Video.tsx, depois do tema do canal: `destaqueCanal` é o destaque do tema, para a paleta "canal"). */
 export const aplicarEstilo = (est: EstiloVideo | null | undefined, destaqueCanal: string) => {
   Object.assign(E, E_PADRAO);
@@ -77,7 +108,7 @@ export const aplicarEstilo = (est: EstiloVideo | null | undefined, destaqueCanal
     tarja: d.tarja,
     mov: d.mov,
     destaque: d.cores.destaque ?? destaqueCanal,
-    sobreDestaque: d.cores.sobreDestaque,
+    sobreDestaque: d.cores.destaque === null ? sobreODestaque(destaqueCanal, d.cores) : d.cores.sobreDestaque,
     branco: d.cores.texto,
     apagado: d.cores.apagado,
     trilho: d.cores.trilho,

@@ -65,7 +65,7 @@ Gráficos por cima do vídeo de banco, no jeito "VidRush": véu e grade que entr
 ```
 
 - **nome:** `grade` (Anton, azul, grade quadriculada, entrada seca), `editorial` (Playfair, ouro, entrada lenta) ou `arquivo` (máquina de escrever, tarja vermelha, sépia e grão). Só o nome também vale: `"estilo": "grade"`.
-- **paleta** (opcional): uma das paletas do estilo; `"canal"` usa o destaque do tema do canal. Sem ela, a primeira.
+- **paleta** (opcional): uma das paletas do estilo; `"canal"` usa o destaque do tema do canal, e o texto por cima dele sai claro ou escuro conforme o contraste com essa cor. Sem ela, a primeira.
 - **cobertura** (opcional): quantas peças por minuto o vídeo pede. `baixa` = uma a cada ~2 min, `media` = uma por minuto, `alta` = duas por minuto. Ponha a peça onde a fala explica algo: o objeto (conceito), a data (linha do tempo), o número (cifra), a conclusão (impacto), o lugar ou a hora (tarja).
 - **grade** (opcional): `"sempre"` deixa a grade do estilo no vídeo inteiro, não só com as peças.
 - **veu** (opcional): troca a força do véu do estilo (0 a 0,85).
