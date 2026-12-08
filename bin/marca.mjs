@@ -8,7 +8,8 @@
 //                                                                  cta = cta.mp4, a etiqueta e a tela final animadas
 // marca.json: {"nome", "slogan", "simbolo": {"tipo": "iniciais", "texto": "EP"} | {"tipo": "svg", "arquivo": "simbolo.svg"},
 //              "tema": {"cores": {...}, "fontes": {"titulo": "Archivo", "texto": "Inter"}, "local": "fr-FR"},
-//              "cta": {"etiqueta": ["inicio", "meio", "fim"], "pedido": ["meio"], "telaFinal": 12, "canto": "superior-direito"}}
+//              "cta": {"etiqueta": ["inicio", "meio", "fim"], "pedido": ["meio"], "telaFinal": 12, "canto": "superior-direito"},
+//              "estilo": {"nome": "grade", "paleta": "canal", "cobertura": "media"}}   (o estilo só vai para o canal.json; docs/ROTEIRO.md)
 // O SVG usa currentColor (sai na cor de destaque) e um viewBox; o caminho do arquivo é relativo ao marca.json.
 import {bundle} from '@remotion/bundler';
 import {openBrowser, renderMedia, renderStill, selectComposition} from '@remotion/renderer';

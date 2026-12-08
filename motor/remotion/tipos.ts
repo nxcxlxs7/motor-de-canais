@@ -1,5 +1,6 @@
 import type {Beat} from './kit/tempo';
 import type {SomDoc} from './kit/Trilha';
+import type {EstiloVideo} from './kit/estilos';
 
 /** Um clipe ou foto de fundo, já com os tempos em segundos (motor/lib/compilar.mjs). */
 export type Plano = {src: string; de: number; ate: number; desde?: number; durClipe?: number; zoom?: [number, number]; veu?: number};
@@ -20,6 +21,8 @@ export type Compilado = {
   escurecer: {entra: number; sai: [number, number]};
   trilha: null | {arquivo: string; vol: number};
   tema: Tema;
+  /** Estilo de sobreposição (07/12/2026; kit/estilos.ts). Ausente ou null: o vídeo sai como sempre. */
+  estilo?: EstiloVideo | null;
 };
 
 /** Identidade do canal no vídeo: cores do kit (base, destaque, vermelho, verde, cinza, branco, creme), fontes do Google Fonts e idioma dos números. */

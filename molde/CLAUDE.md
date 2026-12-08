@@ -42,13 +42,14 @@ O dono decide as regras; cada regra nova entra aqui, com a data. As de partida:
 - **Descrição:** sem a lista de fontes (ela fica em `pesquisa.md`); os créditos de imagem e de voz ficam.
 - **Diretrizes do YouTube:** `{{motor}}/docs/DIRETRIZES.md`. Roteiro sempre nosso (nunca traduzido do modelo), toda mídia com crédito, nada de outro canal ou TV, tragédia nunca como isca. A checagem do §8 roda antes de cada entrega.
 - **CTA:** o que está em `canal.json` › `cta` (etiqueta de inscrição e like, pedido do narrador e tela final), escolhido pelo dono na criação. Mudar só com ele.
+- **Estilo:** o que está em `canal.json` › `estilo` (os gráficos por cima do vídeo: fonte, cor, movimento e quantas peças por minuto), escolhido pelo dono. Sem ele, o canal usa as peças de sempre, e a skill `produzir` propõe um estilo no ensaio do primeiro vídeo. Mudar só com ele.
 - **Horário de postagem:** {{horario}}.
 - **Fechar o vídeo (01/12/2026):** do vídeo só ficam o render final e a thumb. Logo depois do render, com a capa e a publicação prontas, `fechar --apagar` tira a mídia, a narração, o roteiro, a pesquisa, as transcrições e o cache; depois que o dono publica, `fechar publicado --apagar` tira o título, a descrição e os créditos.
 - **Postar:** só o dono publica. O motor entrega o vídeo pronto em `videos/<vídeo>/saida/`.
 
 ## Identidade
 
-`marca/` (logo.png, banner.png, prancha.jpg) e `canal.json` › `tema` (cores, fontes, idioma dos números) e `voz`.
+`marca/` (logo.png, banner.png, prancha.jpg) e `canal.json` › `tema` (cores, fontes, idioma dos números), `estilo` (se houver) e `voz`.
 
 ## Aprendizados
 

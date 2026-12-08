@@ -1,6 +1,6 @@
 // Vídeo do motor geral: desenha um vídeo compilado (motor/lib/compilar.mjs), sem código próprio por vídeo.
-// Camadas, de baixo para cima: clipes de fundo (com fusão), peças do kit na ordem do roteiro, legenda, escurecer
-// no começo e no fim, e o som (narração, trilha e efeitos).
+// Camadas, de baixo para cima: clipes de fundo (com fusão), véu e grade do estilo (só em vídeo com "estilo"), peças do
+// kit na ordem do roteiro, legenda, escurecer no começo e no fim, e o som (narração, trilha e efeitos).
 import {useMemo} from 'react';
 import {AbsoluteFill, Sequence, useCurrentFrame} from 'remotion';
 import {janela, prog} from './kit/anim';
@@ -10,6 +10,8 @@ import {DeuxColonnes, Jauge, Odometre} from './kit/pecas_carro';
 import {Bordkarte, Sitzplan, Zitat} from './kit/pecas_aviacao';
 import {Inscricao, TelaFinal} from './kit/cta';
 import {Diagrama, Mapa} from './kit/pecas_mapa';
+import {aplicarEstilo, E, veuEm} from './kit/estilos';
+import {BarrasE, Cifra, Conceito, EtiquetaE, Impacto, LinhaTempo, ListaE, NumeroE, Tarja, VeuEstilo} from './kit/pecas_estilo';
 import {useFontes} from './kit/fontes';
 import {F, FONTES_PADRAO} from './kit/tela';
 import {FPS} from './kit/tempo';
@@ -39,7 +41,16 @@ export const PECAS: Record<string, React.FC<any>> = {
   telafinal: TelaFinal,
   mapa: Mapa,
   diagrama: Diagrama,
+  conceito: Conceito,
+  linhatempo: LinhaTempo,
+  impacto: Impacto,
+  cifra: Cifra,
+  tarja: Tarja,
 };
+
+/** Com estilo no vídeo (07/12/2026), estas trocam pela versão no estilo (kit/pecas_estilo.tsx); sem estilo, ficam as de sempre. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const PECAS_NO_ESTILO: Record<string, React.FC<any>> = {etiqueta: EtiquetaE, numero: NumeroE, barras: BarrasE, lista: ListaE};
 
 const CORES_PADRAO = {...K};
 const LOCAL_PADRAO = CONF.local;
@@ -75,28 +86,34 @@ const resolver = (v: unknown, t: number, chave?: string): unknown => {
 };
 
 const Quadro: React.FC<{c: Compilado; t: number}> = ({c, t}) => {
-  useFontes([c.tema.fontes?.titulo, c.tema.fontes?.texto]);
+  useFontes([c.tema.fontes?.titulo, c.tema.fontes?.texto, c.estilo?.def.fontes.titulo, c.estilo?.def.fontes.texto]);
   aplicarTema(c.tema);
+  aplicarEstilo(c.estilo, K.destaque);
   const trechos = useMemo(() => trechosDeLegenda(c.legenda && c.legenda.pontuar ? pontuarSeparada(c.beats) : c.beats.flatMap((b) => b.palavras)), [c]);
   const F = c.fusao;
   const oculta = (x: number) => (c.legenda ? c.legenda.oculta.some(([a, b]) => x > a && x < b) : true);
   const escuro = Math.max(1 - prog(t, 0, c.escurecer.entra), prog(t, c.total - c.escurecer.sai[0], c.total - c.escurecer.sai[1]));
+  const fundos = c.fundo.map((p, i) => {
+    if (t < p.de - F || t > p.ate + F) return null;
+    const f0 = Math.max(0, Math.round((p.de - F) * FPS));
+    const a = p.de < 0.1 ? 1 - prog(t, p.ate - F, p.ate + F) : janela(t, p.de - F, p.ate + F, 2 * F);
+    return (
+      <Sequence key={i} from={f0} durationInFrames={Math.ceil((p.ate - p.de + 3 * F) * FPS)} layout="none">
+        <AbsoluteFill style={{opacity: a}}>
+          <Fundo t={t} de={p.de - F} ate={p.ate + F} src={p.src} desde={p.desde} durClipe={p.durClipe} zoom={p.zoom} veu={p.veu} />
+        </AbsoluteFill>
+      </Sequence>
+    );
+  });
+  // estilo com sépia (o "arquivo"): o fundo fica sépia enquanto as peças de estilo estão na tela
+  const vSepia = c.estilo && E.sepia > 0 ? veuEm(t, c.estilo.janelas) : 0;
+  const filtro = vSepia > 0 ? {filter: `sepia(${E.sepia * vSepia}) contrast(${1 + 0.08 * vSepia}) brightness(${1 - 0.06 * vSepia})`} : undefined;
   return (
     <AbsoluteFill style={{backgroundColor: K.base}}>
-      {c.fundo.map((p, i) => {
-        if (t < p.de - F || t > p.ate + F) return null;
-        const f0 = Math.max(0, Math.round((p.de - F) * FPS));
-        const a = p.de < 0.1 ? 1 - prog(t, p.ate - F, p.ate + F) : janela(t, p.de - F, p.ate + F, 2 * F);
-        return (
-          <Sequence key={i} from={f0} durationInFrames={Math.ceil((p.ate - p.de + 3 * F) * FPS)} layout="none">
-            <AbsoluteFill style={{opacity: a}}>
-              <Fundo t={t} de={p.de - F} ate={p.ate + F} src={p.src} desde={p.desde} durClipe={p.durClipe} zoom={p.zoom} veu={p.veu} />
-            </AbsoluteFill>
-          </Sequence>
-        );
-      })}
+      {c.estilo ? <AbsoluteFill style={filtro}>{fundos}</AbsoluteFill> : fundos}
+      {c.estilo && <VeuEstilo t={t} janelas={c.estilo.janelas} sempre={c.estilo.grade === 'sempre'} />}
       {c.fx.map((f, i) => {
-        const Peca = PECAS[f.tipo];
+        const Peca = (c.estilo && PECAS_NO_ESTILO[f.tipo]) || PECAS[f.tipo];
         if (!Peca) return null;
         const {tipo: _tipo, ...props} = resolver(f, t) as Record<string, unknown>;
         return <Peca key={i} t={t} {...props} />;

@@ -53,7 +53,33 @@ node bin/fechar.mjs <vídeo> [publicado] [--apagar]   fecha o vídeo: só ficam 
 - **escurecer** (opcional): `{"entra": 0.6, "sai": [2.4, 0.2]}` é o padrão (sai do preto no começo e volta no fim).
 - **fusao** (opcional): segundos de fusão entre clipes de fundo (padrão 0,3).
 - **tema** (opcional): troca cores do canal só neste vídeo.
+- **estilo** (opcional, no roteiro ou no `canal.json`; 07/12/2026): veja "Estilo" abaixo.
 - **fontes:** lista de fontes dos fatos (vai para a pesquisa, não para a tela).
+
+## Estilo (`estilo`)
+
+Gráficos por cima do vídeo de banco, no jeito "VidRush": véu e grade que entram com a peça, título-conceito, linha do tempo, número em tela cheia, frase de impacto e tarja. A fonte, a cor e o movimento mudam juntos. Os estilos, as paletas e as peças estão em `motor/remotion/kit/LEIA-ME.md` (seção "Estilos").
+
+```json
+"estilo": {"nome": "grade", "paleta": "amarelo", "cobertura": "media"}
+```
+
+- **nome:** `grade` (Anton, azul, grade quadriculada, entrada seca), `editorial` (Playfair, ouro, entrada lenta) ou `arquivo` (máquina de escrever, tarja vermelha, sépia e grão). Só o nome também vale: `"estilo": "grade"`.
+- **paleta** (opcional): uma das paletas do estilo; `"canal"` usa o destaque do tema do canal. Sem ela, a primeira.
+- **cobertura** (opcional): quantas peças por minuto o vídeo pede. `baixa` = uma a cada ~2 min, `media` = uma por minuto, `alta` = duas por minuto. Ponha a peça onde a fala explica algo: o objeto (conceito), a data (linha do tempo), o número (cifra), a conclusão (impacto), o lugar ou a hora (tarja).
+- **grade** (opcional): `"sempre"` deixa a grade do estilo no vídeo inteiro, não só com as peças.
+- **veu** (opcional): troca a força do véu do estilo (0 a 0,85).
+- **Onde vai:** no `canal.json`, vale para todos os vídeos do canal; no roteiro, troca só o que disser (`"estilo": {"paleta": "verde"}` muda só a paleta); `"estilo": false` no roteiro desliga.
+
+Com estilo, `etiqueta`, `numero`, `barras` e `lista` mudam de cara sozinhas (mesmas propriedades). As outras peças e o CTA ficam com o tema do canal. Enquanto `impacto` e `cifra` estão na tela, a legenda some (sem precisar de `legenda.oculta`).
+
+O compilar mostra o resumo (`estilo: grade (azul): 12 peça(s), 1,1 por minuto, 34% do tempo; maior buraco 48,0 s`) e avisa:
+- **duração:** peça de estilo com menos de 3 s (não dá para ler) ou mais de 12 s (a imagem parece parada); a `linhatempo` vai de 4 a 18 s, a `tarja` de 2 a 10 s;
+- **véu duplo:** duas peças com véu (`conceito`, `linhatempo`, `impacto`, `cifra`, `barras`, `numero`, `lista`) ao mesmo tempo;
+- **cobertura** (em vídeo de 3 min ou mais, com `cobertura` dada): menos de 60% ou mais de 160% do alvo por minuto, ou um trecho sem peça maior que o dobro do intervalo do alvo (na `media`, mais de 2 min);
+- **sem estilo:** peça de estilo num vídeo sem `estilo` (isso é erro: não renderiza).
+
+As peças do CTA (`inscricao`, `telafinal`) não contam na cobertura, e o trecho da tela final fica de fora.
 
 ## Blocos (`beats`)
 

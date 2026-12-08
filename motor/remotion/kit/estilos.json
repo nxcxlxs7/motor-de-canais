@@ -1,0 +1,68 @@
+{
+  "_leia": "Estilos do kit (07/12/2026): cada um troca juntos as fontes (Google Fonts), as cores, o véu, a grade e o movimento das peças de estilo (conceito, linhatempo, impacto, cifra, tarja) e de etiqueta, numero, barras e lista. A 1ª paleta é a padrão; 'canal' usa o destaque do tema do canal. Quem lê: motor/lib/compilar.mjs (resolve a paleta e manda pronto no compilado) e motor/remotion/kit/estilos.ts (os tipos). Formato no motor/remotion/kit/LEIA-ME.md.",
+  "grade": {
+    "fontes": {"titulo": "Anton", "texto": "Inter"},
+    "peso": {"titulo": 400, "texto": 700},
+    "caixaAlta": true,
+    "italicoImpacto": true,
+    "tarjaTitulo": false,
+    "tarja": "pilula",
+    "mov": "seco",
+    "cores": {"destaque": "#3B82F6", "sobreDestaque": "#FFFFFF", "texto": "#FFFFFF", "apagado": "#D6DCE6", "trilho": "rgba(255,255,255,0.14)", "tela": "#0A0C10"},
+    "veu": 0.42,
+    "grade": {"cel": 48, "opac": 0.11},
+    "gradeTela": {"cel": 48, "opac": 0.08},
+    "sepia": 0,
+    "grao": 0,
+    "paletas": {
+      "azul": {},
+      "amarelo": {"cores": {"destaque": "#FACC15", "sobreDestaque": "#111111"}},
+      "ciano": {"cores": {"destaque": "#22D3EE", "sobreDestaque": "#06121A"}},
+      "laranja": {"cores": {"destaque": "#F97316", "sobreDestaque": "#FFFFFF"}},
+      "vermelho": {"cores": {"destaque": "#EF4444", "sobreDestaque": "#FFFFFF"}},
+      "verde": {"cores": {"destaque": "#22C55E", "sobreDestaque": "#06140B"}}
+    }
+  },
+  "editorial": {
+    "fontes": {"titulo": "Playfair Display", "texto": "Inter"},
+    "peso": {"titulo": 800, "texto": 500},
+    "caixaAlta": false,
+    "italicoImpacto": true,
+    "tarjaTitulo": false,
+    "tarja": "filete",
+    "mov": "lento",
+    "cores": {"destaque": "#C8A55A", "sobreDestaque": "#17120A", "texto": "#F7F1E3", "apagado": "#E4D9C2", "trilho": "rgba(247,241,227,0.14)", "tela": "#14110C"},
+    "veu": 0.5,
+    "grade": null,
+    "gradeTela": {"cel": 56, "opac": 0.05},
+    "sepia": 0,
+    "grao": 0,
+    "paletas": {
+      "ouro": {},
+      "sepia": {"cores": {"destaque": "#B8935A"}, "sepia": 0.55},
+      "frio": {"cores": {"destaque": "#9DB8C9", "sobreDestaque": "#0E1418"}},
+      "vidro": {"grade": {"cel": 56, "opac": 0.08}}
+    }
+  },
+  "arquivo": {
+    "fontes": {"titulo": "Special Elite", "texto": "Courier Prime"},
+    "peso": {"titulo": 400, "texto": 700},
+    "caixaAlta": true,
+    "italicoImpacto": false,
+    "tarjaTitulo": true,
+    "tarja": "faixa",
+    "mov": "maquina",
+    "cores": {"destaque": "#B3261E", "sobreDestaque": "#F5EEDC", "texto": "#F5EEDC", "apagado": "#DCCFB2", "trilho": "rgba(245,238,220,0.16)", "tela": "#17130E"},
+    "veu": 0.38,
+    "grade": null,
+    "gradeTela": null,
+    "sepia": 0.75,
+    "grao": 0.1,
+    "paletas": {
+      "arquivo": {},
+      "manila": {"cores": {"destaque": "#D9BB82", "sobreDestaque": "#2A1E10"}},
+      "necroterio": {"cores": {"destaque": "#5E9C98", "sobreDestaque": "#0D1414"}, "sepia": 0.25},
+      "vidro": {"grade": {"cel": 48, "opac": 0.1}}
+    }
+  }
+}

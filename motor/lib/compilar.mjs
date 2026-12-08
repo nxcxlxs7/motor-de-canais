@@ -11,9 +11,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {duracao, lerRoteiro} from './caminhos.mjs';
+import {conferirEstilo, estiloDoVideo, PECAS_ESTILO} from './estilo.mjs';
 
 /** Peças que o kit desenha (motor/remotion/Video.tsx, PECAS). */
-export const PECAS = ['etiqueta', 'numero', 'barras', 'lista', 'carimbo', 'titulo', 'carta', 'registro', 'calendario', 'final', 'hodometro', 'duascolunas', 'medidor', 'bordkarte', 'sitzplan', 'zitat', 'inscricao', 'telafinal', 'mapa', 'diagrama'];
+export const PECAS = ['etiqueta', 'numero', 'barras', 'lista', 'carimbo', 'titulo', 'carta', 'registro', 'calendario', 'final', 'hodometro', 'duascolunas', 'medidor', 'bordkarte', 'sitzplan', 'zitat', 'inscricao', 'telafinal', 'mapa', 'diagrama', ...PECAS_ESTILO];
 /** Instantes da etiqueta de inscrição depois do `em` (os mesmos de ETIQUETA_T em motor/remotion/kit/cta.tsx). */
 const ETIQUETA_T = {clique: 1.4, like: 2.4};
 const DUR_ETIQUETA = 6;
@@ -211,6 +212,13 @@ export const compilar = (video) => {
     resumoCta = `${postas.length} etiqueta(s): ${postas.map((x) => `${x.p} ${x.em.toFixed(0)} s`).join(', ') || '—'}${emTF !== null ? `; tela final de ${(total - emTF).toFixed(1)} s` : ''}`;
   }
 
+  // estilo de sobreposição (07/12/2026; motor/lib/estilo.mjs): janelas do véu e da grade, legenda que some e cobertura
+  const estilo = estiloDoVideo(video.canal, rot, avisos);
+  const tf = fxCta.find((f) => f.tipo === 'telafinal');
+  const pedido = rot.estilo !== false && !!(video.canal.estilo || rot.estilo);
+  const {janelas, oculta: ocultaEstilo, resumo: resumoEstilo} = conferirEstilo({estilo, fx, fimConteudo: tf ? tf.em : total, avisos, pedido});
+  if (estilo) estilo.janelas = janelas;
+
   const compilado = {
     versao: 1,
     total,
@@ -219,13 +227,14 @@ export const compilar = (video) => {
     fusao: rot.fusao ?? 0.3,
     fx: [...fx, ...fxCta],
     sons: [...sons, ...sonsCta],
-    legenda: rot.legenda === false ? false : {...(rot.legenda?.pontuar ?? video.canal.legenda?.pontuar ? {pontuar: true} : {}), oculta: [...(rot.legenda?.oculta ?? []).map(([a, b], i) => [tempo(a, `legenda.oculta[${i}]`), tempo(b, `legenda.oculta[${i}]`)]), ...ocultaCta]},
+    legenda: rot.legenda === false ? false : {...(rot.legenda?.pontuar ?? video.canal.legenda?.pontuar ? {pontuar: true} : {}), oculta: [...(rot.legenda?.oculta ?? []).map(([a, b], i) => [tempo(a, `legenda.oculta[${i}]`), tempo(b, `legenda.oculta[${i}]`)]), ...ocultaCta, ...ocultaEstilo]},
     // com tela final, ela fica na tela até o fim (só um fade curto no último segundo)
     escurecer: rot.escurecer ?? (ocultaCta.length ? {entra: 0.6, sai: [0.7, 0.05]} : {entra: 0.6, sai: [2.4, 0.2]}),
     trilha,
     tema: {...(video.canal.tema ?? {}), ...(rot.tema ?? {}), cores: {...(video.canal.tema?.cores ?? {}), ...(rot.tema?.cores ?? {})}},
+    ...(estilo ? {estilo} : {}),
   };
   const erros = avisos.filter((a) => a.includes('não sei') || a.includes('não existe') || a.includes('não está') || a.includes('vazio'));
   fs.writeFileSync(path.join(video.gerado, 'compilado.json'), JSON.stringify(compilado));
-  return {compilado, avisos, erros, resumoCta};
+  return {compilado, avisos, erros, resumoCta, resumoEstilo};
 };

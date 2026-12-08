@@ -36,6 +36,7 @@ Motor que cria canais de YouTube de qualquer nicho e faz os vídeos, renderizado
 - `motor/lib/`: `caminhos.mjs` (canal, vídeo, Python, ffmpeg), `compilar.mjs` (tempos e avisos), `render.mjs` (partes, áudio, folha de quadros), `leve.mjs` (memória).
 - `motor/py/`: `narrar.py` (ElevenLabs ou Edge, com cache; `"aparar": true` corta o silêncio das pontas de cada bloco), `trilha.py` (música sintetizada).
 - `motor/remotion/`: `Video.tsx` (a composição genérica), `kit/` (as peças), `tipos.ts`.
+- Estilos de sobreposição (07/12/2026, o jeito "VidRush"; `"estilo"` no roteiro ou no `canal.json`): a tabela em `motor/remotion/kit/estilos.json`, as peças em `kit/pecas_estilo.tsx`, o movimento em `kit/estilos.ts` e a conferência da cobertura em `motor/lib/estilo.mjs`. Vídeo sem estilo não muda.
 - `motor/assets/sons/`: efeitos sonoros fixos.
 - `docs/ROTEIRO.md`: o formato do roteiro.
 - `docs/CAPA.md`: o comando `capa` e o formato do `capa.json`.

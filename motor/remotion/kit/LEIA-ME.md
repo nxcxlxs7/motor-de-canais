@@ -26,6 +26,11 @@ Vieram dos primeiros vídeos de um canal em francês (copropriété e carro), em
 | `telafinal` | tela final em tela cheia, na marca do canal: nome e slogan, 2 molduras de vídeo e o selo com o botão de inscrição, nos lugares dos elementos de tela final do YouTube. A legenda some por cima dela. Com `proximo` (07/12/2026), a pergunta que o vídeo deixa vai no lugar do slogan e a capa do próximo enche a moldura da esquerda | `marca`, `slogan`, `textos` (`inscrever`, `inscrito`, `proximo`), `proximo` {`pergunta`, `capa`} |
 | `mapa` | mapa em tela cheia sobre uma base feita por `bin/mapa.mjs` (Natural Earth, equirretangular): pontos que pulsam com rótulo, rotas que se desenham com seta e câmera que vai de um enquadramento ao outro | `src` (o SVG em midia/), `caixa` [lonMin, latMin, lonMax, latMax] (a mesma do bin/mapa.mjs), `largura` (2400), `pontos` [{`lon`, `lat`, `rotulo`, `sub`, `em`, `ate`, `cor`, `lado`: direita/esquerda/cima/baixo}], `rotas` [{`pontos` [[lon, lat]…], `em`, `dur` (3), `cor`, `tracejado`, `seta` (true)}], `camera` [{`em`, `lon`, `lat`, `escala` (1 = a caixa inteira)}], `titulo`, `sub` |
 | `diagrama` | desenhos de midia/ (SVG ou PNG) em camadas sobre um palco escuro: cada camada entra, se mexe por quadros (mover, girar, crescer, sumir) e sai; rótulos com seta. Para mostrar como um bicho, uma máquina ou um processo funciona | `camadas` [{`src`, `larg`, `em`, `ate`, `x`, `y` (o centro), `rot`, `escala`, `opac`, `quadros` [{`em`, `x`, `y`, `rot`, `escala`, `opac`}], `dur` (0,8 s por transição), `brilho` (cor)}], `rotulos` [{`texto`, `sub`, `x`, `y`, `em`, `ate`, `seta` [x, y], `cor`}], `fundo`, `titulo` |
+| `conceito` | **só com estilo.** Título-conceito: a palavra grande na cor do estilo, com barra e uma frase de explicação. Com `lado: "centro"`, nome centralizado no terço de baixo, com subtítulo | `texto`, `sub`, `lado` ("esquerda"), `x`, `y` (250, 360), `tam` (140), `cor`, `tela` |
+| `linhatempo` | **só com estilo.** Linha do tempo sobre o vídeo: título no alto, linha que se desenha e pontos (bolinha, rótulo e descrição) igualmente espaçados | `titulo`, `pontos` [{`rotulo`, `sub`, `em` (padrão: um atrás do outro, depois da linha)}], `y` (565, a linha), `tela` |
+| `impacto` | **só com estilo.** A frase que resume, centralizada, com marca-texto na cor do estilo numa das linhas. A legenda some enquanto ela está na tela | `linhas` [textos], `realce` (a última; 1 = a 1ª), `tam` (68), `y` (540), `tela` |
+| `cifra` | **só com estilo.** Número grande em tela cheia sobre a grade escura do estilo, com rótulo embaixo. Número conta até o valor; texto ("R$ 300–400") aparece como está. A legenda some enquanto ela está na tela | `valor`, `prefixo`, `sufixo`, `rotulo`, `conta` (1,1 s), `tam` (230), `y` (520), `tela` (true; false = sobre o vídeo) |
+| `tarja` | **só com estilo.** Tarja num canto, acima da legenda: pílula (grade), filete (editorial) ou faixa (arquivo). Não escurece o fundo | `texto`, `antes` (ex.: "04:52", mais apagado), `canto` ("inferior-esquerdo"; também superior-esquerdo, superior-direito, inferior-direito), `tam` (40) |
 
 Até 27/11/2026, a `carta` tinha o carimbo "EXEMPLE" fixo e o `calendario` era a régua fixa do DPE. Para refazer a régua do DPE: `"titulo": "Interdiction de louer avec un nouveau bail"`, `"marcos": [{"rotulo": "2025", "letra": "G", "cor": "#E5484D"}, {"rotulo": "2028", "letra": "F", "cor": "#F07B3F"}, {"rotulo": "2034", "letra": "E", "cor": "#F2B233"}]`, `"carimbo": "SUPPRIMÉ ? · VOTE DU 17/11/2026"` e o `risco` de antes (os marcos de lá entravam 0,4, 1,6 e 2,6 s depois do `em` da peça; para o mesmo ritmo, dê a cada marco o seu `em`).
 
@@ -34,3 +39,32 @@ Até 27/11/2026, a `carta` tinha o carimbo "EXEMPLE" fixo e o `calendario` era a
 `mapa` e `diagrama` (`pecas_mapa.tsx`, 02/12/2026, de um vídeo sobre orcas): a base do mapa sai de `node bin/mapa.mjs <canal>/videos/<vídeo>/midia/<nome>.svg <lonMin> <latMin> <lonMax> <latMax>` (crédito "Natural Earth, domínio público" no `creditos.json`); a caixa pode passar de 180° (ex.: 140 a 200). No `diagrama`, os desenhos são do canal (crédito `"fonte": "própria"`), e os instantes dos quadros usam a chave `em`.
 
 `inscricao` e `telafinal` (`cta.tsx`, 28/11/2026) usam o selo da marca (`marca.tsx`, o mesmo do logo). O dono pediu o CTA como sugestão de cada canal: canal sem `cta` não ganha nenhuma das duas.
+
+## Estilos (07/12/2026)
+
+Vieram do estilo "VidRush" (gráficos por cima do vídeo de banco, grade semitransparente, fonte e cor que mudam juntas; estudo do dono). Um vídeo ganha estilo com `"estilo"` no `canal.json` ou no `roteiro.json` (`docs/ROTEIRO.md`). **Vídeo sem estilo não muda nada:** as peças de sempre rodam como antes (conferido em 07/12/2026: compilado igual byte a byte e quadros iguais pixel a pixel ao código anterior).
+
+Com estilo:
+- as 5 peças de estilo (`conceito`, `linhatempo`, `impacto`, `cifra`, `tarja`) usam a fonte, a cor e o movimento dele;
+- `etiqueta`, `numero`, `barras` e `lista` trocam pela versão no estilo (`EtiquetaE`, `NumeroE`, `BarrasE`, `ListaE`, com as mesmas propriedades): sem o painel escuro, com a fonte, a cor e o movimento do estilo. As `barras` ganham trilho e, com `"marcador": "letra"` ou `"numero"`, A/B/C ou #1 #2 #3 na frente; o `numero` ignora `caixa`;
+- as outras peças (`carta`, `mapa`, `diagrama`, CTA…) ficam com o tema do canal;
+- o **véu e a grade** entram sozinhos com as peças que escurecem o fundo (`conceito`, `linhatempo`, `impacto`, `cifra`, `barras`, `numero`, `lista`) e saem com elas; `"veu": false` numa peça tira, `"veu": true` põe em outra. No `arquivo`, o fundo também fica sépia, com grão;
+- qualquer peça de estilo aceita `"tela": true`: a cartela opaca do estilo (cor de tela, grade e grão) no lugar do vídeo, como a `cifra`;
+- sem `cor`, a peça usa o destaque do estilo; `"cor": "destaque"` é o destaque do **canal**.
+
+| estilo | fontes | destaque e paletas | sobre o vídeo | movimento |
+|---|---|---|---|---|
+| `grade` | Anton + Inter | azul #3B82F6 (`azul`), `amarelo`, `ciano`, `laranja`, `vermelho`, `verde` | véu 0,42 + grade branca a 11%, células de 48 px | `seco`: véu e grade em 0,15 s, texto sobe 18 px em 0,3 s, a frase 0,4 s depois, a bolinha pula; sai em 0,15 s |
+| `editorial` | Playfair Display + Inter | ouro #C8A55A (`ouro`), `sepia` (fundo sépia), `frio`, `vidro` (liga a grade) | véu 0,5, sem grade | `lento`: entra subindo em 0,7 s, a frase 0,6 s depois; sai em 0,5 s |
+| `arquivo` | Special Elite + Courier Prime | vermelho #B3261E (`arquivo`), `manila`, `necroterio`, `vidro` (liga a grade) | véu 0,38, fundo sépia e grão | `maquina`: tarja corre da esquerda e o texto é batido (30 letras/s); sai em 0,3 s |
+
+Toda paleta aceita também `canal` (o destaque do tema do canal).
+
+**A tabela fica em `estilos.json`**: fontes (nomes do Google Fonts, carregadas na hora do render), pesos, `caixaAlta`, `italicoImpacto`, `tarjaTitulo` (o título do conceito sobre a tarja), `tarja` (pilula, filete ou faixa), `mov` (seco, lento ou maquina), `cores` (`destaque`, `sobreDestaque` = o texto sobre o destaque, `texto`, `apagado`, `trilho`, `tela`), `veu`, `grade` e `gradeTela` ({`cel`, `opac`} ou null), `sepia`, `grao` e `paletas` (cada uma troca só o que disser). A 1ª paleta é a padrão.
+- **Estilo novo:** é uma entrada nova no `estilos.json`, sem código, se os 3 movimentos e as 3 tarjas servirem.
+- **Movimento ou tarja nova:** vai em `estilos.ts` e `pecas_estilo.tsx`, com uma linha aqui.
+
+O compilar (`motor/lib/estilo.mjs`) resolve a paleta e manda o estilo pronto no compilado, com as janelas do véu. Ele também confere a cobertura e avisa quando:
+- uma peça de estilo dura menos de 3 s ou mais de 12 s (a `linhatempo`, de 4 a 18 s; a `tarja`, de 2 a 10 s);
+- duas peças com véu ficam na tela ao mesmo tempo;
+- a peça de estilo está num vídeo sem estilo.

@@ -43,10 +43,11 @@ for (const etapa of etapas) {
   if (etapa === 'narrar') py('narrar.py', video.dir);
   else if (etapa === 'trilha') py('trilha.py', video.dir);
   else if (etapa === 'compilar') {
-    const {compilado, avisos, erros, resumoCta} = compilar(video);
+    const {compilado, avisos, erros, resumoCta, resumoEstilo} = compilar(video);
     const min = Math.floor(compilado.total / 60);
     console.log(`compilado: ${min}:${String(Math.round(compilado.total % 60)).padStart(2, '0')}, ${compilado.fundo.length} planos de fundo, ${compilado.fx.length} peças, ${compilado.sons.length} sons`);
     if (resumoCta) console.log(`cta do canal: ${resumoCta}`);
+    if (resumoEstilo) console.log(`estilo: ${resumoEstilo}`);
     if (avisos.length) {
       console.log(`\n${avisos.length} aviso(s):`);
       for (const a of avisos) console.log(`  - ${a}`);

@@ -46,6 +46,7 @@ const lingua = linguas.find((l) => l.local.toLowerCase() === idioma.toLowerCase(
 for (const d of ['marca', 'referencias', 'pautas/garimpo', 'videos', '.claude/skills']) fs.mkdirSync(path.join(pasta, d), {recursive: true});
 let marca = null;
 let cta = null; // CTA do canal (etiqueta, pedido do narrador, tela final): vem do marca.json, escolhido na criação
+let estilo = null; // estilo de sobreposição (docs/ROTEIRO.md, "Estilo"): vem do marca.json; sem ele, as peças de sempre
 let tema = {local: idioma};
 if (op('marca')) {
   const arq = path.resolve(op('marca'));
@@ -53,6 +54,7 @@ if (op('marca')) {
   tema = {...(m.tema ?? {}), local: m.tema?.local ?? idioma};
   marca = {nome: m.nome ?? op('nome'), slogan: m.slogan, simbolo: m.simbolo};
   cta = m.cta ?? null;
+  estilo = m.estilo ?? null;
   if (m.simbolo?.tipo === 'svg') {
     fs.copyFileSync(path.resolve(path.dirname(arq), m.simbolo.arquivo), path.join(pasta, 'marca', 'simbolo.svg'));
     marca.simbolo = {tipo: 'svg', arquivo: 'marca/simbolo.svg'};
@@ -69,6 +71,7 @@ const canal = {
   horario: {hora: op('hora') ?? null, fuso: op('fuso') ?? null},
   voz: null,
   cta,
+  ...(estilo ? {estilo} : {}),
   volMusica: 0.045,
   marca: marca ?? {nome: op('nome'), slogan: null, simbolo: null},
   tema,
