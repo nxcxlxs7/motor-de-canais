@@ -50,6 +50,12 @@ Trabalhe em `cache/marcas/<slug>/` (slug: minúsculas, sem acento, com hífen).
 5. **CTA do canal** (sugestão do motor; quem decide é o criador). Ponha no `marca.json` da opção escolhida:
    `"cta": {"etiqueta": ["inicio", "meio", "fim"], "pedido": ["meio"], "telaFinal": 12, "canto": "superior-direito"}`
    e rode `node bin/marca.mjs cache/marcas/<slug>/opcao-N/marca.json etiqueta telafinal cta`. Mostre `etiqueta.jpg`, `telafinal.png` e `cta.mp4` (a animação): a etiqueta de inscrição e like entra 3 vezes (início, meio e fim), o narrador pede a inscrição no meio, e a tela final de 12 s mostra outros vídeos do canal enquanto o narrador fecha com o CTA. ✋ O criador escolhe: assim, com menos etiquetas ou pedidos (ex.: `"pedido": ["inicio", "meio"]`), outro canto, outra duração de tela final (10 a 15 s) ou nenhum CTA (tire o `"cta"`). O formato está em `docs/ROTEIRO.md` (seção "CTA do canal").
+6. **Estilo** (sugestão do motor; quem decide é o criador). Veja se a origem põe gráficos por cima do vídeo (título-conceito, linha do tempo, número grande, tarja) e quantos por minuto. Se põe, sugira o estilo mais parecido (`docs/ROTEIRO.md`, seção "Estilo"):
+   - `grade`: explicativo moderno, azul, grade quadriculada;
+   - `editorial`: história e cultura, serifa e ouro;
+   - `arquivo`: mistério e documentos, máquina de escrever e sépia.
+
+   Ponha no `marca.json` da opção escolhida: `"estilo": {"nome": "grade", "paleta": "canal", "cobertura": "media"}`. A paleta `canal` usa o destaque da marca. Quem vê e decide é o criador, no ensaio do primeiro vídeo (skill `produzir`, passo 6). Se a origem não usa gráficos, deixe sem.
 
 ## 3. Pasta do canal
 
@@ -58,7 +64,7 @@ node bin/novo-canal.mjs <pasta> --nome "<nome>" --idioma <xx-XX> --pais "<país>
 ```
 
 - Pasta: `C:\projetos\<slug>` no Windows, `~/projetos/<slug>` no Mac e Linux. O comando recusa Drive, OneDrive, Dropbox, iCloud, Área de Trabalho e Documentos.
-- O `cta` do `marca.json` vai para o `canal.json` do canal; sem ele, o canal nasce sem CTA.
+- O `cta` e o `estilo` do `marca.json` vão para o `canal.json` do canal; sem eles, o canal nasce sem CTA e sem estilo.
 - Depois, na pasta do canal: `canal.json` › `voz` (a escolhida) e `horario` (pergunte; o fim de tarde do país do canal costuma ser o ponto de partida); `node motor.mjs marca`; a análise da oportunidade em `referencias/analise.md`; as pautas livres em `pautas/fila.md`; nome, descrição e palavras-chave em `referencias/canal-youtube.md`; e as buscas do nicho em `pautas/garimpo/config.json`.
 
 ## 4. O canal no YouTube ✋
