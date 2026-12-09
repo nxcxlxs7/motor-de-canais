@@ -4,6 +4,11 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.4 (09/12/2026)
+
+**Para o dono do canal**
+- **Pixabay sem vídeo feito por IA:** o `midia folha --fonte pixabay` deixa de fora o que o Pixabay marca como feito por IA (num teste com baleias, 4 de 6 vídeos eram). Imagem realista de IA pede o selo de IA no YouTube. Com `--ia sim`, eles voltam, com "IA" na folha e `"ia": true` no `creditos.json`. A marcação do Pixabay falha às vezes: confira a cara do clipe mesmo assim.
+
 ## 0.2.3 (09/12/2026)
 
 **Para o dono do canal**

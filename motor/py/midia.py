@@ -1,7 +1,7 @@
 """Mídia de um vídeo: busca em bancos grátis e acervos abertos, folha de candidatos e download com crédito.
 
 Uso:
-  midia.py folha <pasta do vídeo> <nome> "<busca em inglês>" [--fonte pexels|pixabay|wikimedia] [--tipo video|foto] [--n 12]
+  midia.py folha <pasta do vídeo> <nome> "<busca em inglês>" [--fonte pexels|pixabay|wikimedia] [--tipo video|foto] [--n 12] [--ia sim]
       busca e monta <vídeo>/gerado/candidatos/<nome>.jpg (miniaturas numeradas) e <nome>.json (os candidatos)
   midia.py baixar <pasta do vídeo> <nome> <número>[,<número>...] [--como <nome do arquivo>]
       baixa os escolhidos da folha para <vídeo>/midia/<como ou nome>-<k>.mp4|jpg e grava o crédito em midia/creditos.json
@@ -10,6 +10,8 @@ Uso:
 Fontes (a ordem que funcionou: a coisa certa primeiro, banco grátis só para cena genérica):
   pexels     vídeo e foto (Pexels License: uso comercial livre, sem crédito obrigatório)    chave PEXELS_API_KEY
   pixabay    vídeo e foto (Pixabay Content License: uso comercial livre)                    chave PIXABAY_API_KEY
+             sem o que o Pixabay marca como feito por IA (num teste de 09/12/2026, 4 de 6 vídeos de baleia);
+             --ia sim traz também esses, com "IA" na folha (canal que marca o selo de IA no YouTube)
   wikimedia  foto do Wikimedia Commons (CC BY, CC BY-SA, CC0, domínio público: o crédito é obrigatório nos CC BY)
 As chaves ficam em ~/.motor/chaves.env (ou nas variáveis de ambiente).
 """
@@ -71,8 +73,9 @@ def get_bytes(url: str) -> bytes:
     return abrir(url, timeout=120).read()
 
 
-def buscar(fonte: str, tipo: str, q: str, n: int) -> list[dict]:
-    """Candidatos com: id, miniatura, url (o arquivo a baixar), dur, largura, autor, pagina, licenca."""
+def buscar(fonte: str, tipo: str, q: str, n: int, ia: bool = False) -> list[dict]:
+    """Candidatos com: id, miniatura, url (o arquivo a baixar), dur, largura, autor, pagina, licenca (e ia, no Pixabay).
+    Sem ia, o que o Pixabay marca como feito por IA fica de fora: imagem realista de IA pede o selo de IA no YouTube."""
     qs = urllib.parse.quote(q)
     if fonte == "pexels" and tipo == "video":
         d = get_json(f"https://api.pexels.com/videos/search?query={qs}&per_page=30&orientation=landscape", {"Authorization": chave("PEXELS_API_KEY")})
@@ -91,17 +94,20 @@ def buscar(fonte: str, tipo: str, q: str, n: int) -> list[dict]:
         d = get_json(f"https://pixabay.com/api/videos/?key={chave('PIXABAY_API_KEY')}&q={qs}&per_page=30")
         saida = []
         for v in d.get("hits", []):
+            if v.get("isAiGenerated") and not ia:
+                continue
             f = v["videos"].get("large") or v["videos"].get("medium") or {}
             if not f.get("url"):
                 continue
             mini = f.get("thumbnail") or (v["videos"].get("medium") or {}).get("thumbnail") or f"https://i.vimeocdn.com/video/{v.get('picture_id')}_640x360.jpg"
             saida.append({"id": v["id"], "miniatura": mini, "url": f["url"], "dur": v["duration"], "largura": f.get("width"), "autor": v["user"],
-                          "pagina": v["pageURL"], "licenca": "Pixabay Content License"})
+                          "pagina": v["pageURL"], "licenca": "Pixabay Content License", "ia": bool(v.get("isAiGenerated"))})
         return saida[:n]
     if fonte == "pixabay":
         d = get_json(f"https://pixabay.com/api/?key={chave('PIXABAY_API_KEY')}&q={qs}&image_type=photo&orientation=horizontal&per_page=30")
         return [{"id": p["id"], "miniatura": p["webformatURL"], "url": p["largeImageURL"], "largura": p.get("imageWidth"), "autor": p["user"],
-                 "pagina": p["pageURL"], "licenca": "Pixabay Content License"} for p in d.get("hits", [])][:n]
+                 "pagina": p["pageURL"], "licenca": "Pixabay Content License", "ia": bool(p.get("isAiGenerated"))}
+                for p in d.get("hits", []) if ia or not p.get("isAiGenerated")][:n]
     if fonte == "wikimedia":
         # miniatura de 640 px para a folha (o Commons gera cada tamanho na hora e limita quem pede muitos grandes);
         # o arquivo de 1920 px só é pedido no download do escolhido
@@ -143,7 +149,7 @@ def folha(args: list[str]) -> None:
     fonte, tipo, n = op.get("--fonte", "pexels"), op.get("--tipo", "video"), int(op.get("--n", 12))
     if fonte == "wikimedia":
         tipo = "foto"
-    cands = buscar(fonte, tipo, q, n)
+    cands = buscar(fonte, tipo, q, n, ia=op.get("--ia") == "sim")
     pasta = video / "gerado" / "candidatos"
     pasta.mkdir(parents=True, exist_ok=True)
     (pasta / f"{nome}.json").write_text(json.dumps({"busca": q, "fonte": fonte, "tipo": tipo, "candidatos": cands}, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -162,7 +168,7 @@ def folha(args: list[str]) -> None:
         d = ImageDraw.Draw(im)
         d.rectangle([0, 0, W, 30], fill="black")
         extra = f"{c['dur']} s" if c.get("dur") else f"{c.get('largura') or '?'} px"
-        d.text((6, 3), f"{i} · {extra} · {c['licenca'][:18]}", fill="yellow", font=f)
+        d.text((6, 3), f"{i} · {extra} · {'IA · ' if c.get('ia') else ''}{c['licenca'][:18]}", fill="yellow", font=f)
         img.paste(im, ((i % COL) * W, (i // COL) * H))
     img.save(pasta / f"{nome}.jpg", quality=82)
     print(f"{nome}: {len(cands)} candidatos de {fonte} ({tipo}) para \"{q}\" -> {pasta / (nome + '.jpg')}")
@@ -239,7 +245,7 @@ def baixar(args: list[str]) -> None:
                 reduzir(parcial)
             os.replace(parcial, destino)
         # o crédito é gravado a cada arquivo, relendo o que outro processo tenha gravado (não só no fim)
-        total = gravar_creditos(arq_cred, {destino.name: {"fonte": dados["fonte"], "autor": c["autor"], "pagina": c["pagina"], "licenca": c["licenca"], "busca": dados["busca"]}})
+        total = gravar_creditos(arq_cred, {destino.name: {"fonte": dados["fonte"], "autor": c["autor"], "pagina": c["pagina"], "licenca": c["licenca"], "busca": dados["busca"], **({"ia": True} if c.get("ia") else {})}})
     print(f"{total} arquivos com crédito em {arq_cred}")
 
 

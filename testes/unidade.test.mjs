@@ -136,6 +136,18 @@ test('mídia: só licença do Commons que serve em canal monetizado (sem NC e se
   const codigo = 'import json, sys; sys.path.insert(0, sys.argv[1]); import midia; print(json.dumps([midia.licenca_livre(l) for l in json.loads(sys.argv[2])]))';
   const r = JSON.parse(execFileSync(python(), ['-I', '-c', codigo, path.join(MOTOR, 'motor', 'py'), JSON.stringify(lic)], {encoding: 'utf-8'}));
   assert.deepEqual(r, [true, true, true, true, false, false, false, false, false, false]);
+  // Pixabay: o que ele marca como feito por IA fica de fora, a não ser com ia (--ia sim)
+  const pixa = String.raw`
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import midia
+midia.chave = lambda nome: "x"
+hits = [{"id": i, "isAiGenerated": i % 2 == 1, "duration": 5, "user": "u", "pageURL": "p", "picture_id": "0",
+         "videos": {"large": {"url": "v", "width": 1920, "thumbnail": "t"}}} for i in range(4)]
+midia.get_json = lambda url, cab=None: {"hits": hits}
+print(json.dumps([[c["id"] for c in midia.buscar("pixabay", "video", "x", 10, ia=ia)] for ia in (False, True)]))`;
+  const p = JSON.parse(execFileSync(python(), ['-I', '-c', pixa, path.join(MOTOR, 'motor', 'py')], {encoding: 'utf-8'}));
+  assert.deepEqual(p, [[0, 2], [0, 1, 2, 3]]);
 });
 
 test('garimpo: concorrência por país (marcas, nota e ranking), sem rede', async () => {
