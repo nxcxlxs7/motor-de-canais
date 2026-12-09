@@ -6,6 +6,8 @@
 //       node bin/marca.mjs <marca.json> [pasta de saída]           uma opção de marca, antes de o canal existir
 //       ... [logo banner prancha etiqueta telafinal cta]           só algumas (padrão: as três + etiqueta e telafinal com CTA);
 //                                                                  cta = cta.mp4, a etiqueta e a tela final animadas
+//       ... contraste                                              só confere o contraste das cores (sem renderizar)
+// Sempre mostra antes o contraste das cores do tema nos pares que o kit usa (motor/lib/contraste.mjs).
 // marca.json: {"nome", "slogan", "simbolo": {"tipo": "iniciais", "texto": "EP"} | {"tipo": "svg", "arquivo": "simbolo.svg"},
 //              "tema": {"cores": {...}, "fontes": {"titulo": "Archivo", "texto": "Inter"}, "local": "fr-FR"},
 //              "cta": {"etiqueta": ["inicio", "meio", "fim"], "pedido": ["meio"], "telaFinal": 12, "canto": "superior-direito"},
@@ -17,6 +19,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {MOTOR} from '../motor/lib/caminhos.mjs';
+import {conferirCores} from '../motor/lib/contraste.mjs';
 import {apagarPacote, isolarTemp} from '../motor/lib/leve.mjs';
 
 const [alvo, ...resto] = process.argv.slice(2);
@@ -26,7 +29,7 @@ if (!alvo) {
 }
 const IDS = {logo: ['Logo', 'png'], banner: ['Banner', 'png'], prancha: ['Prancha', 'jpeg'], etiqueta: ['EtiquetaCta', 'jpeg'], telafinal: ['TelaFinal', 'png'], cta: ['CtaDemo', 'mp4']};
 const pedidas = resto.filter((r) => r in IDS);
-const outros = resto.filter((r) => !(r in IDS));
+const outros = resto.filter((r) => !(r in IDS) && r !== 'contraste');
 
 let marca;
 let base;
@@ -48,6 +51,11 @@ if (marca.simbolo?.tipo === 'svg') {
   marca.simbolo = {tipo: 'svg', svg: fs.readFileSync(arq, 'utf-8')};
 }
 if (!marca.simbolo) marca.simbolo = {tipo: 'iniciais', texto: marca.nome.split(/\s+/).filter((p) => p.length > 2 || /^[A-Z]/.test(p)).map((p) => p[0].toUpperCase()).slice(0, 2).join('')};
+
+// o contraste das cores do tema nos pares que o kit desenha (motor/lib/contraste.mjs); "contraste" sozinho: só isso
+const {linhas, problemas} = conferirCores(marca.tema?.cores);
+console.log(`contraste das cores (${problemas.length ? `${problemas.length} problema(s): troque a cor antes de seguir` : 'tudo legível'}):\n${linhas.join('\n')}\n`);
+if (resto.includes('contraste') && !pedidas.length) process.exit(problemas.length ? 1 : 0);
 fs.mkdirSync(saida, {recursive: true});
 // tudo o que é bruto (pacote, perfil do Chrome) numa pasta temporária só deste processo, apagada no fim
 const temp = isolarTemp(path.join(os.tmpdir(), 'motor-marca'));

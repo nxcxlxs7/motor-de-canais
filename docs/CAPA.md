@@ -1,6 +1,6 @@
 # Capa (miniatura do YouTube)
 
-`node motor.mjs <vídeo> capa` (na pasta do canal) faz as capas de um vídeo, 1280×720, a partir de uma imagem e de um texto curto. Não precisa de roteiro: roda depois do render, antes de fechar o vídeo (skill `produzir`, passo 12). O código é `motor/py/capa.py`, com o Pillow do motor.
+`node motor.mjs <vídeo> capa` (na pasta do canal) faz as capas de um vídeo, 1280×720, a partir de uma imagem e de um texto curto. Não precisa de roteiro: roda depois do render, antes de fechar o vídeo (skill `produzir`, passo 13). O código é `motor/py/capa.py`, com o Pillow do motor.
 
 ```
 node motor.mjs <vídeo> capa                                    todas as versões do videos/<vídeo>/capa.json

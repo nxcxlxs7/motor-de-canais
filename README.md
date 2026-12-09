@@ -1,8 +1,8 @@
 # Motor de canais
 
-Motor para fazer vídeos de YouTube de qualquer nicho, renderizados na própria máquina. Cada vídeo é um arquivo `roteiro.json` (narração + cenas); o motor narra, faz a trilha, confere o roteiro e renderiza. Não há código por vídeo, nem agentes conferindo cada passo: a conferência é feita por código.
+Motor para fazer vídeos de YouTube de qualquer nicho, renderizados na própria máquina. Cada vídeo é um arquivo `roteiro.json` (narração + cenas); o motor narra, faz a trilha, confere o roteiro e renderiza. Não há código por vídeo, nem agentes aprovando o trabalho de outros agentes: o que um agente faz (a checagem de fatos, uma peça nova do kit), um código confere, e o que o código não mede sai escrito.
 
-> **Estado (07/12/2026).** O motor geral faz um vídeo inteiro a partir do JSON. Também já estão aqui o garimpo (hits gringos e idioma livre pela ordem do RPM), a mídia com crédito (Pexels, Pixabay, Wikimedia), as amostras de voz, a marca (logo, banner, prancha), as capas, o CTA do canal e o comando que cria a pasta do canal. Ainda faltam o motor de mapa de satélite e o render em outra máquina.
+> **Estado (08/12/2026, versão 0.2.0).** O motor geral faz um vídeo inteiro a partir do JSON. Também já estão aqui o garimpo (hits gringos e idioma livre pela ordem do RPM; pode rodar sozinho toda semana), a mídia com crédito (Pexels, Pixabay, Wikimedia), as amostras de voz, a marca (logo, banner, prancha, com o contraste das cores conferido), as capas, o CTA e o estilo do canal, a checagem de fatos, o modo automático, o comando que cria a pasta do canal e o que atualiza os canais que já existem. Ainda faltam o motor de mapa de satélite e o render em outra máquina.
 
 ## Baixar
 
@@ -14,7 +14,12 @@ cd motor-de-canais
 node bin/instalar.mjs
 ```
 
-Para pegar as novidades depois: `git pull` na pasta do motor.
+Para pegar as novidades depois:
+
+1. `git pull` na pasta do motor. Cada versão nova vem com uma entrada no [`CHANGELOG.md`](CHANGELOG.md), dizendo o que muda para quem tem canal.
+2. Em cada canal, `node motor.mjs atualizar`: o ensaio, que só mostra o que faria. Depois, `node motor.mjs atualizar --aplicar`. Ele traz as skills e os agentes novos, troca os que o canal não mudou e não mexe no que é seu (o `CLAUDE.md` do canal, as pautas, o que você editou): disso, só mostra a diferença.
+
+Não atualize no meio de um vídeo: termine o render antes. Canal criado antes da versão 0.2.0: na primeira vez, rode da pasta do motor, `node bin/atualizar.mjs <pasta do canal>` (o atalho antigo não conhece o `atualizar`).
 
 ## Criar um canal
 
@@ -62,6 +67,20 @@ node bin/motor.mjs <pasta do vídeo>                 narrar, trilha, compilar
 node bin/motor.mjs <pasta do vídeo> contato 10 60   folha de quadros para revisar
 node bin/motor.mjs <pasta do vídeo> render          saida/final.mp4
 node bin/motor.mjs <pasta do vídeo> capa            capas do YouTube em saida/ (capa.json; docs/CAPA.md)
+```
+
+Da pasta do canal, o atalho é `node motor.mjs <vídeo> …`, e há mais: `fontes` e `fatos` (checagem de fatos), `conferir` (as regras antes da voz), `estado` (onde está cada vídeo), `consumo` (tokens gastos), `agendar` (garimpo da semana) e `atualizar`. A lista está no `CLAUDE.md` de cada canal.
+
+## Checagem de fatos e modo automático
+
+Antes da voz paga, o motor baixa uma cópia de cada fonte da pesquisa (`fontes`), um agente acha cada afirmação do roteiro nessas cópias e o código confere o trabalho dele (`fatos`): o trecho citado tem de estar na cópia, os números têm de bater, todo número do roteiro tem de ter sido checado. Com `autonomia` no `canal.json`, a proposta e a narração seguem sem esperar o dono quando `conferir` passa, dentro de um teto de crédito de voz ([`docs/AUTONOMIA.md`](docs/AUTONOMIA.md)). A escolha da pauta, a capa e a publicação ficam sempre com o dono.
+
+## Testes
+
+```
+npm test                  rápido: compilar, estilo, contraste, molde, fatos, registro das peças
+npm run test:quadros      quadros renderizados comparados com os esperados (Chrome, ~1 min)
+node testes/ver-peca.mjs <fx.json>   uma peça do kit sobre o vídeo de teste, com a folha de quadros
 ```
 
 O formato do roteiro está em [`docs/ROTEIRO.md`](docs/ROTEIRO.md); as peças, em [`motor/remotion/kit/LEIA-ME.md`](motor/remotion/kit/LEIA-ME.md).

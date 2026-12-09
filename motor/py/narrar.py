@@ -1,6 +1,8 @@
 """Narração do motor: Edge (grátis, para rascunho) ou ElevenLabs (para publicar).
 
 Uso:  python motor/py/narrar.py <pasta do vídeo>      (o bin/motor.mjs chama assim, na etapa narrar)
+      python motor/py/narrar.py <pasta do vídeo> --estimar   só diz quantos caracteres a voz geraria (o resto vem
+                                                             do cache) e, na ElevenLabs, o saldo da conta; não gera nada
 
 A voz vem do roteiro.json do vídeo ou, sem ela, do canal.json do canal:
   "voz": {"motor": "edge", "id": "pt-BR-AntonioNeural", "velocidade": "-2%"}
@@ -14,6 +16,10 @@ bloco passa a ser o silêncio de verdade entre as falas. Sem ele, nada muda.
 Chave da ElevenLabs (nunca vai para o roteiro nem para o repositório): variável ELEVENLABS_API_KEY, uma linha
 ELEVENLABS_API_KEY=... em ~/.motor/chaves.env ou, no Windows, a variável do perfil do usuário (registro).
 Veio de um projeto anterior (scripts/motor_narrar.py) em 26/11/2026.
+
+Teto do modo automático (08/12/2026): com "autonomia": {"tetoCaracteres": N} no canal.json, a ElevenLabs não gera
+nada se a narração pedir mais de N caracteres novos; para antes de gastar. Com o OK do dono, a etapa "narrar sem-teto"
+do bin/motor.mjs passa (variável MOTOR_SEM_TETO=1). Canal sem "autonomia" não muda.
 """
 import asyncio
 import base64
@@ -186,7 +192,24 @@ def elevenlabs(texto: str, voz: dict, destino: Path, antes: str, depois: str, ch
     return [p for p in palavras if normaliza(p["texto"])]
 
 
+def saldo_elevenlabs() -> dict | None:
+    """Caracteres usados e o limite do mês na conta da ElevenLabs; None se a chave não deixa ler (fica "não medido")."""
+    k = chave("ELEVENLABS_API_KEY")
+    if not k:
+        return None
+    req = urllib.request.Request("https://api.elevenlabs.io/v1/user/subscription", headers={"xi-api-key": k, "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            d = json.loads(r.read())
+        return {"usados": d["character_count"], "limite": d["character_limit"], "restam": d["character_limit"] - d["character_count"],
+                "renova": d.get("next_character_count_reset_unix")}
+    except Exception:  # noqa: BLE001 — sem permissão de leitura na chave, sem rede: não medido
+        return None
+
+
 def main() -> None:
+    for fluxo in (sys.stdout, sys.stderr):
+        fluxo.reconfigure(encoding="utf-8")
     if len(sys.argv) < 2:
         sys.exit("Uso: python motor/py/narrar.py <pasta do vídeo>")
     video = Path(sys.argv[1]).resolve()
@@ -215,11 +238,34 @@ def main() -> None:
     # o mesmo texto com a mesma voz noutra posição (bloco inserido no meio, ou movido) reaproveita o áudio pelo hash,
     # sem gerar de novo: o nome do arquivo leva o número do bloco, que muda quando se insere um bloco antes (28/11/2026)
     por_hash = {v.get("hash"): k for k, v in cache.items() if v.get("hash") and (pasta_audio / k).exists()}
+
+    def hash_de(limpo: str) -> str:
+        return hashlib.sha1(json.dumps([motor, voz.get("id"), voz.get("velocidade"), voz.get("modelo"), voz.get("estabilidade"), voz.get("estilo"), json.dumps(voz.get("ajustes"), sort_keys=True), limpo]).encode()).hexdigest()
+
+    def arquivo_de(i: int, b: dict) -> Path:
+        return pasta_audio / f"{i:02d}-{b['id']}{'-el' if motor == 'elevenlabs' else ''}.mp3"
+
+    # o que a voz vai gerar agora (o resto vem do cache): --estimar só mostra; o teto do modo automático para antes
+    previstos = []
+    for i, (b, (limpo, _, _)) in enumerate(zip(rot["beats"], limpos), 1):
+        arq, h = arquivo_de(i, b), hash_de(limpo)
+        if not ((cache.get(arq.name, {}).get("hash") == h and arq.exists()) or h in por_hash):
+            previstos.append((b["id"], len(limpo)))
+    a_gerar = sum(n for _, n in previstos)
+    if "--estimar" in sys.argv:
+        saldo = saldo_elevenlabs() if motor == "elevenlabs" and a_gerar else None
+        print(json.dumps({"motor": motor, "voz": voz.get("id"), "blocos": len(limpos), "caracteres": sum(len(l[0]) for l in limpos),
+                          "aGerar": a_gerar, "blocosNovos": [bid for bid, _ in previstos], "saldo": saldo}))
+        return
+    teto = (canal.get("autonomia") or {}).get("tetoCaracteres")
+    if motor == "elevenlabs" and teto and a_gerar > teto and os.environ.get("MOTOR_SEM_TETO") != "1":
+        sys.exit(f"Teto do modo automático: a voz geraria {a_gerar} caracteres novos ({len(previstos)} blocos) e o "
+                 f"canal.json › autonomia.tetoCaracteres é {teto}. Nada foi gerado. Com o OK do dono: etapa \"narrar sem-teto\".")
     t = rot.get("inicio", 1.0)
     beats, marcas, novos, chars, aparado = [], {}, 0, 0, 0.0
     for i, (b, (limpo, tokens, mks)) in enumerate(zip(rot["beats"], limpos), 1):
-        arq = pasta_audio / f"{i:02d}-{b['id']}{'-el' if motor == 'elevenlabs' else ''}.mp3"
-        h = hashlib.sha1(json.dumps([motor, voz.get("id"), voz.get("velocidade"), voz.get("modelo"), voz.get("estabilidade"), voz.get("estilo"), json.dumps(voz.get("ajustes"), sort_keys=True), limpo]).encode()).hexdigest()
+        arq = arquivo_de(i, b)
+        h = hash_de(limpo)
         chars += len(limpo)
         if cache.get(arq.name, {}).get("hash") == h and arq.exists():
             palavras = cache[arq.name]["palavras"]

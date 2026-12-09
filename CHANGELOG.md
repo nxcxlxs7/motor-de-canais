@@ -1,0 +1,33 @@
+# O que mudou
+
+Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, em cada canal: `node motor.mjs atualizar` (o ensaio) e `node motor.mjs atualizar --aplicar`.
+
+**Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
+
+## 0.2.0 (08/12/2026)
+
+**Para o dono do canal**
+- **Checagem de fatos antes da voz.** `node motor.mjs <vídeo> fontes` baixa uma cópia de cada página e PDF citados na `pesquisa.md`; o agente `checador-de-fatos` acha cada afirmação do roteiro nessas cópias; `node motor.mjs <vídeo> fatos` confere o trabalho dele (o trecho citado está na cópia, os números batem, todo número do roteiro foi checado). Precisa do `pypdf`: rode `node bin/instalar.mjs` no motor.
+- **Modo automático, se você quiser** (`canal.json` › `autonomia`, em `docs/AUTONOMIA.md`). A proposta e a narração seguem sozinhas quando `node motor.mjs <vídeo> conferir` passa: pauta, proposta, duração, cópia do modelo, fatos, avisos e crédito. Sem `autonomia`, nada muda.
+- **Teto de crédito de voz:** com `autonomia.tetoCaracteres`, a narração para antes de gastar mais que isso; `narrar sem-teto` passa, com o seu OK.
+- **Comandos novos no canal:** `estado` (onde está cada vídeo e o que espera você), `consumo` (tokens do Claude Code gastos no canal), `agendar` (o garimpo da semana sozinho, no Agendador do Windows; só instala com `--instalar`), `atualizar`, `conferir`, `fontes` e `fatos`.
+- **Peça nova do kit por um agente** (`peca-nova`), com conferência por código (TypeScript, testes e folha de quadros), quando a fala explica algo que o kit não mostra.
+- **Marca:** `marca` mostra o contraste das cores antes de renderizar (texto sobre fundo e vermelho × verde para daltônicos); `marca contraste` só confere.
+- **Estilo com a cor do canal** (`"paleta": "canal"`): o texto sobre a cor de destaque fica claro ou escuro pelo contraste (antes, branco sobre ciano claro ficava ilegível).
+- **Canal novo** nasce com git local (só na sua máquina) e com os agentes em `.claude/agents/`.
+
+**No molde (o que o `atualizar` traz)**
+- `motor.mjs` (atalho): `estado`, `atualizar`, `consumo`, `agendar`, `conferir`, `fontes`, `fatos`, `marca contraste`.
+- Skill `produzir`: o passo 8 é a checagem de fatos (a numeração dos seguintes subiu um); `pauta.json` no passo 1; `conferir` antes de narrar; o modo automático; a linha `**Programado para …:** <link>` no `publicacao.md`; o agente `peca-nova` no "mostrar o objeto".
+- Skill `pautas`: usa o relatório do garimpo agendado, se tiver até 3 dias.
+- Agentes novos: `checador-de-fatos` e `peca-nova`.
+- `CLAUDE.md` do canal (o `atualizar` só lista; você decide o que entra): os comandos novos, a regra "Fatos conferidos antes da voz", a regra "Estado dos vídeos" e o texto novo de "Propor antes de narrar".
+- `.gitignore`: as cópias das fontes (`videos/*/fatos/fontes/`) e o `agendado.log` ficam fora (o `atualizar` acrescenta as linhas que faltam no fim do `.gitignore` do canal).
+
+**Por dentro**
+- Testes: `npm test` (rápido) e `npm run test:quadros` (quadros renderizados); `testes/ver-peca.mjs` mostra uma peça sem vídeo de verdade.
+- `motor/lib/molde.mjs`: a lista do molde num lugar só, para criar e atualizar canal.
+
+## 0.1.0 (07/12/2026)
+
+Primeira versão pública: motor geral (vídeo a partir do `roteiro.json`), garimpo, mídia com crédito, vozes, marca, capas, CTA e estilos de sobreposição, `novo-canal`.

@@ -9,6 +9,7 @@ Canal em {{idioma}}. País: {{pais}}. Nicho: {{nicho}}. Modelo de origem: {{refe
 - **Próxima pauta:** skill `pautas` (o garimpo deste canal; só entra título inédito no idioma do canal).
 - **Fazer um vídeo:** skill `produzir` (da pauta ao vídeo pronto, com os pontos em que o dono aprova).
 - **Levar um formato gringo para cá:** skill `niche-bending`.
+- **Estado dos vídeos:** `node motor.mjs estado` (lido das pastas). Este arquivo guarda regras, decisões do dono e aprendizados, não o estado de cada vídeo.
 - **Comandos:**
 
 ```
@@ -23,8 +24,15 @@ node motor.mjs midia baixar <vídeo> <nome> <números> [--como <arquivo>]
 node motor.mjs garimpo rodar | checar "<busca>" --detalhe | idiomas <buscas.json> | canal @handle | capas <folha.jpg> <ids>
 node motor.mjs garimpo legenda <id> | comentarios <id> | mecanismos @canal [@outro…]   texto do hit, o que o público pergunta, palavras que puxam views
 node motor.mjs vozes listar edge|elevenlabs [--lingua xx] | amostra <pasta> <texto.txt> <voz.json>…
-node motor.mjs marca                      logo, banner e prancha em marca/
+node motor.mjs marca                      logo, banner e prancha em marca/ (antes, o contraste das cores; "marca contraste" só confere)
+node motor.mjs estado                     em que etapa está cada vídeo e o que espera o dono (lido do disco)
+node motor.mjs atualizar [--aplicar]      o que o molde novo do motor muda neste canal (depois de "git pull" no motor)
+node motor.mjs consumo [--dias 7]         tokens do Claude Code gastos nesta pasta, por dia e por modelo
+node motor.mjs agendar [--instalar]       garimpo da semana sozinho, toda segunda às 07:30 (--dia, --hora; --remover tira)
 node motor.mjs limpar [--apagar]          o que ocupa disco (só mostra; --apagar apaga o seguro, com o OK do dono)
+node motor.mjs <vídeo> fontes [--url <URL>]   cópias das fontes da pesquisa.md em fatos/fontes/ (para a checagem de fatos)
+node motor.mjs <vídeo> fatos              confere a checagem de fatos (fatos/checagem.json, do agente checador-de-fatos)
+node motor.mjs <vídeo> conferir           as regras que dá para medir, antes da voz (libera o modo automático)
 node motor.mjs <vídeo> fechar [publicado] [--apagar]   do vídeo só ficam o final e a thumb
 ```
 
@@ -35,11 +43,12 @@ O formato do `roteiro.json` está em `{{motor}}/docs/ROTEIRO.md`, e as peças do
 O dono decide as regras; cada regra nova entra aqui, com a data. As de partida:
 - **Título:** o do vídeo modelado, só traduzido. O título é o que mais pesa. Exceção (07/12/2026): a pauta de sequência (a lacuna que o hit deixou; skill `pautas`) tem título nosso, numa fórmula de título já provada no nicho.
 - **Idioma livre só com título inédito:** se alguém já publicou o título traduzido (com quaisquer views), a pauta está tomada. Tema igual com título bem diferente não tira.
-- **Propor antes de narrar:** título, gancho e estrutura vão para o dono antes de gastar voz.
+- **Propor antes de narrar:** título, gancho e estrutura vão para o dono antes de gastar voz, salvo o que ele deixou automático em `canal.json` › `autonomia` (`{{motor}}/docs/AUTONOMIA.md`): aí a proposta fica em `proposta.md` e a voz sai quando `node motor.mjs <vídeo> conferir` passa sem pendência.
 - **Link do modelado:** toda pauta ou proposta vai no chat com o link do vídeo gringo de origem, por extenso.
 - **Capa:** sai das capas dos concorrentes do tema (baixar as de mais views, mostrar a folha referência × nossa). Se os concorrentes usam uma capa só, subir uma só, a mais parecida com a deles.
 - **Tags:** as das referências; se elas não usam, deixar vazio.
 - **Descrição:** sem a lista de fontes (ela fica em `pesquisa.md`); os créditos de imagem e de voz ficam.
+- **Fatos conferidos antes da voz (08/12/2026):** o agente `checador-de-fatos` acha cada afirmação do roteiro nas cópias das fontes, e `node motor.mjs <vídeo> fatos` confere o trabalho dele por código. Narração só com o `fatos` sem pendência.
 - **Diretrizes do YouTube:** `{{motor}}/docs/DIRETRIZES.md`. Roteiro sempre nosso (nunca traduzido do modelo), toda mídia com crédito, nada de outro canal ou TV, tragédia nunca como isca. A checagem do §8 roda antes de cada entrega.
 - **CTA:** o que está em `canal.json` › `cta` (etiqueta de inscrição e like, pedido do narrador e tela final), escolhido pelo dono na criação. Mudar só com ele.
 - **Estilo:** o que está em `canal.json` › `estilo` (os gráficos por cima do vídeo: fonte, cor, movimento e quantas peças por minuto), escolhido pelo dono. Sem ele, o canal usa as peças de sempre, e a skill `produzir` propõe um estilo no ensaio do primeiro vídeo. Mudar só com ele.

@@ -6,7 +6,7 @@ Motor que cria canais de YouTube de qualquer nicho e faz os vídeos, renderizado
 
 > **Se a pessoa quer criar um canal** ("quero um canal de…", "acha uma oportunidade", "quero modelar este canal"), use a skill `criar-canal`. Ela conduz: oportunidade e idioma (garimpo) → marca → pasta do canal → YouTube → primeiro vídeo. Os vídeos são feitos depois, de dentro da pasta do canal (skills `pautas` e `produzir`).
 
-**Estado (07/12/2026):** fase 2. Funcionam o motor geral (vídeo a partir de `roteiro.json`), o garimpo, a mídia com crédito, as vozes, a marca, as capas e o `novo-canal`. Ainda não estão aqui: o motor de mapa de satélite e o render em outra máquina. O plano completo (fases, pasta do canal, GitHub, memória no render) está em `docs/PLANO.md`, só na máquina do dono.
+**Estado (08/12/2026):** fase 2, versão 0.2.0. Funcionam o motor geral (vídeo a partir de `roteiro.json`), o garimpo (também agendado), a mídia com crédito, as vozes, a marca (com contraste), as capas, o `novo-canal` e o `atualizar` dos canais, a checagem de fatos, o modo automático (`docs/AUTONOMIA.md`), o estado e o consumo de cada canal, e os testes (`npm.cmd test`). Ainda não estão aqui: o motor de mapa de satélite e o render em outra máquina. O plano completo (fases, pasta do canal, GitHub, memória no render) está em `docs/PLANO.md`, só na máquina do dono.
 
 **No GitHub (público desde 07/12/2026):** https://github.com/nxcxlxs7/motor-de-canais. Quem baixou atualiza com `git pull`.
 
@@ -14,11 +14,14 @@ Motor que cria canais de YouTube de qualquer nicho e faz os vídeos, renderizado
 
 - **Um vídeo é um `roteiro.json`** (e a capa, um `capa.json`). Nunca escreva código próprio de um vídeo, nem script de capa. Se a narração pede algo que o kit não tem (a regra do "mostrar o objeto": máquina, obra ou processo explicado na fala), crie uma peça nova e genérica no kit e documente em `motor/remotion/kit/LEIA-ME.md`. Ela passa a servir para os próximos vídeos.
 - **Diretrizes do YouTube:** `docs/DIRETRIZES.md` (o que derruba ou desmonetiza um canal dark: conteúdo reutilizado e inautêntico, selo de IA, direitos, temas sensíveis). Toda skill que escolhe pauta, escreve roteiro ou entrega vídeo segue esse arquivo.
-- **A conferência é por código, não por agente.** Rode `compilar` e conserte todos os avisos; revise pela folha de quadros (`contato`) antes do render. Nada de agentes revisando o trabalho de outros agentes.
-- **Um subagente só, e só para pesquisa** (fatos com fonte). O resto acontece na sessão.
+- **A conferência é por código, não por agente.** Rode `compilar` e conserte todos os avisos; revise pela folha de quadros (`contato`) antes do render. Nada de agentes revisando o trabalho de outros agentes; o que um agente faz, um código confere (`fatos`, `conferir`, `npm test`), e o que o código não mede sai escrito como "não medido".
+- **Subagentes, uma passada cada (08/12/2026):** o da pesquisa (fatos com fonte), o `checador-de-fatos` (acha cada afirmação do roteiro nas cópias das fontes; o `fatos` confere) e o `peca-nova` (peça nova do kit; `checar`, `npm test` e `ver-peca` conferem). As definições ficam em `molde/.claude/agents/`. O resto acontece na sessão.
+- **Testes:** `npm.cmd test` (rápido: compilar dos 3 casos de `testes/`, estilo, contraste, molde, fatos, registro das peças) antes de mexer no kit ou no compilar, e de novo depois; `npm.cmd run test:quadros` (Chrome, ~1 min, precisa de RAM livre) compara quadros renderizados. Mudança que muda o resultado de propósito: `ATUALIZAR=1` regrava o esperado, e o diff dele entra no commit.
+- **Versão e molde:** o `package.json` tem a versão; o `CHANGELOG.md` diz o que muda para quem tem canal. Mudou algo em `molde/`? Suba a versão e escreva no CHANGELOG; os canais pegam com `node motor.mjs atualizar` (só troca arquivo que o canal não mexeu; o `CLAUDE.md` do canal nunca é sobrescrito, só lista o que falta).
+- **Promoção de aprendizado (08/12/2026):** o que um canal aprende fica nos "Aprendizados" do `CLAUDE.md` dele. Vira regra do molde, peça do kit ou código do motor quando serve para qualquer canal e (a) já apareceu em dois canais, ou (b) o dono pediu. Promover = escrever no motor de forma genérica (sem nome de canal), subir a versão e o CHANGELOG, e rodar `atualizar` nos canais.
 - **Chaves:** ficam em `~/.motor/chaves.env`. Nunca peça, imprima ou grave uma chave em outro lugar.
 - **O repositório é público:** nos arquivos do motor não entra chave, nome de canal do dono, e-mail nem nota pessoal (o `PROXIMA-SESSAO.md` e o `docs/PLANO.md` ficam fora pelo `.gitignore`). Comentário de origem diz "de um canal em francês", nunca o nome. Commit e push só quando o dono pedir, e antes de cada push: varrer atrás de chaves e de nomes todos os objetos que vão subir, binários também (`git rev-list --objects` + `git cat-file`), não só o `git grep` no disco. Em 07/12/2026, três `.pyc` compilados antes da troca dos nomes subiram com o nome de um canal dentro, e foi preciso refazer o histórico.
-- **Crédito de voz:** a narração tem cache por bloco. Antes de narrar com a ElevenLabs, confira o texto; para testar cenas, use a voz grátis (`"motor": "edge"`).
+- **Crédito de voz:** a narração tem cache por bloco. Antes de narrar com a ElevenLabs, confira o texto; para testar cenas, use a voz grátis (`"motor": "edge"`). `narrar.py --estimar` diz quantos caracteres a voz geraria e o saldo da conta; com `autonomia.tetoCaracteres` no `canal.json`, a narração para antes de passar do teto.
 - **Não quebre o vídeo de ninguém:** mudança no kit vale para todos os canais. Peça nova é melhor que mudar o comportamento padrão de uma peça que já existe; se mudar, mantenha o padrão antigo e ponha a novidade atrás de uma propriedade.
 
 ## Onde está cada coisa
@@ -29,7 +32,11 @@ Motor que cria canais de YouTube de qualquer nicho e faz os vídeos, renderizado
 - `bin/marca.mjs`: logo, banner e prancha a partir de uma marca (`marca.json` ou `canal.json`).
 - `bin/limpar.mjs`: o que ocupa disco por causa do motor (Temp, partes, pastas temporárias); só apaga com `--apagar`.
 - `bin/fechar.mjs`: fecha um vídeo pronto. Regra do dono (01/12/2026): do vídeo só ficam o render final e a thumb; o título e a descrição saem depois de publicar.
-- `bin/novo-canal.mjs`: cria a pasta de um canal a partir de `molde/` (CLAUDE.md do canal, atalho `motor.mjs`, skills `pautas`, `produzir` e `niche-bending`).
+- `bin/novo-canal.mjs`: cria a pasta de um canal a partir de `molde/` (CLAUDE.md do canal, atalho `motor.mjs`, skills `pautas`, `produzir` e `niche-bending`, agentes `checador-de-fatos` e `peca-nova`) e o git local dele. A lista do molde mora em `motor/lib/molde.mjs`, a mesma do `bin/atualizar.mjs` (o molde novo num canal que já existe).
+- `bin/estado.mjs` (etapa de cada vídeo e o que espera o dono, lido do disco), `bin/consumo.mjs` (tokens do Claude Code por pasta e dia), `bin/agendar.mjs` (garimpo da semana no Agendador do Windows; só instala com `--instalar`).
+- Checagem de fatos: `motor/py/fontes.py` (cópias das páginas e PDFs da `pesquisa.md` em `fatos/fontes/`), `bin/fatos.mjs` + `motor/lib/fatos.mjs` (confere o `fatos/checagem.json` do agente). `bin/conferir.mjs`: as regras que dá para medir antes da voz, o que libera o modo automático (`canal.json` › `autonomia`, `docs/AUTONOMIA.md`; o teto de crédito fica no `narrar.py`).
+- `motor/lib/contraste.mjs`: contraste WCAG das cores da marca e vermelho × verde para daltônicos (o `marca.mjs` mostra antes de renderizar).
+- `testes/`: o canal de teste (`fixture/`), os esperados (`esperado/`), os testes (`*.test.mjs`, `quadros.lento.mjs`) e o `ver-peca.mjs` (uma peça sobre o piloto de teste, com folha de quadros).
 - `motor/py/garimpo.py`: hits da semana, canal, checar, idiomas (na ordem do RPM de `motor/garimpo/linguas.json`), capas; desde 07/12/2026 também `legenda` (texto do hit), `comentarios` (o que o público pergunta) e `mecanismos` (palavras dos títulos que puxam views), para as pautas de sequência da skill `pautas`.
 - `motor/py/midia.py`: folha de candidatos (Pexels, Pixabay, Wikimedia) e download com crédito.
 - `motor/py/vozes.py`: listar vozes por idioma e gerar amostras.
@@ -40,6 +47,7 @@ Motor que cria canais de YouTube de qualquer nicho e faz os vídeos, renderizado
 - `motor/assets/sons/`: efeitos sonoros fixos.
 - `docs/ROTEIRO.md`: o formato do roteiro.
 - `docs/CAPA.md`: o comando `capa` e o formato do `capa.json`.
+- `docs/AUTONOMIA.md`: o modo automático e a conferência que libera a narração.
 
 ## Armadilhas já pagas
 
@@ -48,4 +56,6 @@ Motor que cria canais de YouTube de qualquer nicho e faz os vídeos, renderizado
 - **No Windows, use `npm.cmd`.** O `npm.ps1` pode estar bloqueado pela política do PowerShell.
 - **O `<OffthreadVideo>` precisa estar dentro de uma `<Sequence from=…>`.** Sem ela, o clipe toca desde o quadro 0 do filme e fica preto depois da duração dele (o `Video.tsx` já faz assim).
 - **Fusão entre clipes:** o primeiro clipe (que começa em 0) não faz fade de entrada; os outros fazem fade de 2× a fusão nas pontas.
+- **Não use hardlink para copiar `gerado/`:** o compilar escreve nele. Em 08/12/2026, três canais de teste com `gerado/` ligado dividiram o mesmo `compilado.json` (as três folhas saíram iguais e o piloto foi sobrescrito).
+- **Conversa de mais de 500 MB:** as do Claude Code passam disso e não cabem numa string do Node. Leia linha por linha (`readline`), como o `bin/consumo.mjs`.
 - **Pontuação francesa:** o "?" e o ":" vêm separados por espaço no texto. A narração descarta o que não tem letra nem número, então a legenda do kit mostrava "prudent" sem o "?". Desde 01/12/2026 o kit tem `pontuarSeparada` (`motor/remotion/kit/Legenda.tsx`, vinda de um piloto em francês): ligue com `"legenda": {"pontuar": true}` no roteiro ou no `canal.json` de um canal em francês.

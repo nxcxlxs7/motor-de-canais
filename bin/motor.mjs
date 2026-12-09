@@ -2,7 +2,7 @@
 // Motor de canais: do roteiro.json ao vídeo pronto, na própria máquina.
 //
 // Uso:  node bin/motor.mjs <pasta do vídeo> [etapas...]
-//   etapas: narrar, trilha, compilar, contato [segundos...], render [celular] [manter-partes], studio (prévia ao vivo)
+//   etapas: narrar [sem-teto], trilha, compilar, contato [segundos...], render [celular] [manter-partes], studio (prévia ao vivo)
 //   sem etapas: narrar trilha compilar (deixa tudo pronto para a folha de quadros e o render)
 //   "rapido": só compilar (depois de mexer nas cenas)
 //   capa [<imagem> "<linha 1>" ["<linha 2>"] …]: capas do YouTube em saida/ (lê capa.json; docs/CAPA.md). Não pede roteiro.
@@ -26,7 +26,8 @@ if (resto[0] === 'capa') {
   }
 }
 const video = abrirVideo(alvo);
-const OPCOES = ['celular', 'manter-partes']; // opções do render: celular.mp4 também; não apagar gerado/partes
+const OPCOES = ['celular', 'manter-partes', 'sem-teto']; // render: celular.mp4 também; não apagar gerado/partes. narrar: sem o teto do modo automático
+if (resto.includes('sem-teto')) process.env.MOTOR_SEM_TETO = '1'; // o narrar.py lê (canal.json › autonomia.tetoCaracteres)
 const etapas = resto.length === 0 ? ['narrar', 'trilha', 'compilar'] : resto[0] === 'rapido' ? ['compilar'] : resto.filter((e) => Number.isNaN(Number(e)) && !OPCOES.includes(e));
 const segundos = resto.map(Number).filter((n) => !Number.isNaN(n));
 const py = (script, ...args) => rodar(python(), ['-I', path.join(MOTOR, 'motor', 'py', script), ...args]);

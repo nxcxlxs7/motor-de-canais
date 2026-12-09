@@ -1,0 +1,1028 @@
+{
+ "avisos": [
+  "sem trilha: rode a etapa trilha (o vídeo sai só com a voz e os efeitos)"
+ ],
+ "resumoCta": null,
+ "resumoEstilo": "grade (azul): 6 peça(s), 6,7 por minuto, 78% do tempo; maior buraco 3,0 s; cobertura alta (~2/min)",
+ "compilado": {
+  "versao": 1,
+  "total": 53.384,
+  "beats": [
+   {
+    "id": "b1",
+    "texto": "As casas antigas não tinham ar-condicionado. E mesmo assim, no verão, eram mais frescas que muitos apartamentos de hoje.",
+    "arquivo": "narracao/01-b1.mp3",
+    "inicio": 0.6,
+    "duracao": 7.595,
+    "corte": 0.133,
+    "palavras": [
+     {
+      "texto": "As",
+      "inicio": 0.6,
+      "fim": 0.769
+     },
+     {
+      "texto": "casas",
+      "inicio": 0.781,
+      "fim": 1.106
+     },
+     {
+      "texto": "antigas",
+      "inicio": 1.118,
+      "fim": 1.659
+     },
+     {
+      "texto": "não",
+      "inicio": 1.671,
+      "fim": 1.839
+     },
+     {
+      "texto": "tinham",
+      "inicio": 1.851,
+      "fim": 2.14
+     },
+     {
+      "texto": "ar-condicionado.",
+      "inicio": 2.152,
+      "fim": 2.945
+     },
+     {
+      "texto": "E",
+      "inicio": 3.772,
+      "fim": 3.88
+     },
+     {
+      "texto": "mesmo",
+      "inicio": 3.892,
+      "fim": 4.241
+     },
+     {
+      "texto": "assim,",
+      "inicio": 4.253,
+      "fim": 4.59
+     },
+     {
+      "texto": "no",
+      "inicio": 4.83,
+      "fim": 4.914
+     },
+     {
+      "texto": "verão,",
+      "inicio": 4.926,
+      "fim": 5.263
+     },
+     {
+      "texto": "eram",
+      "inicio": 5.527,
+      "fim": 5.671
+     },
+     {
+      "texto": "mais",
+      "inicio": 5.683,
+      "fim": 5.912
+     },
+     {
+      "texto": "frescas",
+      "inicio": 5.924,
+      "fim": 6.405
+     },
+     {
+      "texto": "que",
+      "inicio": 6.416,
+      "fim": 6.525
+     },
+     {
+      "texto": "muitos",
+      "inicio": 6.537,
+      "fim": 6.897
+     },
+     {
+      "texto": "apartamentos",
+      "inicio": 6.909,
+      "fim": 7.63
+     },
+     {
+      "texto": "de",
+      "inicio": 7.643,
+      "fim": 7.763
+     },
+     {
+      "texto": "hoje.",
+      "inicio": 7.775,
+      "fim": 8.111
+     }
+    ],
+    "fim": 8.545
+   },
+   {
+    "id": "b2",
+    "texto": "O segredo começava na despensa: um cômodo do lado mais frio da casa, com piso de pedra e janelinhas para o ar circular. Era a geladeira antes da geladeira.",
+    "arquivo": "narracao/02-b2.mp3",
+    "inicio": 8.545,
+    "duracao": 9.497,
+    "corte": 0.133,
+    "palavras": [
+     {
+      "texto": "O",
+      "inicio": 8.545,
+      "fim": 8.63
+     },
+     {
+      "texto": "segredo",
+      "inicio": 8.642,
+      "fim": 9.075
+     },
+     {
+      "texto": "começava",
+      "inicio": 9.087,
+      "fim": 9.604
+     },
+     {
+      "texto": "na",
+      "inicio": 9.616,
+      "fim": 9.712
+     },
+     {
+      "texto": "despensa:",
+      "inicio": 9.724,
+      "fim": 10.301
+     },
+     {
+      "texto": "um",
+      "inicio": 10.565,
+      "fim": 10.71
+     },
+     {
+      "texto": "cômodo",
+      "inicio": 10.722,
+      "fim": 11.082
+     },
+     {
+      "texto": "do",
+      "inicio": 11.094,
+      "fim": 11.19
+     },
+     {
+      "texto": "lado",
+      "inicio": 11.202,
+      "fim": 11.491
+     },
+     {
+      "texto": "mais",
+      "inicio": 11.503,
+      "fim": 11.707
+     },
+     {
+      "texto": "frio",
+      "inicio": 11.719,
+      "fim": 11.96
+     },
+     {
+      "texto": "da",
+      "inicio": 11.972,
+      "fim": 12.092
+     },
+     {
+      "texto": "casa,",
+      "inicio": 12.104,
+      "fim": 12.452
+     },
+     {
+      "texto": "com",
+      "inicio": 12.753,
+      "fim": 12.957
+     },
+     {
+      "texto": "piso",
+      "inicio": 12.969,
+      "fim": 13.234
+     },
+     {
+      "texto": "de",
+      "inicio": 13.246,
+      "fim": 13.354
+     },
+     {
+      "texto": "pedra",
+      "inicio": 13.366,
+      "fim": 13.738
+     },
+     {
+      "texto": "e",
+      "inicio": 13.75,
+      "fim": 13.774
+     },
+     {
+      "texto": "janelinhas",
+      "inicio": 13.787,
+      "fim": 14.4
+     },
+     {
+      "texto": "para",
+      "inicio": 14.412,
+      "fim": 14.568
+     },
+     {
+      "texto": "o",
+      "inicio": 14.58,
+      "fim": 14.64
+     },
+     {
+      "texto": "ar",
+      "inicio": 14.652,
+      "fim": 14.772
+     },
+     {
+      "texto": "circular.",
+      "inicio": 14.784,
+      "fim": 15.337
+     },
+     {
+      "texto": "Era",
+      "inicio": 16.164,
+      "fim": 16.357
+     },
+     {
+      "texto": "a",
+      "inicio": 16.369,
+      "fim": 16.393
+     },
+     {
+      "texto": "geladeira",
+      "inicio": 16.405,
+      "fim": 16.898
+     },
+     {
+      "texto": "antes",
+      "inicio": 16.91,
+      "fim": 17.222
+     },
+     {
+      "texto": "da",
+      "inicio": 17.234,
+      "fim": 17.33
+     },
+     {
+      "texto": "geladeira.",
+      "inicio": 17.342,
+      "fim": 17.919
+     }
+    ],
+    "fim": 18.392
+   },
+   {
+    "id": "b3",
+    "texto": "As paredes grossas faziam o resto. O tijolo maciço guarda o calor do dia e só devolve à noite. Por dentro, a diferença aparece no termômetro.",
+    "arquivo": "narracao/03-b3.mp3",
+    "inicio": 18.392,
+    "duracao": 9.597,
+    "corte": 0.133,
+    "palavras": [
+     {
+      "texto": "As",
+      "inicio": 18.392,
+      "fim": 18.537
+     },
+     {
+      "texto": "paredes",
+      "inicio": 18.549,
+      "fim": 18.958
+     },
+     {
+      "texto": "grossas",
+      "inicio": 18.97,
+      "fim": 19.391
+     },
+     {
+      "texto": "faziam",
+      "inicio": 19.403,
+      "fim": 19.775
+     },
+     {
+      "texto": "o",
+      "inicio": 19.787,
+      "fim": 19.823
+     },
+     {
+      "texto": "resto.",
+      "inicio": 19.835,
+      "fim": 20.244
+     },
+     {
+      "texto": "O",
+      "inicio": 21.071,
+      "fim": 21.18
+     },
+     {
+      "texto": "tijolo",
+      "inicio": 21.192,
+      "fim": 21.672
+     },
+     {
+      "texto": "maciço",
+      "inicio": 21.684,
+      "fim": 22.117
+     },
+     {
+      "texto": "guarda",
+      "inicio": 22.129,
+      "fim": 22.442
+     },
+     {
+      "texto": "o",
+      "inicio": 22.454,
+      "fim": 22.478
+     },
+     {
+      "texto": "calor",
+      "inicio": 22.49,
+      "fim": 22.862
+     },
+     {
+      "texto": "do",
+      "inicio": 22.874,
+      "fim": 22.995
+     },
+     {
+      "texto": "dia",
+      "inicio": 23.007,
+      "fim": 23.271
+     },
+     {
+      "texto": "e",
+      "inicio": 23.283,
+      "fim": 23.343
+     },
+     {
+      "texto": "só",
+      "inicio": 23.355,
+      "fim": 23.523
+     },
+     {
+      "texto": "devolve",
+      "inicio": 23.535,
+      "fim": 23.956
+     },
+     {
+      "texto": "à",
+      "inicio": 23.968,
+      "fim": 24.028
+     },
+     {
+      "texto": "noite.",
+      "inicio": 24.04,
+      "fim": 24.485
+     },
+     {
+      "texto": "Por",
+      "inicio": 25.314,
+      "fim": 25.483
+     },
+     {
+      "texto": "dentro,",
+      "inicio": 25.495,
+      "fim": 25.915
+     },
+     {
+      "texto": "a",
+      "inicio": 26.071,
+      "fim": 26.144
+     },
+     {
+      "texto": "diferença",
+      "inicio": 26.156,
+      "fim": 26.697
+     },
+     {
+      "texto": "aparece",
+      "inicio": 26.709,
+      "fim": 27.141
+     },
+     {
+      "texto": "no",
+      "inicio": 27.153,
+      "fim": 27.249
+     },
+     {
+      "texto": "termômetro.",
+      "inicio": 27.261,
+      "fim": 27.898
+     }
+    ],
+    "fim": 28.339
+   },
+   {
+    "id": "b4",
+    "texto": "Até os anos quarenta, a casa era feita para funcionar sozinha. Entre cinquenta e oitenta, as reformas trocaram isso por laje fina e janela pequena. E hoje, a gente paga para fazer o que a parede fazia de graça.",
+    "arquivo": "narracao/04-b4.mp3",
+    "inicio": 28.339,
+    "duracao": 13.358,
+    "corte": 0.133,
+    "palavras": [
+     {
+      "texto": "Até",
+      "inicio": 28.339,
+      "fim": 28.629
+     },
+     {
+      "texto": "os",
+      "inicio": 28.641,
+      "fim": 28.701
+     },
+     {
+      "texto": "anos",
+      "inicio": 28.713,
+      "fim": 29.001
+     },
+     {
+      "texto": "quarenta,",
+      "inicio": 29.013,
+      "fim": 29.53
+     },
+     {
+      "texto": "a",
+      "inicio": 29.686,
+      "fim": 29.758
+     },
+     {
+      "texto": "casa",
+      "inicio": 29.77,
+      "fim": 30.047
+     },
+     {
+      "texto": "era",
+      "inicio": 30.059,
+      "fim": 30.215
+     },
+     {
+      "texto": "feita",
+      "inicio": 30.227,
+      "fim": 30.54
+     },
+     {
+      "texto": "para",
+      "inicio": 30.552,
+      "fim": 30.732
+     },
+     {
+      "texto": "funcionar",
+      "inicio": 30.744,
+      "fim": 31.261
+     },
+     {
+      "texto": "sozinha.",
+      "inicio": 31.273,
+      "fim": 31.85
+     },
+     {
+      "texto": "Entre",
+      "inicio": 32.677,
+      "fim": 32.99
+     },
+     {
+      "texto": "cinquenta",
+      "inicio": 33.002,
+      "fim": 33.422
+     },
+     {
+      "texto": "e",
+      "inicio": 33.434,
+      "fim": 33.458
+     },
+     {
+      "texto": "oitenta,",
+      "inicio": 33.47,
+      "fim": 33.939
+     },
+     {
+      "texto": "as",
+      "inicio": 34.155,
+      "fim": 34.264
+     },
+     {
+      "texto": "reformas",
+      "inicio": 34.276,
+      "fim": 34.829
+     },
+     {
+      "texto": "trocaram",
+      "inicio": 34.841,
+      "fim": 35.249
+     },
+     {
+      "texto": "isso",
+      "inicio": 35.261,
+      "fim": 35.502
+     },
+     {
+      "texto": "por",
+      "inicio": 35.514,
+      "fim": 35.67
+     },
+     {
+      "texto": "laje",
+      "inicio": 35.682,
+      "fim": 35.994
+     },
+     {
+      "texto": "fina",
+      "inicio": 36.007,
+      "fim": 36.379
+     },
+     {
+      "texto": "e",
+      "inicio": 36.391,
+      "fim": 36.439
+     },
+     {
+      "texto": "janela",
+      "inicio": 36.451,
+      "fim": 36.884
+     },
+     {
+      "texto": "pequena.",
+      "inicio": 36.896,
+      "fim": 37.389
+     },
+     {
+      "texto": "E",
+      "inicio": 38.218,
+      "fim": 38.398
+     },
+     {
+      "texto": "hoje,",
+      "inicio": 38.41,
+      "fim": 38.759
+     },
+     {
+      "texto": "a",
+      "inicio": 38.879,
+      "fim": 38.939
+     },
+     {
+      "texto": "gente",
+      "inicio": 38.951,
+      "fim": 39.252
+     },
+     {
+      "texto": "paga",
+      "inicio": 39.264,
+      "fim": 39.564
+     },
+     {
+      "texto": "para",
+      "inicio": 39.576,
+      "fim": 39.744
+     },
+     {
+      "texto": "fazer",
+      "inicio": 39.756,
+      "fim": 40.045
+     },
+     {
+      "texto": "o",
+      "inicio": 40.057,
+      "fim": 40.105
+     },
+     {
+      "texto": "que",
+      "inicio": 40.117,
+      "fim": 40.189
+     },
+     {
+      "texto": "a",
+      "inicio": 40.201,
+      "fim": 40.249
+     },
+     {
+      "texto": "parede",
+      "inicio": 40.261,
+      "fim": 40.598
+     },
+     {
+      "texto": "fazia",
+      "inicio": 40.61,
+      "fim": 41.006
+     },
+     {
+      "texto": "de",
+      "inicio": 41.018,
+      "fim": 41.103
+     },
+     {
+      "texto": "graça.",
+      "inicio": 41.115,
+      "fim": 41.583
+     }
+    ],
+    "fim": 42.047
+   },
+   {
+    "id": "b5",
+    "texto": "Numa casa assim, o ar-condicionado pode custar trezentos a quatrocentos reais por mês, só no verão.",
+    "arquivo": "narracao/05-b5.mp3",
+    "inicio": 42.047,
+    "duracao": 5.897,
+    "corte": 0.1,
+    "palavras": [
+     {
+      "texto": "Numa",
+      "inicio": 42.047,
+      "fim": 42.346
+     },
+     {
+      "texto": "casa",
+      "inicio": 42.358,
+      "fim": 42.646
+     },
+     {
+      "texto": "assim,",
+      "inicio": 42.658,
+      "fim": 42.971
+     },
+     {
+      "texto": "o",
+      "inicio": 43.283,
+      "fim": 43.355
+     },
+     {
+      "texto": "ar-condicionado",
+      "inicio": 43.367,
+      "fim": 44.112
+     },
+     {
+      "texto": "pode",
+      "inicio": 44.124,
+      "fim": 44.329
+     },
+     {
+      "texto": "custar",
+      "inicio": 44.341,
+      "fim": 44.713
+     },
+     {
+      "texto": "trezentos",
+      "inicio": 44.725,
+      "fim": 45.242
+     },
+     {
+      "texto": "a",
+      "inicio": 45.254,
+      "fim": 45.374
+     },
+     {
+      "texto": "quatrocentos",
+      "inicio": 45.386,
+      "fim": 46.059
+     },
+     {
+      "texto": "reais",
+      "inicio": 46.072,
+      "fim": 46.432
+     },
+     {
+      "texto": "por",
+      "inicio": 46.444,
+      "fim": 46.612
+     },
+     {
+      "texto": "mês,",
+      "inicio": 46.624,
+      "fim": 46.973
+     },
+     {
+      "texto": "só",
+      "inicio": 47.189,
+      "fim": 47.382
+     },
+     {
+      "texto": "no",
+      "inicio": 47.394,
+      "fim": 47.478
+     },
+     {
+      "texto": "verão.",
+      "inicio": 47.49,
+      "fim": 47.838
+     }
+    ],
+    "fim": 48.294
+   },
+   {
+    "id": "b6",
+    "texto": "Uma despensa de volta é uma geladeira que não gasta nada.",
+    "arquivo": "narracao/06-b6.mp3",
+    "inicio": 48.294,
+    "duracao": 2.99,
+    "corte": 0.133,
+    "palavras": [
+     {
+      "texto": "Uma",
+      "inicio": 48.294,
+      "fim": 48.475
+     },
+     {
+      "texto": "despensa",
+      "inicio": 48.487,
+      "fim": 49.04
+     },
+     {
+      "texto": "de",
+      "inicio": 49.052,
+      "fim": 49.148
+     },
+     {
+      "texto": "volta",
+      "inicio": 49.161,
+      "fim": 49.485
+     },
+     {
+      "texto": "é",
+      "inicio": 49.497,
+      "fim": 49.521
+     },
+     {
+      "texto": "uma",
+      "inicio": 49.533,
+      "fim": 49.665
+     },
+     {
+      "texto": "geladeira",
+      "inicio": 49.677,
+      "fim": 50.206
+     },
+     {
+      "texto": "que",
+      "inicio": 50.218,
+      "fim": 50.314
+     },
+     {
+      "texto": "não",
+      "inicio": 50.326,
+      "fim": 50.447
+     },
+     {
+      "texto": "gasta",
+      "inicio": 50.459,
+      "fim": 50.807
+     },
+     {
+      "texto": "nada.",
+      "inicio": 50.819,
+      "fim": 51.168
+     }
+    ],
+    "fim": 53.384
+   }
+  ],
+  "fundo": [
+   {
+    "src": "midia/casa-0.mp4",
+    "de": 0,
+    "ate": 8.545,
+    "durClipe": 31.81,
+    "veu": 0.25
+   },
+   {
+    "src": "midia/despensa-0.mp4",
+    "de": 8.545,
+    "ate": 18.392,
+    "durClipe": 11.83,
+    "veu": 0.2
+   },
+   {
+    "src": "midia/parede-0.mp4",
+    "de": 18.392,
+    "ate": 20.892,
+    "durClipe": 30.3,
+    "veu": 0.25
+   },
+   {
+    "src": "midia/parede-1.mp4",
+    "de": 20.892,
+    "ate": 28.339,
+    "durClipe": 13.88,
+    "veu": 0.25
+   },
+   {
+    "src": "midia/obra-0.mp4",
+    "de": 28.339,
+    "ate": 42.047,
+    "durClipe": 19.01,
+    "veu": 0.25
+   },
+   {
+    "src": "midia/ar-0.mp4",
+    "de": 42.047,
+    "ate": 48.294,
+    "durClipe": 9.29,
+    "veu": 0.25
+   },
+   {
+    "src": "midia/vidros-0.mp4",
+    "de": 48.294,
+    "ate": 53.884,
+    "durClipe": 9.87,
+    "veu": 0.2
+   }
+  ],
+  "fusao": 0.3,
+  "fx": [
+   {
+    "tipo": "tarja",
+    "em": 2.6,
+    "ate": 7.6,
+    "antes": "1940",
+    "texto": "Casas de tijolo maciço"
+   },
+   {
+    "tipo": "conceito",
+    "em": 9.724,
+    "ate": 18.192,
+    "texto": "Despensa",
+    "sub": "Cômodo do lado mais frio da casa, com piso de pedra e janelinhas para o ar circular"
+   },
+   {
+    "tipo": "barras",
+    "em": 21.192,
+    "ate": 28.139,
+    "titulo": "Dentro de casa, no pico do calor",
+    "marcador": "letra",
+    "larg": 820,
+    "x": 150,
+    "y": 230,
+    "itens": [
+     {
+      "rotulo": "Rua",
+      "valor": 35,
+      "texto": "35 °C"
+     },
+     {
+      "rotulo": "Bloco e laje fina",
+      "valor": 31,
+      "texto": "31 °C"
+     },
+     {
+      "rotulo": "Tijolo maciço",
+      "valor": 26,
+      "texto": "26 °C"
+     }
+    ]
+   },
+   {
+    "tipo": "linhatempo",
+    "em": 28.339,
+    "ate": 41.846999999999994,
+    "titulo": "A casa brasileira no tempo",
+    "pontos": [
+     {
+      "rotulo": "Até 1940",
+      "sub": "Feita para funcionar sozinha",
+      "em": 29.013
+     },
+     {
+      "rotulo": "1950–80",
+      "sub": "Laje fina e janela pequena",
+      "em": 33.002
+     },
+     {
+      "rotulo": "Hoje",
+      "sub": "Energia para fazer o que a parede fazia",
+      "em": 38.41
+     }
+    ]
+   },
+   {
+    "tipo": "cifra",
+    "em": 44.275,
+    "ate": 48.294,
+    "valor": "R$ 300–400",
+    "rotulo": "por mês, só no verão"
+   },
+   {
+    "tipo": "impacto",
+    "em": 48.294,
+    "ate": 52.184,
+    "linhas": [
+     "Uma despensa de volta é",
+     "uma geladeira que não gasta nada."
+    ],
+    "realce": 2
+   }
+  ],
+  "sons": [
+   {
+    "t": 9.724,
+    "arq": "sons/whoosh.wav",
+    "vol": 0.12
+   },
+   {
+    "t": 21.192,
+    "arq": "sons/whoosh.wav",
+    "vol": 0.12
+   },
+   {
+    "t": 28.339,
+    "arq": "sons/whoosh.wav",
+    "vol": 0.12
+   },
+   {
+    "t": 44.275,
+    "arq": "sons/whoosh.wav",
+    "vol": 0.12
+   },
+   {
+    "t": 48.294,
+    "arq": "sons/whoosh.wav",
+    "vol": 0.12
+   }
+  ],
+  "legenda": {
+   "oculta": [
+    [
+     44.275,
+     48.294
+    ],
+    [
+     48.294,
+     52.184
+    ]
+   ]
+  },
+  "escurecer": {
+   "entra": 0.6,
+   "sai": [
+    2.4,
+    0.2
+   ]
+  },
+  "trilha": null,
+  "tema": {
+   "cores": {
+    "base": "#0E1B2E",
+    "base2": "#19293F",
+    "destaque": "#5CE1E6",
+    "vermelho": "#E5484D",
+    "verde": "#3DD68C",
+    "branco": "#FFFFFF",
+    "creme": "#EAF6F8",
+    "cinza": "#9FB4C7"
+   },
+   "local": "pt-BR"
+  },
+  "estilo": {
+   "nome": "grade",
+   "paleta": "azul",
+   "cobertura": "alta",
+   "grade": "peca",
+   "def": {
+    "fontes": {
+     "titulo": "Anton",
+     "texto": "Inter"
+    },
+    "peso": {
+     "titulo": 400,
+     "texto": 700
+    },
+    "caixaAlta": true,
+    "italicoImpacto": true,
+    "tarjaTitulo": false,
+    "tarja": "pilula",
+    "mov": "seco",
+    "cores": {
+     "destaque": "#3B82F6",
+     "sobreDestaque": "#FFFFFF",
+     "texto": "#FFFFFF",
+     "apagado": "#D6DCE6",
+     "trilho": "rgba(255,255,255,0.14)",
+     "tela": "#0A0C10"
+    },
+    "veu": 0.42,
+    "grade": {
+     "cel": 48,
+     "opac": 0.11
+    },
+    "gradeTela": {
+     "cel": 48,
+     "opac": 0.08
+    },
+    "sepia": 0,
+    "grao": 0
+   },
+   "janelas": [
+    [
+     9.724,
+     18.192
+    ],
+    [
+     21.192,
+     41.846999999999994
+    ],
+    [
+     44.275,
+     52.184
+    ]
+   ]
+  }
+ }
+}

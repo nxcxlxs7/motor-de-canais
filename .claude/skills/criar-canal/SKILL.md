@@ -45,7 +45,7 @@ Trabalhe em `cache/marcas/<slug>/` (slug: minúsculas, sem acento, com hífen).
    - fontes do Google Fonts com os acentos do idioma: uma forte para títulos, uma legível para textos e legenda;
    - símbolo: `{"tipo": "iniciais", "texto": "EP"}` ou um SVG simples seu (`viewBox="0 0 100 100"`, só `currentColor`), num arquivo ao lado;
    - parta do clima das referências (o que o público do nicho já reconhece), sem copiar a marca de ninguém.
-   `node bin/marca.mjs cache/marcas/<slug>/opcao-N/marca.json` grava logo, banner e prancha. Olhe cada prancha (Read) antes de mostrar. ✋ a pessoa escolhe vendo.
+   `node bin/marca.mjs cache/marcas/<slug>/opcao-N/marca.json` grava logo, banner e prancha e, antes, mostra o contraste das cores nos pares que o kit usa (texto sobre fundo e vermelho × verde para daltônicos). Opção com ⚠ não vai para a pessoa: troque a cor e rode de novo (`... marca.json contraste` só confere, sem renderizar). Olhe cada prancha (Read) antes de mostrar. ✋ a pessoa escolhe vendo.
 4. **Descrição do canal** no idioma, no molde das referências (o que o canal explica, para quem, a frequência), e **palavras-chave** = as das referências traduzidas.
 5. **CTA do canal** (sugestão do motor; quem decide é o criador). Ponha no `marca.json` da opção escolhida:
    `"cta": {"etiqueta": ["inicio", "meio", "fim"], "pedido": ["meio"], "telaFinal": 12, "canto": "superior-direito"}`

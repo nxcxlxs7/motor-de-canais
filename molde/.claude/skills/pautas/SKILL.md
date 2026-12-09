@@ -35,7 +35,7 @@ node motor.mjs garimpo mecanismos @origem [@outro ...] --n 200      palavras dos
 
 ## Passo a passo
 
-1. **Data e rodada.** Rode `date`. Se o relatório de hoje existe, use; senão, rode `garimpo rodar` em segundo plano e espere o aviso de fim (sem ficar olhando o arquivo).
+1. **Data e rodada.** Rode `date`. Se o relatório de hoje existe, use (com o garimpo agendado, `node motor.mjs agendar`, o da semana já pode estar pronto: até 3 dias serve); senão, rode `garimpo rodar` em segundo plano e espere o aviso de fim (sem ficar olhando o arquivo).
 2. **Filtrar o JSON do dia.** Fique com o que serve ao canal:
    - assunto do canal;
    - formato que o motor faz: narração com voz sintética, peças do kit, banco grátis e acervo aberto (nada de vlog, gente na câmera, review, reação, jogo, notícia do dia, compilação de vídeos de outros);

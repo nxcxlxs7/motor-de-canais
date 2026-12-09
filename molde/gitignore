@@ -5,3 +5,6 @@ videos/*/saida/
 videos/*/midia/*
 !videos/*/midia/creditos.json
 pautas/garimpo/estado.json
+pautas/garimpo/agendado.log
+# cópias das páginas das fontes (texto de terceiros, só para a checagem de fatos)
+videos/*/fatos/fontes/

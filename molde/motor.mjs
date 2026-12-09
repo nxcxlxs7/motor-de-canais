@@ -8,8 +8,15 @@
 //   node motor.mjs midia <folha|baixar> <vídeo> ...
 //   node motor.mjs vozes <listar|amostra> ...
 //   node motor.mjs <vídeo> capa [<imagem> "LINHA 1" ["LINHA 2"]]  capas em saida/ (capa.json do vídeo; docs/CAPA.md do motor)
+//   node motor.mjs <vídeo> fontes [--url <URL>] [--texto <URL> <arquivo.txt>]  cópias das fontes da pesquisa.md (fatos/fontes/)
+//   node motor.mjs <vídeo> fatos               confere a checagem de fatos (fatos/checagem.json) contra o roteiro e as cópias
+//   node motor.mjs <vídeo> conferir            as regras do canal que dá para medir, antes da voz (libera o modo automático)
 //   node motor.mjs <vídeo> fechar [publicado] [--apagar]  só o final e a thumb ficam (fechar: depois do render; publicado: depois de publicar)
 //   node motor.mjs limpar [--apagar]           o que ocupa disco por causa do motor (só mostra; --apagar apaga o seguro)
+//   node motor.mjs estado [--json]             em que etapa está cada vídeo e o que espera o dono (lido do disco)
+//   node motor.mjs atualizar [--aplicar]       o que o molde novo do motor muda neste canal (só mostra; --aplicar grava)
+//   node motor.mjs consumo [--dias 7]          tokens do Claude Code gastos nesta pasta, por dia e por modelo
+//   node motor.mjs agendar [--dia SEG] [--hora 07:30] [--instalar | --remover]   garimpo da semana sozinho (Agendador do Windows)
 import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,14 +46,21 @@ if (!primeiro) {
   console.error(ajuda.join('\n'));
   process.exit(1);
 }
-if (primeiro === 'marca') rodarNoMotor([path.join(MOTOR, 'bin', 'marca.mjs'), AQUI, ...resto.map((r) => (/^(logo|banner|prancha|etiqueta|telafinal|cta)$/.test(r) ? r : path.resolve(AQUI, r)))]);
+if (primeiro === 'marca') rodarNoMotor([path.join(MOTOR, 'bin', 'marca.mjs'), AQUI, ...resto.map((r) => (/^(logo|banner|prancha|etiqueta|telafinal|cta|contraste)$/.test(r) ? r : path.resolve(AQUI, r)))]);
 else if (primeiro === 'garimpo') {
   const [cmd, ...r] = resto;
   rodar(py, ['-I', path.join(MOTOR, 'motor', 'py', 'garimpo.py'), cmd, ...r, ...(cmd === 'rodar' ? ['--pasta', path.join(AQUI, 'pautas', 'garimpo')] : [])]);
 } else if (primeiro === 'midia') {
   const [cmd, nome, ...r] = resto;
   rodar(py, ['-I', path.join(MOTOR, 'motor', 'py', 'midia.py'), cmd, video(nome), ...r]);
-} else if (primeiro === 'limpar') rodarNoMotor([path.join(MOTOR, 'bin', 'limpar.mjs'), AQUI, ...resto]);
+} else if (primeiro === 'estado') rodarNoMotor([path.join(MOTOR, 'bin', 'estado.mjs'), AQUI, ...resto]);
+else if (primeiro === 'agendar') rodarNoMotor([path.join(MOTOR, 'bin', 'agendar.mjs'), AQUI, ...resto]);
+else if (primeiro === 'consumo') rodarNoMotor([path.join(MOTOR, 'bin', 'consumo.mjs'), '--pasta', AQUI, ...resto]);
+else if (primeiro === 'atualizar') rodarNoMotor([path.join(MOTOR, 'bin', 'atualizar.mjs'), AQUI, ...resto]);
+else if (primeiro === 'limpar') rodarNoMotor([path.join(MOTOR, 'bin', 'limpar.mjs'), AQUI, ...resto]);
 else if (primeiro === 'vozes') rodar(py, ['-I', path.join(MOTOR, 'motor', 'py', 'vozes.py'), ...resto]);
+else if (resto[0] === 'fontes') rodar(py, ['-I', path.join(MOTOR, 'motor', 'py', 'fontes.py'), video(primeiro), ...resto.slice(1)]);
+else if (resto[0] === 'conferir') rodarNoMotor([path.join(MOTOR, 'bin', 'conferir.mjs'), video(primeiro), ...resto.slice(1)]);
+else if (resto[0] === 'fatos') rodarNoMotor([path.join(MOTOR, 'bin', 'fatos.mjs'), video(primeiro), ...resto.slice(1)]);
 else if (resto[0] === 'fechar') rodarNoMotor([path.join(MOTOR, 'bin', 'fechar.mjs'), video(primeiro), ...resto.slice(1)]);
 else rodarNoMotor([path.join(MOTOR, 'bin', 'motor.mjs'), video(primeiro), ...resto]);

@@ -1,0 +1,47 @@
+# Modo automático (`canal.json` › `autonomia`)
+
+Sem `autonomia` no `canal.json`, nada muda: o dono aprova a proposta e a narração (os ✋ da skill `produzir`).
+
+```json
+"autonomia": {"proposta": "auto", "narracao": "auto", "pecaNova": "auto", "tetoCaracteres": 20000}
+```
+
+- **`proposta: "auto"`:** a proposta fica gravada em `videos/<vídeo>/proposta.md` (e os dados da pauta em `pauta.json`), e a produção segue sem esperar. O dono lê quando quiser.
+- **`narracao: "auto"`:** a voz paga sai sozinha quando `node motor.mjs <vídeo> conferir` passa sem pendência (abaixo).
+- **`pecaNova: "auto"`:** quando a fala explica uma máquina, obra ou processo e o kit não tem a peça, o agente `peca-nova` cria uma peça genérica no kit, com os testes do motor passando. Sem isso, a peça nova espera o OK do dono.
+- **`tetoCaracteres`:** o máximo de caracteres novos que a ElevenLabs gera numa narração deste canal. Acima disso, o `narrar` para antes de gastar e o dono decide; com o OK dele, `node motor.mjs <vídeo> narrar sem-teto`. Vale também fora do automático. Um vídeo de 15 min com voz de 14 caracteres/s tem uns 12.600 caracteres.
+
+## O que libera a narração: `conferir`
+
+`node motor.mjs <vídeo> conferir` (código em `bin/conferir.mjs`; nenhum agente aprova nada):
+
+| Item | Confere |
+|---|---|
+| pauta | `pauta.json` com título (até 100 caracteres), link do modelo, título conferido inédito no idioma há no máximo 3 dias, e não sensível |
+| proposta | `proposta.md` gravada |
+| duração | caracteres ÷ `voz.ritmo` entre 60% e 150% da duração do modelo |
+| modelo | menos de 3% de sequências de 6 palavras iguais à transcrição do modelo (`modelo.txt`) |
+| fatos | a checagem de fatos sem pendência, na versão atual do roteiro |
+| compilar | sem erro nem aviso, com a narração do ensaio |
+| crédito | os caracteres novos cabem no teto e no saldo da conta |
+
+`pauta.json`:
+
+```json
+{"titulo": "…", "modelo": "https://www.youtube.com/watch?v=…", "tituloModelo": "…", "duracaoModelo": 612,
+ "inedito": "2026-12-08", "sensivel": false, "sequencia": false}
+```
+
+## Sempre com o dono
+
+- A escolha da pauta, a capa e a publicação.
+- Tema sensível (`docs/DIRETRIZES.md` §5): `"sensivel": true` no `pauta.json` faz o `conferir` parar.
+- Pendência que a sessão não consegue resolver sozinha: teto, saldo, fato sem fonte que muda a história.
+- Mudar o estilo, o CTA, a voz ou outra regra do canal.
+
+## O que nenhum código confere
+
+- Se o título é a tradução fiel do do modelo.
+- Tradução do roteiro do modelo para outra língua (a comparação só pega a mesma língua).
+- A pronúncia de nomes e números (só ouvindo).
+- Se a voz paga disse mesmo o texto: a ElevenLabs devolve os tempos do texto que recebeu, não de uma transcrição. Comparar palavra por palavra pediria transcrever o áudio (Speech to Text da ElevenLabs), que custa crédito; o motor não faz isso sem o dono pedir.

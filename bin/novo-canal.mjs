@@ -2,16 +2,19 @@
 // Cria a pasta de um canal, pronta para abrir no Claude Code.
 //
 // Uso: node bin/novo-canal.mjs <pasta do canal> --nome "Nome do Canal" --idioma fr-FR [--nicho "…"] [--pais "França"]
-//                              [--origem <link do canal ou vídeo modelo>] [--marca <marca.json>] [--fuso Europe/Paris] [--hora 19:30]
+//                              [--origem <link do canal ou vídeo modelo>] [--marca <marca.json>] [--fuso Europe/Paris] [--hora 19:30] [--sem-git]
 // Exemplo: node bin/novo-canal.mjs C:\projetos\meu-canal --nome "Meu Canal" --idioma fr-FR --marca cache/marca/marca.json
 //
 // Cria: canal.json, CLAUDE.md do canal, motor.mjs (atalho para este motor), marca/, referencias/, pautas/, videos/
-// e as skills do canal em .claude/skills (pautas, produzir, niche-bending). Não faz git nem publica nada.
+// as skills do canal em .claude/skills (pautas, produzir, niche-bending) e o agente checador-de-fatos, e inicia um git
+// local com o primeiro commit (--sem-git pula). Não publica nada.
 // Sem kit/ no canal: peça nova vai para motor/remotion/kit/ (o render só enxerga o kit do motor).
+import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {MOTOR} from '../motor/lib/caminhos.mjs';
+import {copiarMolde} from '../motor/lib/molde.mjs';
 
 const args = process.argv.slice(2);
 const alvo = args.find((a, i) => !a.startsWith('--') && !(args[i - 1] ?? '').startsWith('--'));
@@ -79,32 +82,24 @@ const canal = {
 };
 fs.writeFileSync(path.join(pasta, 'canal.json'), JSON.stringify(canal, null, 2) + '\n');
 
-// 3. molde: CLAUDE.md preenchido, atalho do motor, skills, .gitignore, fila de pautas, config do garimpo
-const MOLDE = path.join(MOTOR, 'molde');
-const preencher = (txt) =>
-  txt
-    .replaceAll('{{nome}}', canal.nome)
-    .replaceAll('{{idioma}}', `${lingua?.nome ?? idioma} (${idioma})`)
-    .replaceAll('{{pais}}', canal.pais ?? '?')
-    .replaceAll('{{nicho}}', canal.nicho ?? 'a definir')
-    .replaceAll('{{referencias}}', canal.referencias.length ? canal.referencias.join(', ') : 'a definir')
-    .replaceAll('{{horario}}', canal.horario.hora ? `${canal.horario.hora} (${canal.horario.fuso ?? 'fuso a definir'})` : 'a definir')
-    .replaceAll('{{motor}}', MOTOR)
-    .replaceAll('{{data}}', new Date().toLocaleDateString('sv-SE')); // AAAA-MM-DD na hora local (o toISOString é UTC)
-const copiar = (de, para) => {
-  for (const e of fs.readdirSync(de, {withFileTypes: true})) {
-    const o = path.join(de, e.name);
-    const d = path.join(para, e.name === 'gitignore' ? '.gitignore' : e.name);
-    if (e.isDirectory()) {
-      fs.mkdirSync(d, {recursive: true});
-      copiar(o, d);
-    } else if (/\.(md|mjs|json|txt)$/.test(e.name) || e.name === 'gitignore') fs.writeFileSync(d, preencher(fs.readFileSync(o, 'utf-8')));
-    else fs.copyFileSync(o, d);
+// 3. molde: CLAUDE.md preenchido, atalho do motor, skills, agentes, .gitignore, fila de pautas, config do garimpo.
+// A lista mora em motor/lib/molde.mjs, a mesma do bin/atualizar.mjs.
+copiarMolde(pasta, canal);
+
+// 4. git local do canal (08/12/2026): o histórico das regras, das pautas e dos roteiros, e o "git diff" depois de um
+// "atualizar". Só local: nada sobe para lugar nenhum. --sem-git pula; sem git na máquina, pula com um aviso.
+let git = 'sem git (--sem-git)';
+if (!args.includes('--sem-git')) {
+  const g = (...a) => spawnSync('git', ['-C', pasta, ...a], {encoding: 'utf-8'});
+  if (g('init', '-q').status !== 0) git = 'sem git: o git não está instalado (ou falhou)';
+  else {
+    g('add', '-A');
+    const c = g('commit', '-q', '-m', `Canal criado pelo motor de canais ${pacote.version}`);
+    git = c.status === 0 ? 'git iniciado, com o primeiro commit' : `git iniciado, sem commit (${(c.stderr || c.stdout).trim().split('\n').pop()}; configure user.name e user.email)`;
   }
-};
-copiar(MOLDE, pasta);
-fs.copyFileSync(path.join(MOTOR, 'motor', 'garimpo', 'config.json'), path.join(pasta, 'pautas', 'garimpo', 'config.json'));
+}
 
 console.log(`Canal criado em ${pasta}`);
+console.log(`  ${git}`);
 console.log(`  canal.json: ${canal.nome} · ${idioma} · ${canal.pais ?? '?'}${marca ? ' · com marca' : ' · marca a fazer'}`);
 console.log(`  próximo: abra o Claude Code nessa pasta. Lá, "node motor.mjs marca" renderiza logo, banner e prancha.`);

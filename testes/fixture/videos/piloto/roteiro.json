@@ -1,0 +1,177 @@
+{
+  "titulo": "Por que as casas antigas eram mais frescas (piloto dos estilos; números ilustrativos)",
+  "voz": {
+    "motor": "edge",
+    "id": "pt-BR-AntonioNeural",
+    "velocidade": "+4%"
+  },
+  "inicio": 0.6,
+  "cauda": 1.5,
+  "aparar": true,
+  "estilo": {
+    "nome": "grade",
+    "paleta": "azul",
+    "cobertura": "alta"
+  },
+  "volMusica": 0.045,
+  "beats": [
+    {
+      "id": "b1",
+      "texto": "As casas antigas não tinham ar-condicionado. E mesmo assim, no verão, eram mais frescas que muitos apartamentos de hoje."
+    },
+    {
+      "id": "b2",
+      "texto": "{cap1}O segredo começava na {despensa}despensa: um cômodo do lado mais frio da casa, com piso de pedra e janelinhas para o ar circular. Era a geladeira antes da geladeira."
+    },
+    {
+      "id": "b3",
+      "texto": "{paredes}As paredes grossas faziam o resto. O tijolo maciço guarda o calor do dia e só devolve à noite. Por dentro, a diferença aparece no termômetro."
+    },
+    {
+      "id": "b4",
+      "texto": "Até os anos {quarenta}quarenta, a casa era feita para funcionar sozinha. Entre {cinquenta}cinquenta e oitenta, as reformas trocaram isso por laje fina e janela pequena. E {hoje}hoje, a gente paga para fazer o que a parede fazia de graça."
+    },
+    {
+      "id": "b5",
+      "texto": "Numa casa assim, o ar-condicionado pode custar {conta}trezentos a quatrocentos reais por mês, só no verão."
+    },
+    {
+      "id": "b6",
+      "pausa": 0.6,
+      "texto": "{fecho}Uma despensa de volta é uma geladeira que não gasta nada."
+    }
+  ],
+  "fundo": [
+    {
+      "midia": "casa-0.mp4",
+      "em": 0,
+      "veu": 0.25
+    },
+    {
+      "midia": "despensa-0.mp4",
+      "em": "b2",
+      "veu": 0.2
+    },
+    {
+      "midia": "parede-0.mp4",
+      "em": "b3",
+      "veu": 0.25
+    },
+    {
+      "midia": "parede-1.mp4",
+      "em": "b3:tijolo-0.3",
+      "veu": 0.25
+    },
+    {
+      "midia": "obra-0.mp4",
+      "em": "b4",
+      "veu": 0.25
+    },
+    {
+      "midia": "ar-0.mp4",
+      "em": "b5",
+      "veu": 0.25
+    },
+    {
+      "midia": "vidros-0.mp4",
+      "em": "b6",
+      "veu": 0.2
+    }
+  ],
+  "fx": [
+    {
+      "tipo": "tarja",
+      "em": 2.6,
+      "ate": 7.6,
+      "antes": "1940",
+      "texto": "Casas de tijolo maciço"
+    },
+    {
+      "tipo": "conceito",
+      "em": "despensa",
+      "ate": "b2.fim-0.2",
+      "texto": "Despensa",
+      "sub": "Cômodo do lado mais frio da casa, com piso de pedra e janelinhas para o ar circular"
+    },
+    {
+      "tipo": "barras",
+      "em": "b3:tijolo",
+      "ate": "b3.fim-0.2",
+      "titulo": "Dentro de casa, no pico do calor",
+      "marcador": "letra",
+      "larg": 820,
+      "x": 150,
+      "y": 230,
+      "itens": [
+        {
+          "rotulo": "Rua",
+          "valor": 35,
+          "texto": "35 °C"
+        },
+        {
+          "rotulo": "Bloco e laje fina",
+          "valor": 31,
+          "texto": "31 °C"
+        },
+        {
+          "rotulo": "Tijolo maciço",
+          "valor": 26,
+          "texto": "26 °C"
+        }
+      ]
+    },
+    {
+      "tipo": "linhatempo",
+      "em": "b4",
+      "ate": "b4.fim-0.2",
+      "titulo": "A casa brasileira no tempo",
+      "pontos": [
+        {
+          "rotulo": "Até 1940",
+          "sub": "Feita para funcionar sozinha",
+          "em": "quarenta"
+        },
+        {
+          "rotulo": "1950–80",
+          "sub": "Laje fina e janela pequena",
+          "em": "cinquenta"
+        },
+        {
+          "rotulo": "Hoje",
+          "sub": "Energia para fazer o que a parede fazia",
+          "em": "hoje"
+        }
+      ]
+    },
+    {
+      "tipo": "cifra",
+      "em": "conta-0.45",
+      "ate": "b5.fim",
+      "valor": "R$ 300–400",
+      "rotulo": "por mês, só no verão"
+    },
+    {
+      "tipo": "impacto",
+      "em": "fecho",
+      "ate": "fim-1.2",
+      "linhas": [
+        "Uma despensa de volta é",
+        "uma geladeira que não gasta nada."
+      ],
+      "realce": 2
+    }
+  ],
+  "sons": [
+    {
+      "som": "whoosh",
+      "em": [
+        "despensa",
+        "b3:tijolo",
+        "b4",
+        "conta-0.45",
+        "fecho"
+      ],
+      "vol": 0.12
+    }
+  ]
+}

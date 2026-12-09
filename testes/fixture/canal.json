@@ -1,0 +1,10 @@
+{
+  "nome": "Canal de teste",
+  "_nota": "Canal dos testes do motor (npm test). O vídeo é o piloto dos estilos de 07/12/2026 (números ilustrativos), com a voz grátis. Não é um canal de verdade.",
+  "idioma": "pt-BR",
+  "marca": {"nome": "Canal de Teste", "slogan": "Só para os testes", "simbolo": {"tipo": "iniciais", "texto": "CT"}},
+  "tema": {
+    "cores": {"base": "#0E1B2E", "base2": "#19293F", "destaque": "#5CE1E6", "vermelho": "#E5484D", "verde": "#3DD68C", "branco": "#FFFFFF", "creme": "#EAF6F8", "cinza": "#9FB4C7"},
+    "local": "pt-BR"
+  }
+}
