@@ -1,0 +1,29 @@
+# Testes do motor em cada pedido (pull request) e em cada envio ao main: o npm test (rápido, sem render) e,
+# no pedido, a varredura do que ele traz (padrões de chave e e-mails; os nomes e as chaves de verdade ficam só na
+# máquina de quem envia, então lá o "node bin/varrer.mjs" roda antes do push).
+# Só testa o próprio motor: render de vídeo nos servidores do GitHub não é permitido pelos termos dele.
+name: testes
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  testes:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm test
+      - name: Varredura do que o pedido traz
+        if: github.event_name == 'pull_request'
+        run: node bin/varrer.mjs origin/${{ github.base_ref }}..HEAD

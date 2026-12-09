@@ -2,7 +2,7 @@
 
 Motor para fazer vídeos de YouTube de qualquer nicho, renderizados na própria máquina. Cada vídeo é um arquivo `roteiro.json` (narração + cenas); o motor narra, faz a trilha, confere o roteiro e renderiza. Não há código por vídeo, nem agentes aprovando o trabalho de outros agentes: o que um agente faz (a checagem de fatos, uma peça nova do kit), um código confere, e o que o código não mede sai escrito.
 
-> **Estado (09/12/2026, versão 0.2.4).** O motor geral faz um vídeo inteiro a partir do JSON. Também já estão aqui o garimpo (hits gringos e o país onde o título traduzido ainda está livre, com pouca concorrência e RPM alto; pode rodar sozinho toda semana), a mídia com crédito (Pexels, Pixabay, Wikimedia), as amostras de voz, a marca (logo, banner, prancha, com o contraste das cores conferido), as capas, o CTA e o estilo do canal, a checagem de fatos, o modo automático, o comando que cria a pasta do canal e o que atualiza os canais que já existem. Ainda faltam o motor de mapa de satélite e o render em outra máquina.
+> **Estado (09/12/2026, versão 0.2.5).** O motor geral faz um vídeo inteiro a partir do JSON. Também já estão aqui o garimpo (hits gringos e o país onde o título traduzido ainda está livre, com pouca concorrência e RPM alto; pode rodar sozinho toda semana), a mídia com crédito (Pexels, Pixabay, Wikimedia), as amostras de voz, a marca (logo, banner, prancha, com o contraste das cores conferido), as capas, o CTA e o estilo do canal, a checagem de fatos, o modo automático, o comando que cria a pasta do canal e o que atualiza os canais que já existem. Ainda faltam o motor de mapa de satélite e o render em outra máquina.
 
 ## Baixar
 
@@ -84,6 +84,18 @@ node testes/ver-peca.mjs <fx.json>   uma peça do kit sobre o vídeo de teste, c
 ```
 
 O formato do roteiro está em [`docs/ROTEIRO.md`](docs/ROTEIRO.md); as peças, em [`motor/remotion/kit/LEIA-ME.md`](motor/remotion/kit/LEIA-ME.md).
+
+## Colaborar
+
+Mudanças no motor chegam por pull request, de quem é colaborador do repositório ou de uma cópia dele (fork):
+
+1. `git pull` antes de começar.
+2. Um ramo para a mudança: `git switch -c <nome-curto>`.
+3. `npm test` passando. Mudou algo em `molde/` ou algo que quem tem canal precisa saber? Suba a versão no `package.json` e escreva no `CHANGELOG.md`.
+4. `node bin/varrer.mjs` antes do push. Ele lê cada objeto que vai subir atrás de chave e de nome que não pode ir, porque o repositório é público. As chaves vêm de `~/.motor/chaves.env`; os nomes, dos canais ao lado do motor e de `~/.motor/nomes.txt` (um por linha), que fica só na sua máquina.
+5. `git push -u origin <ramo>` e o pull request. O GitHub roda os testes e a varredura (`.github/workflows/testes.yml`), e o dono do repositório aprova.
+
+Com o Claude Code, basta pedir: "faz essa mudança no motor e abre um pull request". Depois que entra, todo mundo recebe com `git pull` e `node motor.mjs atualizar --aplicar` nos canais.
 
 ## Render leve
 

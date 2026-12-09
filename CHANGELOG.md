@@ -4,6 +4,14 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.5 (09/12/2026)
+
+**Para quem mexe no motor**
+- **Colaboração:** o motor aceita mudanças por pull request (README, "Colaborar"). O GitHub roda o `npm test` e a varredura em cada pedido e em cada envio ao `main` (`.github/workflows/testes.yml`).
+- **`node bin/varrer.mjs`:** antes de cada push, lê todos os objetos que vão subir (binários também) atrás das chaves de `~/.motor/chaves.env`, dos nomes dos canais ao lado do motor e de `~/.motor/nomes.txt` (um por linha, só na sua máquina), e de padrões de chave e de e-mail. Sai com erro se achar algo. `--tudo` varre a história inteira.
+
+Nada muda nos canais.
+
 ## 0.2.4 (09/12/2026)
 
 **Para o dono do canal**
