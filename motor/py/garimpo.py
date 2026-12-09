@@ -6,11 +6,16 @@ Uso (de qualquer pasta; o python é o do .venv do motor):
       a de um canal é <canal>/pautas/garimpo; sem --pasta, a da descoberta (~/.motor/garimpo). Sem config.json
       na pasta, começa com a do motor (motor/garimpo/config.json).
   garimpo.py checar "<busca>" ["<outra busca>" ...] [--janela ano|mes|semana|tudo] [--original <id do canal>] [--detalhe]
+                    [--lingua de] [--titulo "<título traduzido>"] [--titulo-original "<título do gringo>"]
       procura um tema em outro idioma (a busca já vai escrita na língua) e lista o que existe, com views;
-      --detalhe lê o canal de cada resultado: razão do vídeo, inscritos e idade (uns 30 s por busca)
-  garimpo.py idiomas <buscas.json> [--janela mes] [--original <id do canal>] [--detalhe]
-      confere um título em cada idioma, na ordem do RPM (motor/garimpo/linguas.json). buscas.json:
-      {"titulo": "<título original>", "fr": ["busca curta", "outra"], "de": [...], ...}; idioma fora do arquivo é pulado
+      --detalhe lê o canal de cada resultado: razão do vídeo, inscritos e idade (uns 30 s por busca);
+      --lingua mede a concorrência do tema (baixa, média, alta) e confere a língua do áudio do que conta; --titulo também
+      busca o título inteiro e marca os parecidos; --titulo-original acha os vídeos da língua que aparecem com título em inglês
+  garimpo.py idiomas <buscas.json> [--janela ano] [--original <id do canal>] [--detalhe] [--saida <ranking.json>]
+      confere um hit em cada idioma de motor/garimpo/linguas.json e ordena os países: título livre primeiro; entre os
+      livres, a ordem do RPM, com a concorrência do tema empurrando o país para trás. buscas.json:
+      {"titulo": "<título original>", "de": {"titulo": "<título traduzido>", "buscas": ["busca curta", "outra"]}, ...};
+      idioma fora do arquivo é pulado
   garimpo.py canal <@handle | id | link> [--n 120]
       lista os vídeos longos recentes do canal pela razão, para achar os formatos que se repetem
   garimpo.py capas <saída.jpg> <id> [<id> ...]
@@ -37,6 +42,7 @@ import statistics
 import subprocess
 import sys
 import time
+import unicodedata
 import urllib.parse
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -48,9 +54,9 @@ FILTRO_VIEWS = {"semana": "CAMSBAgDEAE=", "mes": "CAMSBAgEEAE="}
 FILTRO_RELEVANCIA = {"semana": "EgQIAxAB", "mes": "EgQIBBAB", "ano": "EgQIBRAB", "tudo": "EgIQAQ=="}
 
 
-def ytdlp(url: str, n: int) -> dict:
+def ytdlp(url: str, n: int, lang: str = "en") -> dict:
     args = [sys.executable, "-m", "yt_dlp", "--flat-playlist", "-J", "--playlist-end", str(n),
-            "--extractor-args", "youtube:lang=en", "--extractor-args", "youtubetab:approximate_date", url]
+            "--extractor-args", f"youtube:lang={lang}", "--extractor-args", "youtubetab:approximate_date", url]
     for tentativa in range(3):
         r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8")
         if r.returncode == 0 and r.stdout.strip():
@@ -60,10 +66,10 @@ def ytdlp(url: str, n: int) -> dict:
     return {"entries": []}
 
 
-def busca(q: str, sp: str, n: int) -> list[dict]:
+def busca(q: str, sp: str, n: int, lang: str = "en") -> list[dict]:
     url = "https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": q, "sp": sp})
     for tentativa in range(3):
-        ents = [e for e in ytdlp(url, n).get("entries", []) if e and e.get("id")]
+        ents = [e for e in ytdlp(url, n, lang).get("entries", []) if e and e.get("id")]
         # às vezes o YouTube devolve a busca num formato em que o yt-dlp não lê views nem canal: repetir
         if not ents or sum(1 for e in ents if e.get("channel_id")) >= len(ents) / 2:
             return ents
@@ -240,32 +246,222 @@ def mmss(s) -> str:
     return f"{s // 60}:{s % 60:02d}"
 
 
-def checar(args: list[str]) -> None:
-    """Uma ou mais buscas (cada uma já escrita na língua de destino). Com --detalhe, lê o canal de cada resultado."""
-    buscas, ops = opcoes(args, ("--janela", "--original", "--top"))
-    janela = ops.get("--janela", "ano")
-    original = ops.get("--original")
-    top = int(ops.get("--top", 20))
-    cache: dict = {}
-    for q in buscas:
-        ents = busca(q, FILTRO_RELEVANCIA[janela], 20)[:top]
-        print(f"\nBusca \"{q}\" ({janela}), {len(ents)} resultados, por relevância:")
-        if ops.get("--detalhe"):
-            print("   views  razão  inscritos  idade    dur  id           canal                          título")
+# --- Concorrência por idioma (09/12/2026) ---------------------------------------------------------------------------
+# Regra do dono: "o garimpo tem que mirar onde tem pouca concorrência e onde tal título/modelo de vídeo não foi
+# aplicado; óbvio que ele deve mirar nos países com maior RPM". O título já aplicado tira o país. Entre os livres vale
+# a ordem do RPM (linguas.json), e a concorrência do tema empurra o país para trás: média, 1 posição; alta, 3.
+# Tudo aqui é medido no título (palavras), sem modelo: o "≈" (título parecido) é um aviso, e quem lê confirma.
+VAZIAS_LINGUA = {  # palavras que não dizem o tema (sem acento, como palavras() devolve)
+    "en": set("the a an of and or to in on at is are was were be why how what when who this that these those you your "
+              "it its for with from by as not no can will about im i my me but have has had".split()),
+    "de": set("der die das den dem des und oder ist sind war warum wie was wer wenn ein eine einen einem einer nicht kein "
+              "keine mit fur auf im in an zu von vom zum zur es sie er wir ihr sich so auch nur noch ich bin habe hat haben du mein meine dein aber".split()),
+    "fr": set("le la les l un une des du de d et ou est sont etait pourquoi comment quoi qui que quand ce cet cette ces "
+              "en au aux dans sur pour par avec sans pas ne il elle ils elles on vous nous se sa son ses leur a suis mais plus tout tous".split()),
+    "it": set("il lo la i gli le l un una uno di del dello della dei degli delle e o ed sono era perche come cosa chi che "
+              "quando questo questa in a al alla da dal per con su non si ci senza ho sei ma piu molto".split()),
+    "es": set("el la los las lo un una unos unas de del y o es son era por que como cuando quien este esta estos en a al "
+              "para con sin sobre no se su sus tengo estoy tiene pero mas muy".split()),
+    "pt": set("o a os as um uma uns umas de do da dos das e ou sao era por que como quando quem este esta isso em no na "
+              "nos nas ao para com sem sobre nao se seu sua tenho estou tem mas mais muito".split()),
+}
+GENERICAS = set("years year yrs ans jahre jahren jahr anni anno anos ano".split())  # em "58 anos", quem diz o tema é o número
+PESO_NOTA = {"baixa": 0, "média": 1, "alta": 3}  # quantas posições da ordem do RPM cada nota custa
+
+
+def palavras(t: str) -> list[str]:
+    """Minúsculas, sem acento, só letras e números ("Pourquoi les voitures..." -> ["pourquoi", "les", "voitures"])."""
+    t = unicodedata.normalize("NFKD", (t or "").lower().replace("ß", "ss"))
+    return re.findall(r"[a-z0-9]+", "".join(c for c in t if not unicodedata.combining(c)))
+
+
+def lingua_do_titulo(t: str, lingua: str) -> str:
+    """"en" quando o título tem mais palavras vazias do inglês que da língua pedida; senão, a própria língua.
+
+    Vídeo em inglês na busca de outra língua não é concorrente dela (em 27/11/2026, dois "concorrentes" franceses
+    eram canais americanos). Título sem palavra vazia nenhuma conta como da língua: na dúvida, conta concorrência.
+    """
+    if lingua == "en" or lingua not in VAZIAS_LINGUA:
+        return lingua
+    so_en, so_lo = VAZIAS_LINGUA["en"] - VAZIAS_LINGUA[lingua], VAZIAS_LINGUA[lingua] - VAZIAS_LINGUA["en"]
+    p = palavras(t)
+    return "en" if sum(w in so_en for w in p) > sum(w in so_lo for w in p) else lingua
+
+
+def chaves(t: str, lingua: str) -> set[str]:
+    """As palavras que dizem o tema, cortadas em 5 letras (voiture/voitures, invendu/invendues) e com os números."""
+    vazias = VAZIAS_LINGUA.get(lingua, set()) | VAZIAS_LINGUA["en"] | GENERICAS
+    return {w if w.isdigit() else w[:5] for w in palavras(t) if w.isdigit() or (len(w) >= 3 and w not in vazias)}
+
+
+def cobre(pedido: str, titulo: str, lingua: str, minimo: float = 0.6) -> bool:
+    """O título tem pelo menos 60% das palavras do tema do pedido (uma busca ou o título traduzido)."""
+    q = chaves(pedido, lingua)
+    return bool(q) and len(q & chaves(titulo, lingua)) / len(q) >= minimo
+
+
+def nota(n_tema: int, soma: int, maior: int) -> str:
+    """Concorrência do tema num idioma, pelos vídeos do tema achados nas buscas (no máximo --top por busca).
+    n_tema conta só os de mil views ou mais: vídeo minúsculo não é concorrência (e é onde a marcação por palavras
+    mais erra: no teste de 09/12/2026, uma resenha de livro e um jogo com "58" e "pleite" no título)."""
+    if n_tema >= 8 or maior >= 500_000 or soma >= 1_500_000:
+        return "alta"
+    if n_tema >= 3 or maior >= 50_000 or soma >= 150_000:
+        return "média"
+    return "baixa"
+
+
+AUDIO: dict = {}  # id do vídeo -> língua do áudio ("en", "de-de"...; "" quando o YouTube não informa)
+
+
+def lingua_audio(vid: str) -> str:
+    """A língua do áudio, como o YouTube informa (uma consulta por vídeo, guardada durante a rodada)."""
+    if vid not in AUDIO:
+        r = subprocess.run([sys.executable, "-m", "yt_dlp", "--skip-download", "--no-warnings", "--print", "%(language)s",
+                            f"https://www.youtube.com/watch?v={vid}"], capture_output=True, text=True, encoding="utf-8")
+        linhas = (r.stdout or "").strip().splitlines()
+        AUDIO[vid] = "" if r.returncode or not linhas or linhas[-1].strip() in ("NA", "None") else linhas[-1].strip().lower()
+    return AUDIO[vid]
+
+
+def do_tema(t: str, lingua: str, buscas: list[str], titulo: str | None = None) -> bool:
+    """Cobre 60% de uma busca, ou divide 2 palavras com o conjunto das buscas (uma delas, pelo menos, não é número):
+    as buscas dizem a mesma promessa com palavras diferentes ("58 años y en la ruina", "58 años sin ahorros")."""
+    qs = [q for q in buscas if q != titulo]
+    if any(cobre(q, t, lingua) for q in qs):
+        return True
+    comum = chaves(t, lingua) & set().union(*(chaves(q, lingua) for q in qs)) if qs else set()
+    return len(comum) >= 2 and any(not w.isdigit() for w in comum)
+
+
+def parecido(titulo: str | None, t: str, lingua: str) -> bool:
+    return bool(titulo) and len(chaves(titulo, lingua)) >= 2 and cobre(titulo, t, lingua)
+
+
+def marcar(ents: list[dict], lingua: str | None, buscas: list[str], titulo: str | None, original: str | None,
+           titulo_original: str | None = None) -> dict:
+    """Marca cada resultado (sem repetir vídeo): {id: (marca, observação)}.
+
+    ≈ título parecido com o traduzido · + do tema (cobre uma das buscas) · · fora do tema · x não conta.
+    O YouTube mostra o título na língua da interface quando ele foi traduzido (pelo dono ou pelo próprio YouTube). No
+    teste de 09/12/2026, com a interface em inglês, canais alemães e espanhóis apareciam com título em inglês e um canal
+    americano com título em italiano. Por isso a busca vem na língua do país (buscar_na_lingua), o título que ainda vem
+    em inglês é comparado com o título original, e todo ≈ e + tem a língua do áudio conferida: áudio de outra língua não
+    conta (dublagem automática e título traduzido não fazem um canal daquela língua). Sem a língua, só a relevância.
+    """
+    marcas: dict = {}
+    for e in ents:
+        vid, t = e["id"], e.get("title") or ""
+        if vid in marcas:
+            continue
+        if original and e.get("channel_id") == original:
+            marcas[vid] = ("x", "canal original")
+            continue
+        if not lingua:
+            marcas[vid] = ("+" if any(cobre(q, t, "") for q in buscas) else "·", "")
+            continue
+        no_idioma = lingua_do_titulo(t, lingua) == lingua
+        if no_idioma:
+            m = "≈" if parecido(titulo, t, lingua) else "+" if do_tema(t, lingua, buscas, titulo) else "·"
         else:
-            print("   views     dur  id           canal                          título")
+            m = ("≈" if parecido(titulo_original, t, "en") else
+                 "+" if titulo_original and cobre(titulo_original, t, "en", 0.5) else "x")
+        obs = "" if no_idioma else "título em inglês"
+        if m in "≈+" and lingua != "en":
+            a = lingua_audio(vid)
+            if a and not a.startswith(lingua):
+                m, obs = "x", f"áudio em {a}"
+            elif a:
+                obs = "" if no_idioma else f"título em inglês, áudio em {a}"
+            elif not no_idioma:
+                m, obs = "x", "título em inglês, áudio não informado"
+            else:
+                obs = "áudio não informado"
+        marcas[vid] = (m, obs)
+    return marcas
+
+
+def concorrencia(ents: list[dict], marcas: dict, cache: dict | None = None) -> dict:
+    """Mede o tema num idioma pelas marcas (todas as buscas dele juntas, sem repetir vídeo)."""
+    unicos = {e["id"]: e for e in ents}
+    tema = [unicos[v] for v, (m, _) in marcas.items() if m in "≈+"]
+    views = [e.get("view_count") or 0 for e in tema]
+    canais = {e.get("channel_id") for e in tema if e.get("channel_id")}
+    grandes = None
+    if cache is not None:  # só com --detalhe, quando os canais já foram lidos
+        grandes = sum(1 for c in canais if (canal(c, cache)["inscritos"] or 0) >= 100_000)
+    return {"lidos": len(unicos), "fora": sum(m == "x" for m, _ in marcas.values()), "tema": len(tema),
+            "soma": sum(views), "maior": max(views, default=0), "canais": len(canais), "grandes": grandes,
+            "parecidos": [unicos[v] for v, (m, _) in marcas.items() if m == "≈"],
+            "mil": sum(v >= 1000 for v in views), "nota": nota(sum(v >= 1000 for v in views), sum(views), max(views, default=0))}
+
+
+def resumo(m: dict) -> str:
+    g = f", {m['grandes']} com 100 mil inscritos ou mais" if m["grandes"] else ""
+    return (f"concorrência {m['nota']}: {m['tema']} vídeo(s) do tema, {m['mil']} com mil views ou mais (maior {k(m['maior'])}, soma {k(m['soma'])}), "
+            f"{m['canais']} canal(is){g}; {m['fora']} não conta(m) (outra língua ou o original dublado)")
+
+
+def buscar_na_lingua(q: str, sp: str, top: int, lingua: str | None) -> list[dict]:
+    """A busca como quem mora no país a vê: a lista e os títulos vêm da interface na língua (o título que o dono do
+    vídeo traduziu aparece traduzido); as views vêm da busca em inglês, que o yt-dlp lê certo em qualquer caso."""
+    en = busca(q, sp, 20)
+    if not lingua or lingua == "en":
+        return en[:top]
+    views = {e["id"]: e.get("view_count") for e in en}
+    local = busca(q, sp, 20, lingua)[:top] or en[:top]
+    for e in local:
+        if views.get(e["id"]) is not None:
+            e["view_count"] = views[e["id"]]
+    return local
+
+
+def pesquisar(buscas: list[str], janela: str, top: int, original: str | None, detalhe: bool, cache: dict,
+              lingua: str | None = None, titulo: str | None = None, titulo_original: str | None = None) -> tuple[list, dict]:
+    """Roda as buscas (e o título traduzido inteiro), marca cada resultado e mostra as tabelas."""
+    pedidos = list(buscas) + ([titulo] if titulo and titulo not in buscas else [])
+    grupos = [(q, buscar_na_lingua(q, FILTRO_RELEVANCIA[janela], top, lingua)) for q in pedidos]
+    todos = [e for _, ents in grupos for e in ents]
+    marcas = marcar(todos, lingua, buscas, titulo, original, titulo_original)
+    for q, ents in grupos:
+        rotulo = " (o título traduzido inteiro)" if q == titulo else ""
+        print(f"\nBusca \"{q}\"{rotulo} ({janela}), {len(ents)} resultados, por relevância:")
+        if detalhe:
+            print("     views  razão  inscritos  idade    dur  id           canal                          título")
+        else:
+            print("     views     dur  id           canal                          título")
         for e in ents:
-            marca = "  <- canal original (dublado)" if original and e.get("channel_id") == original else ""
+            m, obs = marcas[e["id"]]
+            fim = "  <- canal original (dublado)" if obs == "canal original" else f"  ({obs})" if obs else ""
             nome = (e.get("channel") or "?")[:30]
-            if ops.get("--detalhe"):
+            if detalhe:
                 c = canal(e["channel_id"], cache) if e.get("channel_id") else {"inscritos": None, "videos": {}}
                 razao, _ = avaliar(e["id"], e.get("view_count") or 0, c)
                 ts = c["videos"].get(e["id"], {}).get("ts")
                 idade = f"{dias(ts)} d" if ts else "+30 v" if c["videos"] else "?"  # +30 v: fora dos 30 mais recentes do canal
                 rz = f"{razao:.1f}×" if razao else "?"
-                print(f"{k(e.get('view_count')):>8}  {rz:>5}  {k(c['inscritos']):>9}  {idade:>5}  {mmss(e.get('duration')):>5}  {e['id']}  {nome:<30} {e.get('title')}{marca}")
+                print(f"{m} {k(e.get('view_count')):>8}  {rz:>5}  {k(c['inscritos']):>9}  {idade:>5}  {mmss(e.get('duration')):>5}  {e['id']}  {nome:<30} {e.get('title')}{fim}")
             else:
-                print(f"{k(e.get('view_count')):>8}  {mmss(e.get('duration')):>6}  {e['id']}  {nome:<30} {e.get('title')}{marca}")
+                print(f"{m} {k(e.get('view_count')):>8}  {mmss(e.get('duration')):>6}  {e['id']}  {nome:<30} {e.get('title')}{fim}")
+    return todos, marcas
+
+
+def checar(args: list[str]) -> None:
+    """Uma ou mais buscas (cada uma já escrita na língua de destino). Com --detalhe, lê o canal de cada resultado.
+    Com --lingua, mede a concorrência do tema; com --titulo (o título traduzido), também procura o título parecido;
+    --titulo-original (o do gringo) acha os vídeos da língua que aparecem com o título em inglês."""
+    buscas, ops = opcoes(args, ("--janela", "--original", "--top", "--lingua", "--titulo", "--titulo-original"))
+    janela = ops.get("--janela", "ano")
+    lingua, titulo, original = ops.get("--lingua"), ops.get("--titulo"), ops.get("--original")
+    cache: dict = {}
+    ents, marcas = pesquisar(buscas, janela, int(ops.get("--top", 20)), original, bool(ops.get("--detalhe")), cache,
+                             lingua, titulo, ops.get("--titulo-original"))
+    print("\nMarcas: ≈ título parecido com o traduzido · + do tema · · fora do tema · x não conta (outra língua ou o original dublado)")
+    if lingua:
+        m = concorrencia(ents, marcas, cache if ops.get("--detalhe") else None)
+        print(resumo(m))
+        if titulo:
+            print(f"título: {len(m['parecidos'])} parecido(s) com o traduzido (≈); quem lê confere se é o mesmo título")
 
 
 def ler_canal(args: list[str]) -> None:
@@ -507,24 +703,63 @@ def capas(args: list[str]) -> None:
     print(f"{len(ids)} capas -> {saida}")
 
 
-def idiomas(args: list[str]) -> None:
-    """Confere o mesmo título em cada idioma, na ordem do RPM, e mostra o que já existe em cada um.
+def estado_titulo(x: dict) -> int:
+    """0 título livre, 1 não conferido (sem o título traduzido no buscas.json), 2 com título parecido (≈)."""
+    return 2 if x["parecidos"] else 0 if x["titulo"] else 1
 
-    Quem decide se o idioma está livre é quem lê (a regra: o título traduzido já publicado, com quaisquer views,
-    tira o idioma; tema igual com título bem diferente não tira). O script só busca e mostra, em ordem.
+
+def ordenar(linhas: list[dict]) -> list[dict]:
+    """Título livre primeiro; entre os iguais, a posição no RPM mais o peso da concorrência; no empate, o RPM."""
+    return sorted(linhas, key=lambda x: (estado_titulo(x), x["pos"] + PESO_NOTA[x["nota"]], x["pos"]))
+
+
+def idiomas(args: list[str]) -> None:
+    """Confere o mesmo hit em cada idioma de linguas.json e ordena os países: título livre primeiro; entre os livres, a
+    ordem do RPM, com a concorrência do tema empurrando o país para trás (média: 1 posição; alta: 3).
+
+    buscas.json: {"titulo": "<título original>", "de": {"titulo": "<título traduzido>", "buscas": ["…", "…"]}, …}
+    (a forma antiga, "de": ["…", "…"], ainda vale, mas sem o título traduzido o título não é conferido nesse idioma).
+    Quem decide se o idioma está livre é quem lê (a regra: o título traduzido já publicado, com quaisquer views, tira o
+    idioma; tema igual com título bem diferente não tira). O script busca, marca o que parece o título e mede o tema.
     """
-    soltos, ops = opcoes(args, ("--janela", "--original", "--top"))
+    soltos, ops = opcoes(args, ("--janela", "--original", "--top", "--saida"))
     pedidos = json.loads(Path(soltos[0]).read_text(encoding="utf-8"))
     ordem = json.loads((MOTOR_GARIMPO / "linguas.json").read_text(encoding="utf-8"))["ordem"]
-    janela = ops.get("--janela", "mes")
+    janela = ops.get("--janela", "ano")
+    original, detalhe, top = ops.get("--original"), bool(ops.get("--detalhe")), int(ops.get("--top", "8"))
     print(f"Título: {pedidos.get('titulo', '?')}\nOrdem do RPM: {' > '.join(l['codigo'] for l in ordem)}  (janela: {janela})")
-    for lingua in ordem:
-        buscas = pedidos.get(lingua["codigo"])
-        if not buscas:
+    cache: dict = {}
+    linhas = []
+    for pos, lingua in enumerate(ordem):
+        pedido = pedidos.get(lingua["codigo"])
+        if not pedido:
             continue
+        buscas = pedido.get("buscas", []) if isinstance(pedido, dict) else list(pedido)
+        titulo = pedido.get("titulo") if isinstance(pedido, dict) else None
         print(f"\n=== {lingua['codigo']} · {lingua['nome']} ({lingua['pais']})")
-        extra = ["--janela", janela, "--top", ops.get("--top", "8")] + (["--original", ops["--original"]] if ops.get("--original") else []) + (["--detalhe"] if ops.get("--detalhe") else [])
-        checar(list(buscas) + extra)
+        ents, marcas = pesquisar(buscas, janela, top, original, detalhe, cache, lingua["codigo"], titulo, pedidos.get("titulo"))
+        m = concorrencia(ents, marcas, cache if detalhe else None)
+        print(f"\n  {lingua['codigo']}: {resumo(m)}")
+        linhas.append({"pos": pos, "lingua": lingua, "titulo": titulo, **m})
+
+    ranking = ordenar(linhas)
+    estado = estado_titulo
+    print("\n=== Ranking: título livre primeiro; entre os livres, a ordem do RPM, e a concorrência empurra o país para trás"
+          f" (média: {PESO_NOTA['média']} posição; alta: {PESO_NOTA['alta']})")
+    rotulo = {0: "título livre", 1: "título não conferido", 2: "título ≈ parecido"}
+    for i, x in enumerate(ranking, 1):
+        print(f"{i}. {x['lingua']['codigo']} · {x['lingua']['pais']:<12} {rotulo[estado(x)]:<20} {resumo(x)}")
+        for e in x["parecidos"]:
+            print(f"     ≈ {k(e.get('view_count'))} views · {e.get('channel') or '?'} · https://www.youtube.com/watch?v={e['id']} · {e.get('title')}")
+    print("\nO ≈ é parecido pelas palavras, não certeza: se for o mesmo título traduzido, o país está tomado (com quaisquer"
+          " views); tema igual com título bem diferente não tira. Na dúvida, abra o link.")
+    if ops.get("--saida"):
+        Path(ops["--saida"]).write_text(json.dumps([{"lingua": x["lingua"]["codigo"], "pais": x["lingua"]["pais"],
+            "titulo": rotulo[estado(x)], "nota": x["nota"], "tema": x["tema"], "mil": x["mil"], "maior": x["maior"], "soma": x["soma"],
+            "canais": x["canais"], "grandes": x["grandes"], "fora": x["fora"],
+            "parecidos": [{"id": e["id"], "titulo": e.get("title"), "views": e.get("view_count"), "canal": e.get("channel")}
+                          for e in x["parecidos"]]} for x in ranking], ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"ranking -> {ops['--saida']}")
 
 
 if __name__ == "__main__":

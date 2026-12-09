@@ -1,5 +1,5 @@
 {
-  "_leia": "Idiomas de destino, do que paga mais (RPM) para o que paga menos. O garimpo testa nesta ordem e o primeiro idioma em que o título traduzido ainda não existe vira o idioma do canal. A língua do vídeo original sai da lista. Mude a ordem à vontade: ela é só um ponto de partida.",
+  "_leia": "Idiomas de destino, do que paga mais (RPM) para o que paga menos. O garimpo idiomas confere o hit em cada um e ordena: título traduzido ainda livre primeiro; entre os livres, esta ordem, e a concorrência do tema empurra o país para trás (média: 1 posição; alta: 3). A língua do vídeo original sai da lista. Mude a ordem à vontade: ela é só um ponto de partida.",
   "ordem": [
     {"codigo": "de", "nome": "alemão", "pais": "Alemanha", "local": "de-DE"},
     {"codigo": "fr", "nome": "francês", "pais": "França", "local": "fr-FR"},

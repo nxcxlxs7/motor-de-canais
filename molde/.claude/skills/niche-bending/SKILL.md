@@ -40,7 +40,7 @@ node motor.mjs garimpo capas <arquivo.jpg no scratchpad> <id> <id> ...
 
 ## Passo a passo
 
-1. **Escopo.** Começar pelo canal que ele citar. Sem canal, usar o relatório mais recente do garimpo. Se ele citar um destino, dobrar para ele primeiro. Sem destino, o canal já tem o idioma dele (canal.json › idioma); para escolher idioma de canal novo, a ordem do RPM está em motor/garimpo/linguas.json.
+1. **Escopo.** Começar pelo canal que ele citar. Sem canal, usar o relatório mais recente do garimpo. Se ele citar um destino, dobrar para ele primeiro. Sem destino, o canal já tem o idioma dele (canal.json › idioma); para escolher idioma de canal novo, `garimpo idiomas` ordena os países: título livre primeiro; entre os livres, o RPM (motor/garimpo/linguas.json), com a concorrência do tema empurrando o país para trás.
 2. **Ler o canal** com `canal --n 120`. Achar de 1 a 3 formatos por trás dos melhores vídeos pela razão:
    - padrão do título com as lacunas marcadas;
    - jeito da capa;
@@ -51,13 +51,13 @@ node motor.mjs garimpo capas <arquivo.jpg no scratchpad> <id> <id> ...
 3. **Sem canal citado.** Pegar no relatório do garimpo os canais com formato mais claro (de preferência os que têm mais de um hit) e ler cada um como no passo 2.
 4. **Olhar as capas** de todo vídeo usado, com `capas` e Read. Dizer se alguma não carregou.
 5. **Dobrar** cada formato para mercados onde a promessa continua fazendo sentido e o público é grande. Mercado novo é outro país ou outra língua, não um assunto vizinho. Dizer qual dado local faz a versão valer mais que a dublagem.
-6. **Conferir as 3 melhores dobras** com `checar --detalhe --janela ano` na língua do destino:
-   - **Buscas:** 2 a 4 buscas curtas, de 2 a 5 palavras-chave cada (ex.: "voitures invendues", "parking voitures neuves"). Frase longa traz lixo, como novela chinesa e jogos.
+6. **Conferir as 3 melhores dobras** com `checar --detalhe --janela ano --lingua <destino> --titulo "<título traduzido>"` na língua do destino:
+   - **Buscas:** 2 a 4 buscas curtas, de 2 a 5 palavras-chave cada, cada uma dizendo a promessa com outras palavras (ex.: "voitures invendues", "parking voitures neuves"). Frase longa traz lixo, como novela chinesa e jogos.
    - **Canal de origem:** passar `--original <id>` para marcar a dublagem automática dele. Ela não conta como concorrente, mas mostra que o público do destino já viu a ideia.
-   - **Contagem:** contar só os resultados com a mesma promessa, porque a busca sempre devolve 20.
+   - **Contagem:** contar só os resultados com a mesma promessa, porque a busca sempre devolve 20. O código já marca cada um (≈ título parecido, + do tema, · fora, x outra língua ou o original dublado) e dá a nota de concorrência (baixa, média, alta); confira as marcas, porque são pelas palavras do título.
    - **Fazenda de clone:** é um canal pequeno (até ~10 mil inscritos), com título traduzido do gringo e publicado dias depois do original. Fazenda com razão alta no destino quer dizer que o tema já foi pego.
    - **Status, pela legenda do ranking:** se a dobra estiver lotada, descartar ou dobrar mais (outro país, outro recorte com dado local). Dizer quais dobras ficaram sem conferir.
-7. **Ranquear de 4 a 6 dobras** pela força do formato na origem, tamanho do mercado, quão cedo a dobra está e quanto o dado local pesa. Poucas dobras fortes valem mais que seis forçadas.
+7. **Ranquear de 4 a 6 dobras** pela força do formato na origem, concorrência no destino (pouca na frente; regra do dono, 09/12/2026), tamanho do mercado, quão cedo a dobra está e quanto o dado local pesa. Poucas dobras fortes valem mais que seis forçadas.
 
 ## Saída
 

@@ -4,6 +4,17 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.1 (09/12/2026)
+
+**Para o dono do canal**
+- **Concorrência por país no garimpo.** Regra: mirar onde o título ainda não foi feito e a concorrência é pequena; entre os livres, o RPM maior. O `garimpo idiomas` agora busca também o título traduzido inteiro, busca na língua de cada país (o título que o dono do vídeo traduziu aparece como o público de lá vê; as views vêm da busca em inglês), marca cada resultado (≈ título parecido, + do tema, · fora do tema, x não conta), confere a língua do áudio do que conta (dublagem e título traduzido de vídeo em inglês não contam) e dá a nota de concorrência do tema em cada país (baixa, média, alta; vídeo com menos de mil views não conta no número de vídeos). No fim, um ranking: título livre primeiro; entre os livres, a ordem do RPM, e a concorrência empurra o país para trás (média: 1 posição; alta: 3). `--saida` grava o ranking em JSON.
+- **`buscas.json` do `idiomas`:** cada idioma pode levar o título traduzido: `"de": {"titulo": "…", "buscas": ["…"]}`. A forma antiga (`"de": ["…"]`) ainda vale, mas aí o título não é conferido nesse idioma. A janela padrão passou de mês para ano.
+- **`garimpo checar`** ganhou `--lingua`, `--titulo` e `--titulo-original`: a mesma nota e as mesmas marcas para a pauta no idioma do canal.
+
+**No molde (o que o `atualizar` traz)**
+- Skill `pautas`: o passo 4 confere o título e a concorrência (`checar --lingua --titulo`); concorrência alta com título livre é 🟡; o ranking põe a concorrência baixa na frente.
+- Skill `niche-bending`: a conferência das dobras usa a nota de concorrência.
+
 ## 0.2.0 (08/12/2026)
 
 **Para o dono do canal**

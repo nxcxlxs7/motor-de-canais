@@ -2,7 +2,7 @@
 
 Motor para fazer vídeos de YouTube de qualquer nicho, renderizados na própria máquina. Cada vídeo é um arquivo `roteiro.json` (narração + cenas); o motor narra, faz a trilha, confere o roteiro e renderiza. Não há código por vídeo, nem agentes aprovando o trabalho de outros agentes: o que um agente faz (a checagem de fatos, uma peça nova do kit), um código confere, e o que o código não mede sai escrito.
 
-> **Estado (08/12/2026, versão 0.2.0).** O motor geral faz um vídeo inteiro a partir do JSON. Também já estão aqui o garimpo (hits gringos e idioma livre pela ordem do RPM; pode rodar sozinho toda semana), a mídia com crédito (Pexels, Pixabay, Wikimedia), as amostras de voz, a marca (logo, banner, prancha, com o contraste das cores conferido), as capas, o CTA e o estilo do canal, a checagem de fatos, o modo automático, o comando que cria a pasta do canal e o que atualiza os canais que já existem. Ainda faltam o motor de mapa de satélite e o render em outra máquina.
+> **Estado (09/12/2026, versão 0.2.1).** O motor geral faz um vídeo inteiro a partir do JSON. Também já estão aqui o garimpo (hits gringos e o país onde o título traduzido ainda está livre, com pouca concorrência e RPM alto; pode rodar sozinho toda semana), a mídia com crédito (Pexels, Pixabay, Wikimedia), as amostras de voz, a marca (logo, banner, prancha, com o contraste das cores conferido), as capas, o CTA e o estilo do canal, a checagem de fatos, o modo automático, o comando que cria a pasta do canal e o que atualiza os canais que já existem. Ainda faltam o motor de mapa de satélite e o render em outra máquina.
 
 ## Baixar
 
@@ -25,7 +25,7 @@ Não atualize no meio de um vídeo: termine o render antes. Canal criado antes d
 
 Abra o Claude Code nesta pasta e diga "quero criar um canal de …" (ou "acha uma oportunidade", ou "quero modelar este canal em francês"). A skill `criar-canal` conduz:
 
-1. **Oportunidade e idioma:** o garimpo acha um hit gringo da semana, a origem dele e o primeiro idioma (na ordem do RPM, `motor/garimpo/linguas.json`) em que o título traduzido ainda não existe.
+1. **Oportunidade e idioma:** o garimpo acha um hit gringo da semana e a origem dele, e ordena os países: título traduzido ainda livre primeiro; entre os livres, o RPM (`motor/garimpo/linguas.json`), com a concorrência do tema empurrando o país para trás.
 2. **Marca:** nomes conferidos no YouTube, amostras de voz para ouvir e 2 ou 3 pranchas de cores e fontes para escolher vendo (`node bin/marca.mjs`).
 3. **Pasta do canal:** `node bin/novo-canal.mjs <pasta> --nome … --idioma … --marca …`, com o CLAUDE.md do canal, o atalho `motor.mjs` e as skills `pautas`, `produzir` e `niche-bending`.
 4. **YouTube:** a lista do que configurar (foto, banner, descrição, palavras-chave, padrões de envio).

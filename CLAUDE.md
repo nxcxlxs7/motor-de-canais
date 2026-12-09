@@ -6,7 +6,7 @@ Motor que cria canais de YouTube de qualquer nicho e faz os vídeos, renderizado
 
 > **Se a pessoa quer criar um canal** ("quero um canal de…", "acha uma oportunidade", "quero modelar este canal"), use a skill `criar-canal`. Ela conduz: oportunidade e idioma (garimpo) → marca → pasta do canal → YouTube → primeiro vídeo. Os vídeos são feitos depois, de dentro da pasta do canal (skills `pautas` e `produzir`).
 
-**Estado (08/12/2026):** fase 2, versão 0.2.0. Funcionam o motor geral (vídeo a partir de `roteiro.json`), o garimpo (também agendado), a mídia com crédito, as vozes, a marca (com contraste), as capas, o `novo-canal` e o `atualizar` dos canais, a checagem de fatos, o modo automático (`docs/AUTONOMIA.md`), o estado e o consumo de cada canal, e os testes (`npm.cmd test`). Ainda não estão aqui: o motor de mapa de satélite e o render em outra máquina. O plano completo (fases, pasta do canal, GitHub, memória no render) está em `docs/PLANO.md`, só na máquina do dono.
+**Estado (09/12/2026):** fase 2, versão 0.2.1. Funcionam o motor geral (vídeo a partir de `roteiro.json`), o garimpo (também agendado), a mídia com crédito, as vozes, a marca (com contraste), as capas, o `novo-canal` e o `atualizar` dos canais, a checagem de fatos, o modo automático (`docs/AUTONOMIA.md`), o estado e o consumo de cada canal, e os testes (`npm.cmd test`). Ainda não estão aqui: o motor de mapa de satélite e o render em outra máquina. O plano completo (fases, pasta do canal, GitHub, memória no render) está em `docs/PLANO.md`, só na máquina do dono.
 
 **No GitHub (público desde 07/12/2026):** https://github.com/nxcxlxs7/motor-de-canais. Quem baixou atualiza com `git pull`.
 
@@ -37,7 +37,7 @@ Motor que cria canais de YouTube de qualquer nicho e faz os vídeos, renderizado
 - Checagem de fatos: `motor/py/fontes.py` (cópias das páginas e PDFs da `pesquisa.md` em `fatos/fontes/`), `bin/fatos.mjs` + `motor/lib/fatos.mjs` (confere o `fatos/checagem.json` do agente). `bin/conferir.mjs`: as regras que dá para medir antes da voz, o que libera o modo automático (`canal.json` › `autonomia`, `docs/AUTONOMIA.md`; o teto de crédito fica no `narrar.py`).
 - `motor/lib/contraste.mjs`: contraste WCAG das cores da marca e vermelho × verde para daltônicos (o `marca.mjs` mostra antes de renderizar).
 - `testes/`: o canal de teste (`fixture/`), os esperados (`esperado/`), os testes (`*.test.mjs`, `quadros.lento.mjs`) e o `ver-peca.mjs` (uma peça sobre o piloto de teste, com folha de quadros).
-- `motor/py/garimpo.py`: hits da semana, canal, checar, idiomas (na ordem do RPM de `motor/garimpo/linguas.json`), capas; desde 07/12/2026 também `legenda` (texto do hit), `comentarios` (o que o público pergunta) e `mecanismos` (palavras dos títulos que puxam views), para as pautas de sequência da skill `pautas`.
+- `motor/py/garimpo.py`: hits da semana, canal, checar, idiomas (desde 09/12/2026, ordena os países: título livre, concorrência do tema e RPM de `motor/garimpo/linguas.json`; a língua do áudio do que conta é conferida), capas; desde 07/12/2026 também `legenda` (texto do hit), `comentarios` (o que o público pergunta) e `mecanismos` (palavras dos títulos que puxam views), para as pautas de sequência da skill `pautas`.
 - `motor/py/midia.py`: folha de candidatos (Pexels, Pixabay, Wikimedia) e download com crédito.
 - `motor/py/vozes.py`: listar vozes por idioma e gerar amostras.
 - `motor/lib/`: `caminhos.mjs` (canal, vídeo, Python, ffmpeg), `compilar.mjs` (tempos e avisos), `render.mjs` (partes, áudio, folha de quadros), `leve.mjs` (memória).

@@ -128,3 +128,48 @@ test('kit: toda peça está no Video.tsx, no compilar e na tabela do LEIA-ME', a
   const leiame = fs.readFileSync(path.join(MOTOR, 'motor', 'remotion', 'kit', 'LEIA-ME.md'), 'utf-8');
   assert.deepEqual(PECAS.filter((t) => !leiame.includes(`| \`${t}\` |`)), []);
 });
+
+test('garimpo: concorrência por país (marcas, nota e ranking), sem rede', async () => {
+  const {python} = await import('../motor/lib/caminhos.mjs');
+  const {execFileSync} = await import('node:child_process');
+  const codigo = String.raw`
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import garimpo as g
+r = {}
+# título em inglês na busca de outra língua; título sem palavra vazia conta como da língua
+r["lingua"] = [g.lingua_do_titulo("Why Nobody Buys These Cars", "fr"), g.lingua_do_titulo("Pourquoi personne n'achète ces voitures", "fr"), g.lingua_do_titulo("Mariana Trench 4K", "it")]
+# "anos" não diz o tema: "Hotel em ruínas" não é "58 anos e na ruína"
+r["cobre"] = [g.cobre("58 años y en la ruina", "Mi hijo de diecisiete años eligió un hotel en ruinas", "es"), g.cobre("voitures invendues", "Des milliers de voitures neuves invendues", "fr")]
+r["nota"] = [g.nota(2, 40000, 30000), g.nota(3, 1000, 500), g.nota(1, 600000, 600000)]
+# o "à" do francês não faz o título parecer inglês; buscas com palavras diferentes se somam
+r["a"] = g.lingua_do_titulo("Riche à 55 ans, ruiné à 75 ans : les 8 erreurs à éviter", "fr")
+es = ["58 años y en la ruina", "58 años sin ahorros"]
+r["tema"] = [g.do_tema("Lo despidieron a los 58 años sin un euro ahorrado", "es", es), g.do_tema("Cómo España pasó de la ruina al consumo en 20 años", "es", es)]
+tt = "Pourquoi des milliers de voitures neuves restent invendues"
+ents = [{"id": "a", "title": "Pourquoi des MILLIERS de voitures neuves restent INVENDUES en France", "view_count": 40},
+        {"id": "b", "title": "Parking de voitures invendues : le scandale", "view_count": 120000},
+        {"id": "c", "title": "Pourquoi des milliers de voitures neuves restent invendues", "view_count": 9},
+        {"id": "d", "title": "Why thousands of new cars stay unsold", "view_count": 90000},
+        {"id": "e", "title": "Recette de la tarte aux pommes", "view_count": 5000000},
+        {"id": "f", "title": "Thousands of New Cars Sitting Unsold", "view_count": 5000, "channel_id": "UCorig"}]
+g.AUDIO.update({"a": "fr", "b": "fr-fr", "c": "en", "d": "fr"})  # c: título traduzido de vídeo em inglês; d: vídeo francês com título em inglês
+m = g.marcar(ents, "fr", ["voitures invendues", "parking voitures neuves"], tt, "UCorig", "Why thousands of new cars stay unsold")
+r["marcas"] = {k: v[0] for k, v in m.items()}
+c = g.concorrencia(ents, m)
+r["conc"] = [c["tema"], c["fora"], c["nota"], sorted(e["id"] for e in c["parecidos"])]
+linha = lambda pos, nota, par, tit=True: {"pos": pos, "nota": nota, "parecidos": [1] if par else [], "titulo": "t" if tit else None}
+r["ranking"] = [x["pos"] for x in g.ordenar([linha(0, "alta", False), linha(1, "baixa", False), linha(2, "baixa", True), linha(3, "média", False, False)])]
+print(json.dumps(r))
+`;
+  const r = JSON.parse(execFileSync(python(), ['-I', '-c', codigo, path.join(MOTOR, 'motor', 'py')], {encoding: 'utf-8'}));
+  assert.deepEqual(r.lingua, ['en', 'fr', 'it']);
+  assert.deepEqual(r.cobre, [false, true]);
+  assert.deepEqual(r.nota, ['baixa', 'média', 'alta']);
+  assert.equal(r.a, 'fr');
+  assert.deepEqual(r.tema, [true, false]);
+  assert.deepEqual(r.marcas, {a: '≈', b: '+', c: 'x', d: '≈', e: '·', f: 'x'});
+  assert.deepEqual(r.conc, [3, 2, 'média', ['a', 'd']]);
+  // alemão (pos 0) com concorrência alta cai para trás do francês (pos 1) com baixa; título parecido vai para o fim
+  assert.deepEqual(r.ranking, [1, 0, 3, 2]);
+});
