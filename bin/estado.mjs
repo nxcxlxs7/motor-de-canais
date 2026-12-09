@@ -55,16 +55,16 @@ const lerVideo = (dir) => {
   const programado = pub && /\*\*Programado([^*]*)\*\*:?\s*(https:\/\/youtu\.be\/\S+)/i.exec(pub);
   const link = pub && /https:\/\/youtu\.be\/[\w-]+/.exec(pub)?.[0];
   const capaEscolhida = pub && /\*\*Capa \(escolhida/i.test(pub);
-  if (publicado) v.etapa = `publicado e fechado (${publicado.trim().replace(/;.*$/, '')})`;
+  if (publicado) v.etapa = `publicado, sobras apagadas (${publicado.trim().replace(/;.*$/, '')})`;
   else if (tem('saida', 'final.mp4') && !tem('roteiro.json')) {
-    v.etapa = programado ? `programado${programado[1].replace(/:\s*$/, '')}: ${programado[2]}` : link ? `no YouTube: ${link}` : 'pronto e fechado';
+    v.etapa = programado ? `programado${programado[1].replace(/:\s*$/, '')}: ${programado[2]}` : link ? `no YouTube: ${link}` : 'pronto, sobras apagadas';
     if (!programado && !link) v.esperando.push(`${capaEscolhida || capas.length === 1 ? 'publicar' : `escolher a capa (${capas.length}) e publicar`} (se já está programado, falta a linha "**Programado para …:** <link>" no publicacao.md)`);
-    else v.esperando.push('depois que entrar no ar: conferir de fora da conta e "fechar publicado --apagar"');
+    else v.esperando.push('depois que entrar no ar: conferir de fora da conta e "apagar-sobras publicado --apagar"');
   } else if (tem('saida', 'final.mp4')) {
     v.etapa = 'renderizado';
     if (!capas.length) v.esperando.push('(motor) fazer a capa');
     else if (!capaEscolhida && capas.length > 1) v.esperando.push(`escolher a capa (${capas.length})`);
-    v.esperando.push('(motor) fechar depois da capa e do publicacao.md');
+    v.esperando.push('(motor) apagar as sobras depois da capa e do publicacao.md');
   } else if (tem('gerado', 'compilado.json') && tl) v.etapa = tl.voz?.startsWith('edge') ? 'ensaio com a voz grátis' : 'narrado e compilado';
   else if (tl) v.etapa = tl.voz?.startsWith('edge') ? 'ensaio com a voz grátis' : 'narrado';
   else if (tem('roteiro.json')) v.etapa = 'roteiro';

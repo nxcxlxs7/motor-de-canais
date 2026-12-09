@@ -33,7 +33,7 @@ node motor.mjs limpar [--apagar]          o que ocupa disco (só mostra; --apaga
 node motor.mjs <vídeo> fontes [--url <URL>]   cópias das fontes da pesquisa.md em fatos/fontes/ (para a checagem de fatos)
 node motor.mjs <vídeo> fatos              confere a checagem de fatos (fatos/checagem.json, do agente checador-de-fatos)
 node motor.mjs <vídeo> conferir           as regras que dá para medir, antes da voz (libera o modo automático)
-node motor.mjs <vídeo> fechar [publicado] [--apagar]   do vídeo só ficam o final e a thumb
+node motor.mjs <vídeo> apagar-sobras [publicado] [--apagar]   do vídeo só ficam o final e a thumb
 ```
 
 O formato do `roteiro.json` está em `{{motor}}/docs/ROTEIRO.md`, e as peças do kit em `{{motor}}/motor/remotion/kit/LEIA-ME.md`.
@@ -53,7 +53,7 @@ O dono decide as regras; cada regra nova entra aqui, com a data. As de partida:
 - **CTA:** o que está em `canal.json` › `cta` (etiqueta de inscrição e like, pedido do narrador e tela final), escolhido pelo dono na criação. Mudar só com ele.
 - **Estilo:** o que está em `canal.json` › `estilo` (os gráficos por cima do vídeo: fonte, cor, movimento e quantas peças por minuto), escolhido pelo dono. Sem ele, o canal usa as peças de sempre, e a skill `produzir` propõe um estilo no ensaio do primeiro vídeo. Mudar só com ele.
 - **Horário de postagem:** {{horario}}.
-- **Fechar o vídeo (01/12/2026):** do vídeo só ficam o render final e a thumb. Logo depois do render, com a capa e a publicação prontas, `fechar --apagar` tira a mídia, a narração, o roteiro, a pesquisa, as transcrições e o cache; depois que o dono publica, `fechar publicado --apagar` tira o título, a descrição e os créditos.
+- **Apagar as sobras (01/12/2026):** do vídeo só ficam o render final e a thumb. Logo depois do render, com a capa e a publicação prontas, `apagar-sobras --apagar` tira a mídia, a narração, o roteiro, a pesquisa, as transcrições e o cache; depois que o dono publica, `apagar-sobras publicado --apagar` tira o título, a descrição e os créditos.
 - **Postar:** só o dono publica. O motor entrega o vídeo pronto em `videos/<vídeo>/saida/`.
 
 ## Identidade

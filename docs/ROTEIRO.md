@@ -19,7 +19,7 @@ node bin/motor.mjs <vídeo> contato 12 40 95 folha de quadros nesses segundos (s
 node bin/motor.mjs <vídeo> render           o vídeo inteiro (saida/final.mp4 e previa.mp4)
 node bin/motor.mjs <vídeo> render celular   também saida/celular.mp4 (~300 MB a mais num vídeo de 13 min)
 node bin/limpar.mjs <canal> [--apagar]       o que ocupa disco por causa do motor; --apagar apaga só o seguro
-node bin/fechar.mjs <vídeo> [publicado] [--apagar]   fecha o vídeo: só ficam o final e a thumb (o título e a descrição, até publicar)
+node bin/apagar-sobras.mjs <vídeo> [publicado] [--apagar]   apaga as sobras: só ficam o final e a thumb (o título e a descrição, até publicar)
 ```
 
 - **narrar:** gera a voz por bloco e o `gerado/timeline.json` com o tempo de cada palavra e de cada marcador. Tem cache: mexer só nos marcadores ou nas cenas não gera a voz de novo (nem gasta crédito).

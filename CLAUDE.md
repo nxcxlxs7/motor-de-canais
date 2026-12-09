@@ -6,7 +6,7 @@ Motor que cria canais de YouTube de qualquer nicho e faz os vídeos, renderizado
 
 > **Se a pessoa quer criar um canal** ("quero um canal de…", "acha uma oportunidade", "quero modelar este canal"), use a skill `criar-canal`. Ela conduz: oportunidade e idioma (garimpo) → marca → pasta do canal → YouTube → primeiro vídeo. Os vídeos são feitos depois, de dentro da pasta do canal (skills `pautas` e `produzir`).
 
-**Estado (09/12/2026):** fase 2, versão 0.2.1. Funcionam o motor geral (vídeo a partir de `roteiro.json`), o garimpo (também agendado), a mídia com crédito, as vozes, a marca (com contraste), as capas, o `novo-canal` e o `atualizar` dos canais, a checagem de fatos, o modo automático (`docs/AUTONOMIA.md`), o estado e o consumo de cada canal, e os testes (`npm.cmd test`). Ainda não estão aqui: o motor de mapa de satélite e o render em outra máquina. O plano completo (fases, pasta do canal, GitHub, memória no render) está em `docs/PLANO.md`, só na máquina do dono.
+**Estado (09/12/2026):** fase 2, versão 0.2.2. Funcionam o motor geral (vídeo a partir de `roteiro.json`), o garimpo (também agendado), a mídia com crédito, as vozes, a marca (com contraste), as capas, o `novo-canal` e o `atualizar` dos canais, a checagem de fatos, o modo automático (`docs/AUTONOMIA.md`), o estado e o consumo de cada canal, e os testes (`npm.cmd test`). Ainda não estão aqui: o motor de mapa de satélite e o render em outra máquina. O plano completo (fases, pasta do canal, GitHub, memória no render) está em `docs/PLANO.md`, só na máquina do dono.
 
 **No GitHub (público desde 07/12/2026):** https://github.com/nxcxlxs7/motor-de-canais. Quem baixou atualiza com `git pull`.
 
@@ -31,7 +31,7 @@ Motor que cria canais de YouTube de qualquer nicho e faz os vídeos, renderizado
 - `bin/instalar.mjs`: prepara a máquina.
 - `bin/marca.mjs`: logo, banner e prancha a partir de uma marca (`marca.json` ou `canal.json`).
 - `bin/limpar.mjs`: o que ocupa disco por causa do motor (Temp, partes, pastas temporárias); só apaga com `--apagar`.
-- `bin/fechar.mjs`: fecha um vídeo pronto. Regra do dono (01/12/2026): do vídeo só ficam o render final e a thumb; o título e a descrição saem depois de publicar.
+- `bin/apagar-sobras.mjs` (até 09/12/2026 era `fechar`, que segue funcionando): apaga as sobras de um vídeo pronto. Regra do dono (01/12/2026): do vídeo só ficam o render final e a thumb; o título e a descrição saem depois de publicar.
 - `bin/novo-canal.mjs`: cria a pasta de um canal a partir de `molde/` (CLAUDE.md do canal, atalho `motor.mjs`, skills `pautas`, `produzir` e `niche-bending`, agentes `checador-de-fatos` e `peca-nova`) e o git local dele. A lista do molde mora em `motor/lib/molde.mjs`, a mesma do `bin/atualizar.mjs` (o molde novo num canal que já existe).
 - `bin/estado.mjs` (etapa de cada vídeo e o que espera o dono, lido do disco), `bin/consumo.mjs` (tokens do Claude Code por pasta e dia), `bin/agendar.mjs` (garimpo da semana no Agendador do Windows; só instala com `--instalar`).
 - Checagem de fatos: `motor/py/fontes.py` (cópias das páginas e PDFs da `pesquisa.md` em `fatos/fontes/`), `bin/fatos.mjs` + `motor/lib/fatos.mjs` (confere o `fatos/checagem.json` do agente). `bin/conferir.mjs`: as regras que dá para medir antes da voz, o que libera o modo automático (`canal.json` › `autonomia`, `docs/AUTONOMIA.md`; o teto de crédito fica no `narrar.py`).

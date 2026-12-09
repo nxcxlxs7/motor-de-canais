@@ -4,6 +4,16 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.2 (09/12/2026)
+
+**Para o dono do canal**
+- **`fechar` agora se chama `apagar-sobras`** (pedido do dono): `node motor.mjs <vídeo> apagar-sobras [publicado] [--apagar]`. Faz o mesmo de antes: do vídeo só ficam o render final e a thumb. O `fechar` continua funcionando, como apelido.
+- O `estado` diz "sobras apagadas" no lugar de "fechado".
+
+**No molde (o que o `atualizar` traz)**
+- O atalho `motor.mjs` conhece o `apagar-sobras` (e o `fechar`), e a skill `produzir` usa o nome novo (passos 14 e 15).
+- **O `CLAUDE.md` do canal não é trocado pelo `atualizar`:** troque à mão, na lista de comandos e na regra "Fechar o vídeo", `fechar` por `apagar-sobras` (o modelo novo está em `molde/CLAUDE.md`).
+
 ## 0.2.1 (09/12/2026)
 
 **Para o dono do canal**

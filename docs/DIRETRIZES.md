@@ -70,7 +70,7 @@ O motor modela hits gringos, e o título é o do modelo traduzido (regra do dono
 
 ## 8. Checagem antes do render (skill `produzir`)
 
-Os itens 1 a 5 se conferem antes do render, porque depois dele o roteiro, a pesquisa e a mídia saem (o vídeo é fechado: só ficam o final e a thumb). Os itens 6 e 7 se conferem com a capa e o título.
+Os itens 1 a 5 se conferem antes do render, porque depois dele o roteiro, a pesquisa e a mídia saem (as sobras do vídeo são apagadas: só ficam o final e a thumb). Os itens 6 e 7 se conferem com a capa e o título.
 
 1. O roteiro é nosso: escrito do zero, não traduzido do modelo, com fontes em `pesquisa.md` e dados do país do canal. Os fatos passaram pela checagem (`node motor.mjs <vídeo> fatos` sem pendência), antes da narração.
 2. Foco próprio: abertura e estrutura diferentes das do vídeo anterior do canal.

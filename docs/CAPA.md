@@ -1,6 +1,6 @@
 # Capa (miniatura do YouTube)
 
-`node motor.mjs <vídeo> capa` (na pasta do canal) faz as capas de um vídeo, 1280×720, a partir de uma imagem e de um texto curto. Não precisa de roteiro: roda depois do render, antes de fechar o vídeo (skill `produzir`, passo 13). O código é `motor/py/capa.py`, com o Pillow do motor.
+`node motor.mjs <vídeo> capa` (na pasta do canal) faz as capas de um vídeo, 1280×720, a partir de uma imagem e de um texto curto. Não precisa de roteiro: roda depois do render, antes de apagar as sobras do vídeo (skill `produzir`, passo 13). O código é `motor/py/capa.py`, com o Pillow do motor.
 
 ```
 node motor.mjs <vídeo> capa                                    todas as versões do videos/<vídeo>/capa.json
@@ -12,8 +12,8 @@ Fora de um canal: `node bin/motor.mjs <pasta do vídeo> capa …`.
 
 ## O que sai
 
-- `saida/Capa<Vídeo>1.png`, `2`, `3`… (o nome do vídeo com a inicial maiúscula: `orcaumani` → `CapaOrcaumani1.png`). Rodar de novo refaz as mesmas versões; o `fechar` guarda as `Capa*` e o dono escolhe qual sobe.
-- `saida/capas-folha.jpg`: a capa do modelo (se houver `referencia`) e as nossas, lado a lado. É a folha "referência × nossa" que vai para o dono. O `fechar` apaga a folha.
+- `saida/Capa<Vídeo>1.png`, `2`, `3`… (o nome do vídeo com a inicial maiúscula: `orcaumani` → `CapaOrcaumani1.png`). Rodar de novo refaz as mesmas versões; o `apagar-sobras` guarda as `Capa*` e o dono escolhe qual sobe.
+- `saida/capas-folha.jpg`: a capa do modelo (se houver `referencia`) e as nossas, lado a lado. É a folha "referência × nossa" que vai para o dono. O `apagar-sobras` apaga a folha.
 - No terminal, para cada versão: o lado do texto, o tamanho da fonte, quanto do texto cai sobre a imagem, e os avisos.
 
 ## capa.json

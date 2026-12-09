@@ -16,7 +16,7 @@ if (!alvo) {
   console.error('Uso: node bin/motor.mjs <pasta do vídeo> [narrar trilha compilar contato render | rapido | capa]');
   process.exit(1);
 }
-// A capa sai sozinha e antes de abrir o vídeo: não precisa de roteiro.json (o fechar apaga o roteiro e a capa fica)
+// A capa sai sozinha e antes de abrir o vídeo: não precisa de roteiro.json (o apagar-sobras apaga o roteiro e a capa fica)
 if (resto[0] === 'capa') {
   try {
     rodar(python(), ['-I', path.join(MOTOR, 'motor', 'py', 'capa.py'), path.resolve(alvo), ...resto.slice(1)]);
