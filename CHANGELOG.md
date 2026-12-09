@@ -4,6 +4,11 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.3 (09/12/2026)
+
+**Para o dono do canal**
+- **Licenças da Wikimedia:** o `midia folha --fonte wikimedia` deixava passar o "CC BY-NC 4.0" (proíbe uso comercial) e o "CC BY-ND" (proíbe alterar a imagem; o vídeo recorta, anima e escreve por cima). Agora só entram CC0, domínio público, CC BY e CC BY-SA. Nenhuma foto baixada pelos canais até aqui tinha essas licenças.
+
 ## 0.2.2 (09/12/2026)
 
 **Para o dono do canal**

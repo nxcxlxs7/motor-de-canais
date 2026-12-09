@@ -16,6 +16,7 @@ As chaves ficam em ~/.motor/chaves.env (ou nas variáveis de ambiente).
 import io
 import json
 import os
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -23,6 +24,15 @@ from pathlib import Path
 
 UA = {"User-Agent": "motor-de-canais/0.1 (gerador de videos; uso pessoal)"}
 LIVRES = ("cc0", "public domain", "pd", "cc by", "cc-by")  # Commons: só licenças que permitem uso comercial
+
+
+def licenca_livre(lic: str) -> bool:
+    """Licença do Commons que serve num canal monetizado: CC0, domínio público, CC BY e CC BY-SA. Fora: NC (proíbe uso
+    comercial) e ND (proíbe alterar, e o vídeo recorta, anima e escreve por cima). Até 09/12/2026 o "CC BY-NC 4.0" e
+    o "CC BY-ND" passavam (só o "-nc-" no meio era pego)."""
+    lic = lic.lower().strip()
+    partes = re.split(r"[-\s/]+", lic)
+    return lic.startswith(LIVRES) and "nc" not in partes and "nd" not in partes
 
 
 def chave(nome: str) -> str:
@@ -103,10 +113,10 @@ def buscar(fonte: str, tipo: str, q: str, n: int) -> list[dict]:
             ii = (p.get("imageinfo") or [{}])[0]
             meta = ii.get("extmetadata", {})
             lic = (meta.get("LicenseShortName", {}).get("value") or "").strip()
-            if not lic.lower().startswith(LIVRES) or "nc" in lic.lower().split("-"):
+            if not licenca_livre(lic):
                 continue
             autor = meta.get("Artist", {}).get("value", "")
-            autor = __import__("re").sub(r"<[^>]+>", "", autor).strip() or "desconhecido"
+            autor = re.sub(r"<[^>]+>", "", autor).strip() or "desconhecido"
             # "url" é o original (às vezes com mais de 100 megapixels): o download pede a versão de 1920 px pela API
             saida.append({"id": p["pageid"], "miniatura": ii.get("thumburl") or ii.get("url"), "url": ii.get("url"), "largura": ii.get("width"),
                           "autor": autor, "pagina": ii.get("descriptionurl"), "licenca": lic, "titulo": p.get("title")})

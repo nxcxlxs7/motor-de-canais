@@ -1,6 +1,6 @@
 {
   "name": "motor-de-canais",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "type": "module",
   "description": "Motor de canais do YouTube: do nicho à pasta do canal e aos vídeos prontos, renderizados na própria máquina (Remotion).",

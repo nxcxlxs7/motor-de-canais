@@ -129,6 +129,15 @@ test('kit: toda peça está no Video.tsx, no compilar e na tabela do LEIA-ME', a
   assert.deepEqual(PECAS.filter((t) => !leiame.includes(`| \`${t}\` |`)), []);
 });
 
+test('mídia: só licença do Commons que serve em canal monetizado (sem NC e sem ND)', async () => {
+  const {python} = await import('../motor/lib/caminhos.mjs');
+  const {execFileSync} = await import('node:child_process');
+  const lic = ['CC BY 4.0', 'CC BY-SA 3.0', 'CC0', 'Public domain', 'CC BY-NC 4.0', 'CC BY-NC-SA 2.0', 'CC BY-ND 4.0', 'CC BY-NC-ND 3.0', 'GFDL', 'All rights reserved'];
+  const codigo = 'import json, sys; sys.path.insert(0, sys.argv[1]); import midia; print(json.dumps([midia.licenca_livre(l) for l in json.loads(sys.argv[2])]))';
+  const r = JSON.parse(execFileSync(python(), ['-I', '-c', codigo, path.join(MOTOR, 'motor', 'py'), JSON.stringify(lic)], {encoding: 'utf-8'}));
+  assert.deepEqual(r, [true, true, true, true, false, false, false, false, false, false]);
+});
+
 test('garimpo: concorrência por país (marcas, nota e ranking), sem rede', async () => {
   const {python} = await import('../motor/lib/caminhos.mjs');
   const {execFileSync} = await import('node:child_process');
