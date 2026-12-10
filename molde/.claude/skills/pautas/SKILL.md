@@ -21,6 +21,8 @@ O canal modela hits gringos: pega um vídeo que está fazendo muitas vezes a mé
 ```
 node motor.mjs garimpo rodar                                        rodada da semana (~10 min) com pautas/garimpo/config.json
 node motor.mjs garimpo canal @handle --n 120                        vídeos de um canal pela razão (formatos que se repetem)
+node motor.mjs garimpo novos                                        canais gringos novos (até 45 dias) com estouros de 50 mil+, avaliados inteiros
+node motor.mjs garimpo paises <id> --linguas fr                     o título do hit no idioma, com o agente paises (o código confere o que ele decide)
 node motor.mjs garimpo checar "busca curta" "outra" --detalhe --janela mes [--original <id do canal de origem>]
          [--lingua fr --titulo "<título traduzido>"]               + a concorrência do tema no idioma e os títulos parecidos (≈)
 node motor.mjs garimpo capas <folha.jpg> <id> <id> ...              folha com as capas (abrir com Read)
@@ -42,17 +44,22 @@ node motor.mjs garimpo mecanismos @origem [@outro ...] --n 200      palavras dos
    - formato que o motor faz: narração com voz sintética, peças do kit, banco grátis e acervo aberto (nada de vlog, gente na câmera, review, reação, jogo, notícia do dia, compilação de vídeos de outros);
    - sem a tragédia como isca: pauta cujo centro é morte, acidente com vítimas, desastre ou violência vai ao dono marcada "tema sensível" (`<motor>/docs/DIRETRIZES.md` §5), nunca direto para a proposta;
    - promessa que faz sentido no país do canal, com as leis, os preços e os órgãos de lá;
-   - de preferência razão 10× ou mais, 30 mil views ou mais, até 7 dias, 8 a 20 min.
+   - de preferência razão 10× ou mais, 50 mil views ou mais (pedido do dono, 10/12/2026: nada de vídeo com poucas views), até 7 dias, 8 a 20 min.
+   Também valem os estouros dos canais novos do nicho: o relatório `-novos` mais recente (até 7 dias; senão, `garimpo novos` em segundo plano), consistentes e promissores primeiro.
    Sobrando poucos, diga isso em vez de forçar pauta fraca.
 3. **Achar a origem.** O hit pode ser cópia. Busque o padrão do título em inglês (`checar --detalhe --janela mes`): a versão mais antiga é a origem, e o título vem dela. Rode `canal` na origem: 3 vídeos ou mais acima da mediana com o mesmo jeito de título = formato provado; senão, é tema quente (aposta de um vídeo).
-4. **Conferir o título e a concorrência no idioma do canal.** Traduza o título como iria ao ar; faça 2 a 4 buscas curtas tiradas dele, cada uma dizendo a promessa com outras palavras (o código junta as palavras delas): `checar "<busca>" "<outra>" --detalhe --janela ano --lingua <idioma do canal, 2 letras> --titulo "<título traduzido>"` (`--original <id da origem>` marca a dublagem automática, que não conta). O código busca também o título inteiro, marca cada resultado (≈ título parecido, + do tema, · fora, x outra língua ou o original dublado) e dá a nota de concorrência do tema (baixa, média, alta).
-   - Mesmo título traduzido achado (abra os ≈): 🔴 tomado. Tema com título bem diferente, ou nada: 🟢 livre (cite as buscas).
+4. **Conferir o título e a concorrência no idioma do canal: agente `paises`** (dono, 10/12/2026). Mande ao agente, em segundo plano e numa passada, os ids das origens que sobraram e o comando `node motor.mjs garimpo paises <id> --linguas <idioma do canal, 2 letras>`. Para cada origem:
+   - o agente traduz o título como iria ao ar e escreve 3 buscas curtas;
+   - o código busca, também o título inteiro, marca cada resultado (≈ título parecido, + do tema, · fora, x outra língua ou o original dublado) e dá a nota de concorrência do tema (baixa, média, alta);
+   - o agente decide cada ≈, e o código confere as decisões.
+   O resultado fica em `pautas/garimpo/paises/<id>/paises.md`, com o título traduzido, as buscas e o link de cada cópia ou ≈ descartado.
+   - Mesmo título traduzido já publicado: 🔴 tomado. Tema com título bem diferente, ou nada: 🟢 livre.
    - Livre com concorrência alta: 🟡, diga quantos vídeos do tema e o maior. Regra do dono (09/12/2026): mirar onde o título não foi feito e a concorrência é pequena.
 5. **Capas** das pautas que sobraram, com `capas` e Read.
 6. **Ranquear de 3 a 5:** livres primeiro, depois a concorrência (baixa na frente), a força na origem, a idade e quanto o dado do país muda o vídeo. Na dúvida entre duas, `garimpo mecanismos` na origem (e nos canais do mesmo nicho) mostra as palavras que puxam views ali: a pauta com o mecanismo forte vai na frente.
 7. **Lacunas da pauta escolhida:** quando o dono escolher, siga a seção abaixo antes de passar para a `produzir`.
 
-**Cuidado com o YouTube:** tudo em sequência, numa sessão só. Muitas buscas em paralelo fazem o YouTube pedir login.
+**Cuidado com o YouTube:** tudo em sequência. Muitas buscas em paralelo fazem o YouTube pedir login: enquanto o agente `paises` busca, a sessão não roda outro comando do garimpo.
 
 ## Lacunas e sequência (07/12/2026)
 

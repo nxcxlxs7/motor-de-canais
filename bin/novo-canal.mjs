@@ -6,7 +6,7 @@
 // Exemplo: node bin/novo-canal.mjs C:\projetos\meu-canal --nome "Meu Canal" --idioma fr-FR --marca cache/marca/marca.json
 //
 // Cria: canal.json, CLAUDE.md do canal, motor.mjs (atalho para este motor), marca/, referencias/, pautas/, videos/
-// as skills do canal em .claude/skills (pautas, produzir, niche-bending) e o agente checador-de-fatos, e inicia um git
+// as skills do canal em .claude/skills (pautas, produzir, niche-bending) e os agentes (checador-de-fatos, peca-nova, paises), e inicia um git
 // local com o primeiro commit (--sem-git pula). Não publica nada.
 // Sem kit/ no canal: peça nova vai para motor/remotion/kit/ (o render só enxerga o kit do motor).
 import {spawnSync} from 'node:child_process';

@@ -21,7 +21,7 @@ node motor.mjs <vídeo> capa               saida/Capa<Vídeo>1.png, 2, 3… e a 
 node motor.mjs <vídeo> capa <imagem> "LINHA 1" ["LINHA 2"]   uma capa só, sem JSON (opções em docs/CAPA.md do motor)
 node motor.mjs midia folha <vídeo> <nome> "<busca>" [--fonte pexels|pixabay|wikimedia] [--tipo video|foto]
 node motor.mjs midia baixar <vídeo> <nome> <números> [--como <arquivo>]
-node motor.mjs garimpo rodar | checar "<busca>" --detalhe | idiomas <buscas.json> | canal @handle | capas <folha.jpg> <ids>
+node motor.mjs garimpo rodar | novos | paises <id> --linguas xx | checar "<busca>" --detalhe | idiomas <buscas.json> | canal @handle | capas <folha.jpg> <ids>
 node motor.mjs garimpo legenda <id> | comentarios <id> | mecanismos @canal [@outro…]   texto do hit, o que o público pergunta, palavras que puxam views
 node motor.mjs vozes listar edge|elevenlabs [--lingua xx] | amostra <pasta> <texto.txt> <voz.json>…
 node motor.mjs marca                      logo, banner e prancha em marca/ (antes, o contraste das cores; "marca contraste" só confere)
@@ -42,7 +42,7 @@ O formato do `roteiro.json` está em `{{motor}}/docs/ROTEIRO.md`, e as peças do
 
 O dono decide as regras; cada regra nova entra aqui, com a data. As de partida:
 - **Título:** o do vídeo modelado, só traduzido. O título é o que mais pesa. Exceção (07/12/2026): a pauta de sequência (a lacuna que o hit deixou; skill `pautas`) tem título nosso, numa fórmula de título já provada no nicho.
-- **Idioma livre só com título inédito:** se alguém já publicou o título traduzido (com quaisquer views), a pauta está tomada. Tema igual com título bem diferente não tira.
+- **Idioma livre só com título inédito:** se alguém já publicou o título traduzido (com quaisquer views), a pauta está tomada. Tema igual com título bem diferente não tira. Quem confere é o agente `paises`, e `node motor.mjs garimpo paises <id>` confere o trabalho dele por código (10/12/2026).
 - **Propor antes de narrar:** título, gancho e estrutura vão para o dono antes de gastar voz, salvo o que ele deixou automático em `canal.json` › `autonomia` (`{{motor}}/docs/AUTONOMIA.md`): aí a proposta fica em `proposta.md` e a voz sai quando `node motor.mjs <vídeo> conferir` passa sem pendência.
 - **Link do modelado:** toda pauta ou proposta vai no chat com o link do vídeo gringo de origem, por extenso.
 - **Capa:** sai das capas dos concorrentes do tema (baixar as de mais views, mostrar a folha referência × nossa). Se os concorrentes usam uma capa só, subir uma só, a mais parecida com a deles.

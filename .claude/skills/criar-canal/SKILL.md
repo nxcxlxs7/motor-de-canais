@@ -1,11 +1,11 @@
 ---
 name: criar-canal
-description: Use quando a pessoa quiser criar um canal novo ("quero um canal de culinária", "acha uma oportunidade", "quero modelar este canal em francês"). Acha a oportunidade com o garimpo (hit gringo cujo título traduzido ainda está livre, no país de pouca concorrência e RPM alto), monta a marca (nome, voz, cores, fontes, logo, banner) para ela escolher vendo e ouvindo, cria a pasta do canal e deixa a lista do que configurar no YouTube.
+description: Use quando a pessoa quiser criar um canal novo ("quero um canal de culinária", "acha uma oportunidade", "quero modelar este canal em francês"). Acha a oportunidade com o garimpo (canal gringo novo, de até ~1 mês, com estouros de 50 mil+ views, avaliado inteiro; e os países onde o título traduzido ainda está livre, com pouca concorrência e RPM alto), monta a marca (nome, voz, cores, fontes, logo, banner) para ela escolher vendo e ouvindo, cria a pasta do canal e deixa a lista do que configurar no YouTube.
 ---
 
 # Criar um canal
 
-Tudo numa sessão, sem agentes conferindo. ✋ marca onde a pessoa decide: não passe de um ✋ sem a resposta dela. Comandos rodam da pasta do motor; o Python é o do `.venv` (`.venv\Scripts\python` no Windows, `.venv/bin/python` no Mac e Linux), sempre com `-I`.
+Tudo numa sessão, com um subagente só: o `paises` (passo 5 da oportunidade), cujo trabalho o código confere. ✋ marca onde a pessoa decide: não passe de um ✋ sem a resposta dela. Comandos rodam da pasta do motor; o Python é o do `.venv` (`.venv\Scripts\python` no Windows, `.venv/bin/python` no Mac e Linux), sempre com `-I`.
 
 ## 0. Antes de tudo
 
@@ -16,24 +16,31 @@ Tudo numa sessão, sem agentes conferindo. ✋ marca onde a pessoa decide: não 
 
 Quem escolhe o idioma é o garimpo. Duas portas:
 
-**A. Nicho ("quero um canal de carros") ou nenhum ("acha uma oportunidade").**
-1. Pasta do garimpo de descoberta: `~/.motor/garimpo/<nicho>/`. Escreva lá um `config.json` a partir de `motor/garimpo/config.json`: mantenha limites e exclusões; troque `nichos` por um nicho só, com 8 a 15 buscas curtas em inglês (ex.: "car prices", "unsold cars"). Sem nicho, use a config do motor como está.
-2. `python -I motor/py/garimpo.py rodar --pasta ~/.motor/garimpo/<nicho>` em segundo plano (~10 min); espere o aviso de fim.
-3. Do relatório, fique com até 5 hits que o motor consegue fazer (narração + peças + banco grátis/acervo aberto; nada de vlog, rosto na câmera, review, reação, jogo, notícia do dia, compilação de vídeos de outros, nem formato cujo centro é morte, tragédia ou violência; ver `docs/DIRETRIZES.md`), de preferência 10× a mediana ou mais, 30 mil views ou mais, até 14 dias.
-4. **Origem:** o hit pode ser cópia. `garimpo.py checar "<padrão do título em inglês>" --detalhe --janela mes`: a versão mais antiga é a origem. `garimpo.py canal <origem> --n 120`: 3 vídeos ou mais acima da mediana com o mesmo jeito de título = formato provado (um canal dá para vários vídeos); senão, tema quente. `garimpo.py mecanismos <origem> --n 200`: as palavras dos títulos que puxam views ali (um avião, um objeto, um povo); vão para `referencias/analise.md` e guiam as pautas.
-5. **Idiomas: título livre, pouca concorrência e RPM alto** (regra do dono, 09/12/2026: "mirar onde tem pouca concorrência e onde tal título/modelo de vídeo não foi aplicado; óbvio que deve mirar nos países com maior RPM"). Traduza o título do hit como iria ao ar em cada idioma de `motor/garimpo/linguas.json` (a língua do original sai) e escreva `buscas.json`: `{"titulo": "<título original>", "de": {"titulo": "<título em alemão>", "buscas": ["busca curta", "outra"]}, "fr": {…}, …}`, com 3 buscas de 2 a 5 palavras por idioma, cada uma dizendo a promessa com outras palavras ("58 años y en la ruina", "58 años sin ahorros", "58 años sin dinero jubilación"): o código junta as palavras das buscas para achar o mesmo assunto escrito de outro jeito. Rode `garimpo.py idiomas buscas.json --original <id do canal de origem> --detalhe --saida ~/.motor/garimpo/<nicho>/idiomas-<id do hit>.json`.
-   - **O ranking do fim** já ordena: título livre primeiro; entre os livres, a ordem do RPM, e a concorrência do tema empurra o país para trás (média: 1 posição; alta: 3). Cada resultado vem marcado: ≈ título parecido com o traduzido, + do tema, · fora do tema, x não conta (áudio de outra língua, dublagem, o canal original).
-   - **Os ≈:** abra o link. O idioma está tomado se alguém já publicou o título traduzido (com quaisquer views). Tema igual com título bem diferente não tira.
-   - **As marcas são pelas palavras do título**, e a língua do áudio de cada ≈ e + é conferida no YouTube. Corrija o que estiver errado (um + que é outro assunto, um · que é a mesma promessa com outras palavras) e diga se a correção muda a nota.
-   - O primeiro do ranking que você confirmou livre é o candidato. Se for de concorrência alta, diga, e mostre o seguinte.
+**A. Nicho ("quero um canal de carros") ou nenhum ("acha uma oportunidade").** O alvo é um **canal novo para modelar inteiro** (regra do dono, 10/12/2026: "achar canais com pouco tempo de vida, 1 mês, pra gente modelar este canal [...] canais que tiveram estouros recentes, 50k+ de views, tem que avaliar também o canal por inteiro"), não um vídeo solto.
+1. Pasta do garimpo de descoberta: `~/.motor/garimpo/<nicho>/`. Escreva lá um `config.json` a partir de `motor/garimpo/config.json`: mantenha limites e exclusões; troque `nichos` por um nicho só, com 8 a 15 buscas curtas em inglês (ex.: "car prices", "unsold cars"), 2 ou 3 delas viradas para o público mais velho ("cars for seniors", "after 60", "retirees"). Sem nicho, use a config do motor como está.
+2. `python -I motor/py/garimpo.py novos --pasta ~/.motor/garimpo/<nicho>` em segundo plano (5 a 15 min); espere o aviso de fim. Ele pega os vídeos do último mês com 50 mil views ou mais nas buscas e lê cada canal: idade (pelo vídeo longo mais antigo), vídeos por semana, estouros (vídeos de 50 mil+) e o **veredito do canal inteiro**:
+   - **consistente:** 3 estouros ou mais, ou 2 em até 6 vídeos. É o que se modela.
+   - **promissor:** 2 estouros.
+   - **cedo para dizer:** 1 estouro em menos de 10 vídeos.
+   - **um estouro só:** 1 estouro em 10 vídeos ou mais (posta muito e acertou uma vez). Fica de fora; diga quantos eram.
+   - **público mais velho** (marca à parte, regra do dono de 10/12/2026: "é um público mais fácil de fisgar e mais fiel", sem se limitar a ele): 25% dos títulos do canal falam de idade, aposentadoria ou netos, ou 10% dos comentários mais curtidos do maior estouro dizem a idade de quem comenta. Vem primeiro dentro de cada veredito.
+3. Do relatório (`relatorios/AAAA-MM-DD-novos.md`), fique com até 5 canais que o motor consegue fazer (narração + peças + banco grátis/acervo aberto; nada de vlog, rosto na câmera, review, reação, jogo, notícia do dia, compilação de vídeos de outros, nem formato cujo centro é morte, tragédia ou violência; ver `docs/DIRETRIZES.md`), consistentes primeiro e, entre eles, os do público mais velho. Canais do mesmo nicho podem entrar juntos: um modela, os outros dão pautas.
+4. **Formato e origem de cada canal:** `garimpo.py canal <@handle> --n 120` (os estouros têm o mesmo jeito de título? é o formato) e `garimpo.py mecanismos <@handle> --n 200` (as palavras dos títulos que puxam views; vão para `referencias/analise.md` e guiam as pautas). O canal novo pode ser cópia de um gringo mais antigo: `garimpo.py checar "<padrão do título do maior estouro>" --detalhe --janela ano`; se a versão mais antiga é de outro canal, diga e mostre os dois.
+5. **Países de cada canal escolhido: título livre, pouca concorrência e RPM alto**, no maior estouro de cada um dos 3 primeiros canais (regra do dono, 09/12/2026: "mirar onde tem pouca concorrência e onde tal título/modelo de vídeo não foi aplicado; óbvio que deve mirar nos países com maior RPM"). Quem faz é o agente `paises` (dono, 10/12/2026), em segundo plano, numa passada, um hit depois do outro. Mande no pedido os ids dos hits e o comando `.venv/Scripts/python -I motor/py/garimpo.py paises <id> --pasta ~/.motor/garimpo/<nicho>` (no Mac e no Linux, `.venv/bin/python`). Para cada hit:
+   - o agente traduz o título como iria ao ar em cada idioma de `motor/garimpo/linguas.json` (a língua do original sai) e escreve 3 buscas curtas por idioma;
+   - o código busca no YouTube, também o título inteiro, e marca cada resultado: ≈ título parecido com o traduzido, + do tema, · fora do tema, x não conta (áudio de outra língua, dublagem, o canal original);
+   - o agente decide cada ≈: o país está tomado se alguém já publicou o título traduzido, com quaisquer views; tema igual com título bem diferente não tira;
+   - o código confere as decisões: todo ≈ decidido, cópia só do idioma certo, decisões da rodada de buscas atual.
+   O resultado fica em `~/.motor/garimpo/<nicho>/paises/<id>/paises.md`. O ranking já vem ordenado: título livre primeiro; entre os livres, a ordem do RPM, e a concorrência do tema empurra o país para trás (média: 1 posição; alta: 3). Ele traz o link de cada cópia e de cada ≈ que o agente descartou. Leia os `paises.md`, não as buscas.
+   - Quem escolhe o país é a pessoa (✋ abaixo): mostre de cada canal os países livres, na ordem do ranking, com a nota de concorrência e os ≈ descartados (link e motivo), para ela conferir se quiser.
    - **Dublagem automática:** um vídeo em inglês com a dublagem do YouTube aparece nas buscas de outras línguas. Ele não é um canal daquela língua (não tira o idioma), mas avise: o público de lá já pode ver a ideia dublada.
    - **Formato tomado por fazenda:** se os outros títulos do mesmo formato já têm cópia no idioma (canais minúsculos com o título traduzido), o idioma não serve para o canal, mesmo com o hit livre.
-6. **Fila mínima:** confira no idioma candidato mais 2 hits do mesmo formato ou nicho (`checar` com 2 a 3 buscas cada). O canal precisa nascer com pelo menos 3 pautas livres; senão, tente o idioma seguinte.
-7. Grave `~/.motor/garimpo/<nicho>/oportunidade-AAAA-MM-DD.md`: idioma e país, canal de origem (link, inscritos, mediana, formato), as pautas livres (título traduzido, link do original, views, razão, idade), as buscas feitas em cada idioma e o que achou.
+6. **Fila mínima:** no país escolhido, confira mais 2 estouros do mesmo canal (ou de um canal novo do mesmo nicho) com o agente `paises`, o mesmo comando com `--linguas <idioma escolhido>`. O canal precisa nascer com pelo menos 3 pautas livres; senão, tente o país seguinte.
+7. Grave `~/.motor/garimpo/<nicho>/oportunidade-AAAA-MM-DD.md`: país, canal modelado (link, idade, inscritos, vídeos por semana, estouros e veredito, formato), as pautas livres (título traduzido, link do original, views, idade), as buscas feitas em cada idioma e o que achou.
 
 **B. A pessoa já pesquisou ("quero modelar este canal em francês").** Leia o canal (`canal --n 120`), ache os formatos e confira os títulos dos 3 melhores no idioma pedido (`checar`). Se algum já foi copiado, avise antes de seguir.
 
-✋ Mostre: idioma, origem, formato e as 3 primeiras pautas, cada uma com o link do vídeo gringo por extenso (`https://www.youtube.com/watch?v=…`) na própria linha, e o link de qualquer cópia citada. A pessoa confirma.
+✋ Mostre, de cada canal (até 3): o link, a idade, os vídeos por semana, os estouros e o veredito; os 3 maiores estouros, cada um com o link por extenso (`https://www.youtube.com/watch?v=…`) na própria linha; o formato; e os países onde dá para adaptar (livre, concorrência, RPM), com o link de qualquer cópia citada. A pessoa escolhe o canal e o país; depois da fila mínima, confirma as 3 primeiras pautas.
 
 ## 2. Marca ✋
 

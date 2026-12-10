@@ -194,3 +194,100 @@ print(json.dumps(r))
   // alemão (pos 0) com concorrência alta cai para trás do francês (pos 1) com baixa; título parecido vai para o fim
   assert.deepEqual(r.ranking, [1, 0, 3, 2]);
 });
+
+test('garimpo: canais novos (idade, estouros, veredito do canal inteiro e público mais velho), sem rede', async () => {
+  const {python} = await import('../motor/lib/caminhos.mjs');
+  const {execFileSync} = await import('node:child_process');
+  const codigo = String.raw`
+import json, sys, time
+sys.path.insert(0, sys.argv[1])
+import garimpo as g
+agora = time.time()
+def canal(views, dias):
+    return {"id": "UCx", "nome": "x", "handle": "@x", "inscritos": 1000,
+            "videos": {f"v{i}": {"views": v, "ts": agora - d * 86400 - 3600, "titulo": f"t{i}", "dur": 600} for i, (v, d) in enumerate(zip(views, dias))}}
+r = {}
+# 1 estouro em 4 vídeos: cedo; 1 em 30 vídeos diários: um estouro só; 3 em 52: promissor (acerto raro); 3 em 12: consistente
+r["veredito"] = [g.veredito(4, 1), g.veredito(30, 1), g.veredito(52, 3), g.veredito(12, 3), g.veredito(5, 2), g.veredito(20, 2), g.veredito(8, 0)]
+a = g.avaliar_canal(canal([600000, 80000, 2000, 51000, 900], [28, 20, 14, 7, 1]), 50000, False)
+r["canal"] = [a["idade_dias"], a["videos"], a["estouros"], a["veredito"], [t["views"] for t in a["top"]], a["mediana"]]
+# público mais velho: títulos que falam de idade e aposentadoria; comentários que dizem a idade (em várias línguas)
+tit = ["Flying After 70? New Airport Rules", "Divorced After 60: The Money Twist", "63-Year-Old Couple Downsized", "Born Before 1966? Pension Rules",
+       "I Hatched 5 Legendary Ocean Creatures", "Chess, But My Pieces Are Monsters", "Top 10 cars of 2026", "What Happens to Plane Food"]
+r["titulos"] = [bool(g.TITULO_VELHO.search(x)) for x in tit]
+com = ["I'm 75 and never had issues", "1950 vintage here! I retired in 2015", "Born in 1965. Airports were wonderful", "J'ai 68 ans et je suis retraitée",
+       "Tengo 70 años", "my grandkids love this", "This leviathan is so cool", "I worked there for 25 years", "the 1969 moon landing was fake"]
+r["comentarios"] = [bool(g.COMENTARIO_VELHO.search(x)) for x in com]
+r["fracao"] = g.fracao(["I'm 80", "cool", "", "nice"], g.COMENTARIO_VELHO)
+print(json.dumps(r))
+`;
+  const r = JSON.parse(execFileSync(python(), ['-I', '-c', codigo, path.join(MOTOR, 'motor', 'py')], {encoding: 'utf-8'}));
+  assert.deepEqual(r.veredito, ['cedo para dizer', 'um estouro só', 'promissor', 'consistente', 'consistente', 'promissor', 'sem estouro']);
+  assert.deepEqual(r.canal, [28, 5, 3, 'consistente', [600000, 80000, 51000], 51000]);
+  assert.deepEqual(r.titulos, [true, true, true, true, false, false, false, false]);
+  assert.deepEqual(r.comentarios, [true, true, true, true, true, true, false, false, false]);
+  assert.equal(r.fracao, 0.33);
+});
+
+test('garimpo: países de um hit (o código confere o buscas.json e as decisões do agente paises), sem rede', async () => {
+  const {python} = await import('../motor/lib/caminhos.mjs');
+  const {execFileSync} = await import('node:child_process');
+  const codigo = String.raw`
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import garimpo as g
+r = {}
+hit = {"id": "HIT", "titulo": "Why Nobody Buys These Cars", "canal_id": "UCorig", "linguas": ["de", "fr"]}
+boas = {"de": {"titulo": "Warum niemand diese Autos kauft", "buscas": ["Autos unverkäuflich", "neue Autos stehen", "Autohändler Halde"]},
+        "fr": {"titulo": "Pourquoi personne n'achète ces voitures", "buscas": ["voitures invendues", "parking voitures neuves", "concession stock"]}}
+r["boas"] = g.validar_buscas(hit, boas)
+# falta o alemão; o título francês ficou em inglês; uma busca é frase longa; um idioma a mais só avisa
+ruins = {"fr": {"titulo": "Why nobody buys these cars", "buscas": ["voitures invendues", "pourquoi des milliers de voitures neuves restent invendues en France"]},
+         "it": {"titulo": "x", "buscas": ["a b"]}}
+p, a = g.validar_buscas(hit, ruins)
+r["ruins"] = [len(p), len(a), any(x.startswith("de: falta") for x in p), any("inglês" in x for x in p), any("palavras" in x for x in p)]
+# a rodada muda quando muda uma busca
+outra = json.loads(json.dumps(boas)); outra["fr"]["buscas"][2] = "stock concession"
+r["rodada"] = [g.rodada_de(hit, boas, "ano", 8) == g.rodada_de(hit, json.loads(json.dumps(boas)), "ano", 8), g.rodada_de(hit, boas, "ano", 8) == g.rodada_de(hit, outra, "ano", 8)]
+res = lambda *xs: [{"id": i, "titulo": t, "views": 10, "canal": "c", "marca": m, "obs": o} for i, t, m, o in xs]
+base = {"nota": "baixa", "tema": 1, "mil": 0, "maior": 10, "soma": 10, "canais": 1, "buscas": ["x"]}
+idiomas = {"rodada": "R1", "janela": "ano", "top": 8, "linguas": [
+  {**base, "codigo": "de", "nome": "alemão", "pais": "Alemanha", "pos": 0, "traduzido": "Warum niemand diese Autos kauft", "nota": "alta",
+   "resultados": res(("d1", "Warum niemand diese Autos kauft", "≈", ""), ("d2", "Autos im Ausland", "+", ""), ("d3", "Why Nobody Buys", "x", "áudio em en"))},
+  {**base, "codigo": "fr", "nome": "francês", "pais": "França", "pos": 1, "traduzido": "Pourquoi personne n'achète ces voitures",
+   "resultados": res(("f1", "Pourquoi personne n'achète la Twingo", "≈", ""), ("f2", "Le parking des voitures invendues", "+", ""))}]}
+certo = {"rodada": "R1", "de": {"estado": "tomado", "copias": [{"id": "d1", "motivo": "mesmo título traduzido"}]},
+         "fr": {"estado": "livre", "descartados": [{"id": "f1", "motivo": "fala de um carro só, a Twingo"}], "nota": "a dublagem do original aparece"}}
+c = g.conferir_paises(idiomas, certo)
+r["certo"] = [c["ok"], c["livres"], [x["codigo"] for x in c["ranking"]], c["ranking"][1]["copias"][0]["titulo"]]
+# erros: ≈ sem decisão, cópia que é de outra língua (x), vídeo fora dos resultados, descarte sem motivo, rodada velha, estado que não existe
+errado = {"rodada": "R0", "de": {"estado": "tomado", "copias": [{"id": "d3"}, {"id": "zz"}]},
+          "fr": {"estado": "livre", "descartados": [{"id": "f2", "motivo": "ok"}]}}
+c = g.conferir_paises(idiomas, errado)
+tem = lambda s: any(s in x for x in c["problemas"])
+r["errado"] = [c["ok"], tem("rodada"), tem("não conta neste idioma"), tem("zz não está nos resultados"), tem("não diz o motivo"), tem("f1")]
+c = g.conferir_paises(idiomas, {"rodada": "R1", "de": {"estado": "talvez"}, "fr": {"estado": "tomado"}})
+r["estado"] = [any("talvez" in x for x in c["problemas"]), any("tomado sem cópia" in x for x in c["problemas"])]
+# entre os livres, a concorrência alta empurra o país mais bem pago para trás
+ambos = {"rodada": "R1", "de": {"estado": "livre", "descartados": [{"id": "d1", "motivo": "outro título, de outro carro"}]},
+         "fr": {"estado": "livre", "descartados": [{"id": "f1", "motivo": "fala de um carro só, a Twingo"}]}}
+c = g.conferir_paises(idiomas, ambos)
+r["ordem"] = [x["codigo"] for x in c["ranking"]]
+r["md"] = "| 1 | França (fr) |" in g.relatorio_paises(hit, idiomas, c, "2026-12-10")
+print(json.dumps(r, ensure_ascii=False))
+`;
+  const r = JSON.parse(execFileSync(python(), ['-I', '-c', codigo, path.join(MOTOR, 'motor', 'py')], {encoding: 'utf-8'}));
+  assert.deepEqual(r.boas, [[], []]);
+  assert.deepEqual(r.ruins, [3, 1, true, true, true]);
+  assert.deepEqual(r.rodada, [true, false]);
+  assert.deepEqual(r.certo, [true, 1, ['fr', 'de'], 'Warum niemand diese Autos kauft']);
+  assert.deepEqual(r.errado, [false, true, true, true, true, true]);
+  assert.deepEqual(r.estado, [true, true]);
+  assert.deepEqual(r.ordem, ['fr', 'de']);
+  assert.equal(r.md, true);
+});
+
+test('agente paises: o do motor (criar-canal) é o mesmo do molde (canais)', () => {
+  const ler = (...p) => fs.readFileSync(path.join(MOTOR, ...p), 'utf-8').replace(/\r\n/g, '\n');
+  assert.equal(ler('.claude', 'agents', 'paises.md'), ler('molde', '.claude', 'agents', 'paises.md'));
+});
