@@ -26,15 +26,19 @@ Na nossa ideia de canal, a dobra vale de dois jeitos:
 Rodar da pasta do canal:
 
 ```
+node motor.mjs garimpo novos ["<busca>" ...]
 node motor.mjs garimpo canal <@handle | id | link> --n 120
 node motor.mjs garimpo checar "<busca 1>" "<busca 2>" --detalhe --janela ano [--original <id do canal de origem>]
+node motor.mjs garimpo paises <id do hit> --linguas <destinos, ex.: de,fr>
 node motor.mjs garimpo capas <arquivo.jpg no scratchpad> <id> <id> ...
 ```
 
+- **`novos`:** canais gringos novos para modelar (até 45 dias, pelo vídeo longo mais antigo) com vídeos de 50 mil+ views no último mês, achados pelas buscas dadas ou pelas de `pautas/garimpo/config.json`. De cada canal: idade, vídeos por semana, estouros (50 mil+) a marca **público mais velho** (títulos que falam de idade e aposentadoria, ou comentários que dizem a idade) e o veredito do canal inteiro: **consistente** (3 estouros ou mais, ou 2 em até 6 vídeos), **promissor** (2), **cedo para dizer** (1 em menos de 10 vídeos), **um estouro só** (1 em 10 vídeos ou mais: posta muito e acertou uma vez, difícil de modelar). Grava `pautas/garimpo/relatorios/AAAA-MM-DD-novos.md` e `.json`. Leva de 5 a 15 min (em segundo plano).
 - **`canal`:** os vídeos longos recentes do canal, em ordem de razão (views ÷ mediana dos outros vídeos dele), com idade e duração. Leva uns 2 s.
 - **`checar --detalhe`:** busca no YouTube já escrita na língua de destino. Para cada resultado, mostra views, razão do vídeo no próprio canal, inscritos e idade. Leva uns 30 s por busca.
   - **`+30 v`:** o vídeo não está entre os 30 mais recentes do canal, ou seja, é mais antigo.
   - **Título em inglês:** a interface vai em inglês para as views virem certas, e o YouTube traduz o título de alguns vídeos. O canal continua sendo da língua dele.
+- **`paises`:** o título de um hit nos idiomas de destino, com o agente `paises` (o agente traduz e decide cada título parecido; o código busca e confere as decisões). Resultado em `pautas/garimpo/paises/<id>/paises.md`: livre ou tomado, concorrência e RPM, com os links.
 - **`capas`:** junta as capas numa folha só. Abrir o arquivo com Read para ver.
 - **Relatórios do garimpo:** `pautas/garimpo/relatorios/AAAA-MM-DD.json` tem os hits do dia, com canal, razão, views e idade.
 
@@ -48,10 +52,10 @@ node motor.mjs garimpo capas <arquivo.jpg no scratchpad> <id> <id> ...
    Um formato precisa de 3 vídeos ou mais acima da mediana do canal. Canal com menos de 10 vídeos quase nunca prova formato: tratar o hit como tema quente.
    **Mecanismos:** `garimpo mecanismos @origem --n 200` conta as palavras e expressões que se repetem nos títulos e quanto os vídeos com elas fazem sobre a mediana (um avião, um objeto, um povo: "P-51 Mustang", "American soldiers"). As fortes entram na dobra; as muito usadas com razão baixa mostram onde o canal insiste sem retorno.
    **Achar a origem de verdade:** buscar o padrão do título em inglês com `checar --detalhe --janela mes`. O hit do garimpo pode ser só uma cópia: no teste de 24/11, o hit dos EUA veio de um canal canadense 8 dias antes, com a mesma capa. Contar quantos países o formato já pegou e em quantos dias.
-3. **Sem canal citado.** Pegar no relatório do garimpo os canais com formato mais claro (de preferência os que têm mais de um hit) e ler cada um como no passo 2.
+3. **Sem canal citado.** Rodar `garimpo novos` (regra do dono, 10/12/2026: modelar canal novo, de ~1 mês, com estouros recentes de 50 mil+, avaliado inteiro). Pegar os consistentes e os promissores que o motor consegue fazer, com preferência pelos marcados "público mais velho" (regra do dono, 10/12/2026: fisga mais fácil, assiste até o fim e comenta; preferência, não filtro), e ler cada um como no passo 2. Um estouro só em canal que posta muito não serve de modelo; canais novos do mesmo nicho servem de pauta. Sem nenhum consistente, dizer isso e mostrar os promissores.
 4. **Olhar as capas** de todo vídeo usado, com `capas` e Read. Dizer se alguma não carregou.
 5. **Dobrar** cada formato para mercados onde a promessa continua fazendo sentido e o público é grande. Mercado novo é outro país ou outra língua, não um assunto vizinho. Dizer qual dado local faz a versão valer mais que a dublagem.
-6. **Conferir as 3 melhores dobras** com `checar --detalhe --janela ano --lingua <destino> --titulo "<título traduzido>"` na língua do destino:
+6. **Conferir as 3 melhores dobras.** Dobra que leva um hit (um título para traduzir): o agente `paises`, em segundo plano, com `node motor.mjs garimpo paises <id> --linguas <destinos>`, um hit depois do outro. Dobra de formato, sem um título pronto: `checar --detalhe --janela ano --lingua <destino> --titulo "<título traduzido>"` na língua do destino:
    - **Buscas:** 2 a 4 buscas curtas, de 2 a 5 palavras-chave cada, cada uma dizendo a promessa com outras palavras (ex.: "voitures invendues", "parking voitures neuves"). Frase longa traz lixo, como novela chinesa e jogos.
    - **Canal de origem:** passar `--original <id>` para marcar a dublagem automática dele. Ela não conta como concorrente, mas mostra que o público do destino já viu a ideia.
    - **Contagem:** contar só os resultados com a mesma promessa, porque a busca sempre devolve 20. O código já marca cada um (≈ título parecido, + do tema, · fora, x outra língua ou o original dublado) e dá a nota de concorrência (baixa, média, alta); confira as marcas, porque são pelas palavras do título.

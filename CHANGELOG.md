@@ -4,6 +4,18 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.6 (10/12/2026)
+
+**Para o dono do canal**
+- **`garimpo novos`: canal novo para modelar.** Pedido do dono: achar canais gringos com pouco tempo de vida (~1 mês) que tiveram estouros recentes de 50 mil+ views, e avaliar o canal inteiro, porque um estouro só num canal que posta todo dia não dá para modelar. O comando pega os vídeos do último mês com 50 mil+ views nas buscas (as dadas ou as de `pautas/garimpo/config.json`), lê cada canal e dá a idade (pelo vídeo longo mais antigo), os vídeos por semana, os estouros, a língua do áudio e o veredito: **consistente**, **promissor**, **cedo para dizer** ou **um estouro só**. Canal grande (acima de `max_inscritos`) e redação que posta 150 vídeos no mês ficam de fora.
+- **Público mais velho primeiro.** Pedido do dono: preferência por canais do público mais velho (fisga mais fácil, assiste até o fim, comenta), sem se limitar a eles. O `novos` marca "público mais velho" quando 25% dos títulos do canal falam de idade, aposentadoria ou netos, ou 10% dos comentários mais curtidos do maior estouro dizem a idade de quem comenta (inglês, português, espanhol, francês, alemão e italiano); esses vêm primeiro dentro de cada veredito. Relatório em `pautas/garimpo/relatorios/AAAA-MM-DD-novos.md`. Opções: `--dias 45`, `--min-views 50000`, `--por-busca 30`.
+- **Agente `paises`: o título do hit em cada país.** Pedido do dono: um agente para a checagem do garimpo. Ele traduz o título como iria ao ar, escreve as buscas e decide se cada título parecido (≈) é o mesmo título; o `node motor.mjs garimpo paises <id> --linguas fr` busca no YouTube e confere as decisões por código (todo ≈ decidido, cópia só do idioma certo, decisões da rodada de buscas atual). Resultado em `pautas/garimpo/paises/<id>/paises.md`: livre ou tomado, concorrência e RPM, com o link de cada cópia e de cada ≈ descartado. A skill `pautas` confere o título das pautas com ele (passo 4), e a `niche-bending`, as dobras de um hit. Uma passada, um hit depois do outro: muitas buscas ao mesmo tempo fazem o YouTube pedir login.
+- A skill `niche-bending` usa o `novos` quando não há canal citado, e a `pautas` também olha os estouros dos canais novos do nicho e prefere hits de 50 mil+ views.
+- O `config.json` de exemplo do motor passa a pedir 50 mil views no `rodar` (era 20 mil). O `pautas/garimpo/config.json` de cada canal é do dono e não muda: para subir o piso, troque `min_views` nele.
+
+**Para quem mexe no motor**
+- A skill `criar-canal` acha a oportunidade pelo `novos`: até 3 canais com o veredito, os maiores estouros e os países onde dá para adaptar; a pessoa escolhe o canal e o país. Os países e a fila mínima saem do agente `paises` (também em `.claude/agents/` do motor; um teste garante que é igual ao do molde).
+
 ## 0.2.5 (09/12/2026)
 
 **Para quem mexe no motor**

@@ -40,7 +40,7 @@
   ]
  },
  "por_busca": 20,
- "min_views": 20000,
+ "min_views": 50000,
  "razao_min": 3.0,
  "duracao_min_s": 240,
  "duracao_max_s": 3600,

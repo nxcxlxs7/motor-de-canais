@@ -5,6 +5,10 @@ Uso (de qualquer pasta; o python é o do .venv do motor):
       roda as buscas da config e grava o relatório do dia. A pasta guarda config.json, estado.json e relatorios/:
       a de um canal é <canal>/pautas/garimpo; sem --pasta, a da descoberta (~/.motor/garimpo). Sem config.json
       na pasta, começa com a do motor (motor/garimpo/config.json).
+  garimpo.py novos ["<busca>" ...] [--pasta <dir>] [--dias 45] [--min-views 50000] [--por-busca 30]
+      canais novos para modelar (10/12/2026): vídeos do último mês com 50 mil+ views nas buscas (sem buscas, as da
+      config), e de cada canal a idade (vídeo longo mais antigo), o ritmo, os estouros e o veredito: consistente,
+      promissor, cedo para dizer ou um estouro só. Grava <pasta>/relatorios/AAAA-MM-DD-novos.md e .json
   garimpo.py checar "<busca>" ["<outra busca>" ...] [--janela ano|mes|semana|tudo] [--original <id do canal>] [--detalhe]
                     [--lingua de] [--titulo "<título traduzido>"] [--titulo-original "<título do gringo>"]
       procura um tema em outro idioma (a busca já vai escrita na língua) e lista o que existe, com views;
@@ -16,6 +20,11 @@ Uso (de qualquer pasta; o python é o do .venv do motor):
       livres, a ordem do RPM, com a concorrência do tema empurrando o país para trás. buscas.json:
       {"titulo": "<título original>", "de": {"titulo": "<título traduzido>", "buscas": ["busca curta", "outra"]}, ...};
       idioma fora do arquivo é pulado
+  garimpo.py paises <hit> [--pasta <dir>] [--linguas de,fr] [--janela ano] [--top 8]
+      os países de um hit com o agente "paises" (10/12/2026), em <pasta>/paises/<id>/. Cada chamada faz a etapa
+      seguinte: lê o hit (hit.json); confere o buscas.json do agente e faz as buscas (idiomas.json); confere o
+      paises.json do agente (cada ≈ decidido) e grava o ranking em paises.md. Código 0: algum país livre; 1: nenhum;
+      2: falta um arquivo do agente; 3: o arquivo do agente tem problema
   garimpo.py canal <@handle | id | link> [--n 120]
       lista os vídeos longos recentes do canal pela razão, para achar os formatos que se repetem
   garimpo.py capas <saída.jpg> <id> [<id> ...]
@@ -36,6 +45,7 @@ Para cada canal que aparece, lê os 30 vídeos mais recentes (inscritos, views e
 Hit = vídeo com pelo menos min_views e razao_min vezes a mediana dos outros vídeos do canal.
 As views vêm sempre com a interface em inglês: em outras línguas o yt-dlp lê "58 k" como 58.
 """
+import hashlib
 import json
 import re
 import statistics
@@ -244,6 +254,206 @@ def opcoes(args: list[str], com_valor: tuple[str, ...]) -> tuple[list[str], dict
 def mmss(s) -> str:
     s = int(s or 0)
     return f"{s // 60}:{s % 60:02d}"
+
+
+# --- Canais novos com estouros (10/12/2026) -------------------------------------------------------------------------
+# Pedido do dono: "o garimpo tem que focar em achar canais com pouco tempo de vida, 1 mês, pra gente modelar este
+# canal [...] canais que tiveram estouros recentes, 50k+ de views, tem que avaliar também o canal por inteiro: se ele
+# teve apenas 1 estouro e está postando vídeos todos os dias há 1 mês e não acertou mais nada, fica complicado de
+# modelar". O "rodar" acha vídeos que fazem várias vezes a mediana de canais de qualquer idade (bom para a pauta da
+# semana de um canal que já existe); o "novos" acha o canal para modelar inteiro.
+ORDEM_VEREDITO = ["consistente", "promissor", "cedo para dizer", "um estouro só"]
+
+# Público mais velho (10/12/2026). Pedido do dono: "preferência em achar canais focados para o público mais velho, é um
+# público mais fácil de fisgar e mais fiel (assiste completo, comenta)", sem se limitar a ele: é preferência na ordem,
+# não filtro. Dois sinais: os títulos do canal (a interface em inglês traduz o título de quase todo canal) e os
+# comentários mais curtidos do maior estouro, na língua do canal (quem comenta diz a idade, a aposentadoria, os netos).
+IDADE = r"(?:5[5-9]|[6-9]\d)"
+TITULO_VELHO = re.compile(
+    rf"\b(?:over|after|at|past|turning|aged?|from|before|under)\s+{IDADE}\b|\b{IDADE}\s*\+|\b{IDADE}[- ](?:year|yr)s?[- ]olds?\b"
+    r"|\bborn (?:before|in|between) 19[2-6]\d|\b19[456]0s\b"
+    r"|\b(?:seniors?|retir\w*|pension\w*|pensioners?|social security|medicare|medicaid|grand(?:parents?|kids|children|ma|pa)"
+    r"|boomers?|elderly|older (?:adults|people|americans|drivers|women|men)|nest egg|rmds?|annuit\w*|state pension|aarp|widow\w*"
+    r"|nursing homes?|assisted living|downsiz\w*|old age)\b", re.I)
+COMENTARIO_VELHO = re.compile(
+    rf"\b(?:i'?m|i am|am|at|turned|turning|aged?|ich bin|tengo|tenho|j'ai|ho)\s+{IDADE}\b|\b{IDADE}\s*(?:years?|yrs|y/?o|anos|años|ans|jahre|anni)\b"
+    r"|\b(?:retired|retirees?|retirement|my pension|social security|medicare|grand(?:kids|children|son|daughter)s?"
+    r"|aposentad[oa]s?|netos?|netas?|jubilad[oa]s?|nietos?|retraitée?s?|petits?-enfants?|rentner\w*|enkel\w*|pensionat[oi]|nipot[ei]"
+    r"|great[- ]grand\w*|my late (?:husband|wife)|i remember when|back in (?:my|the) day|in the (?:50s|60s|70s)"
+    r"|(?:born in|class of|since)\s+19[3-6]\d)\b|^\s*19[3-6]\d\b", re.I)  # "1950 vintage here!", "Born in 1965"
+VELHO_TITULOS, VELHO_COMENTARIOS = 0.25, 0.10  # medidos em 10/12/2026: canais de idosos 0,33 a 1,0 nos títulos e 0,12 a
+# 0,24 nos comentários; oceano, jogo e cinema, 0 a 0,03
+
+
+def fracao(textos: list[str], padrao: re.Pattern) -> float:
+    textos = [t for t in textos if t]
+    return round(sum(bool(padrao.search(t)) for t in textos) / len(textos), 2) if textos else 0.0
+
+
+def ler_estouro(vid: str, n: int = 100) -> dict:
+    """Do maior estouro: a língua do áudio, as views, os comentários e likes, e os n comentários mais curtidos."""
+    r = subprocess.run([sys.executable, "-m", "yt_dlp", "-J", "--skip-download", "--no-warnings", "--write-comments",
+                        "--extractor-args", f"youtube:comment_sort=top;max_comments={n},{n},0,0",
+                        f"https://www.youtube.com/watch?v={vid}"], capture_output=True, text=True, encoding="utf-8")
+    try:
+        d = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else {}
+    except json.JSONDecodeError:
+        d = {}
+    lingua = (d.get("language") or "").lower()
+    if lingua:
+        AUDIO[vid] = lingua
+    textos = [c.get("text") or "" for c in (d.get("comments") or []) if c.get("parent", "root") == "root"]
+    return {"lingua": lingua, "views": d.get("view_count"), "comentarios": d.get("comment_count"), "likes": d.get("like_count"),
+            "textos": textos}
+
+
+def veredito(n_videos: int, n_estouros: int) -> str:
+    """O canal inteiro: quantos estouros em quantos vídeos (3 em 52 vídeos é acerto raro, não formato provado)."""
+    taxa = n_estouros / n_videos if n_videos else 0
+    if (n_estouros >= 3 and taxa >= 0.1) or (n_estouros == 2 and n_videos <= 6):
+        return "consistente"
+    if n_estouros >= 2:
+        return "promissor"
+    if n_estouros == 1 and n_videos < 10:
+        return "cedo para dizer"
+    return "um estouro só" if n_estouros == 1 else "sem estouro"
+
+
+def avaliar_canal(c: dict, min_views: int, cortada: bool) -> dict:
+    """Idade (pelo vídeo longo mais antigo da lista), ritmo, estouros e veredito de um canal lido por canal()."""
+    vids = [{"id": k_, **v} for k_, v in c["videos"].items()]
+    idades = [dias(v["ts"]) for v in vids if v.get("ts")]
+    idade = max(idades) if idades else None
+    estouros = sorted([v for v in vids if (v.get("views") or 0) >= min_views], key=lambda v: -v["views"])
+    views = [v["views"] for v in vids if v.get("views")]
+    semanas = max((idade or 7) / 7, 1)
+    return {"id": c["id"], "nome": c["nome"], "handle": c["handle"], "inscritos": c["inscritos"], "idade_dias": idade,
+            "lista_cortada": cortada, "videos": len(vids), "por_semana": round(len(vids) / semanas, 1),
+            "estouros": len(estouros), "taxa": round(len(estouros) / len(vids), 2) if vids else 0,
+            "mediana": round(statistics.median(views)) if views else None, "soma": sum(views),
+            "top": [{"id": v["id"], "titulo": v.get("titulo"), "views": v["views"], "idade_dias": dias(v.get("ts")), "dur": v.get("dur")}
+                    for v in estouros[:5]],
+            "veredito": veredito(len(vids), len(estouros)), "titulos_velho": fracao([v.get("titulo") or "" for v in vids], TITULO_VELHO)}
+
+
+def ler_novo(cid: str, dias_max: int) -> tuple[dict | None, dict]:
+    """Lê o canal em dois passos: 40 vídeos dizem se ele é velho (o mais antigo passa de dias_max); se os 40 são
+    todos recentes (canal que posta muito), lê 150 para contar todos."""
+    cache: dict = {}
+    c = canal(cid, cache, 40)
+    idades = [dias(v["ts"]) for v in c["videos"].values() if v.get("ts")]
+    if len(c["videos"]) >= 40 and idades and max(idades) <= dias_max:
+        c = canal(cid, cache, 150)
+        return c, {"cortada": len(c["videos"]) >= 150}
+    return c, {"cortada": False}
+
+
+def novos(args: list[str]) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    global PASTA
+    buscas, ops = opcoes(args, ("--pasta", "--dias", "--min-views", "--por-busca"))
+    if ops.get("--pasta"):
+        PASTA = Path(ops["--pasta"]).resolve()
+    PASTA.mkdir(parents=True, exist_ok=True)
+    arq_cfg = PASTA / "config.json" if (PASTA / "config.json").exists() else MOTOR_GARIMPO / "config.json"
+    cfg = json.loads(arq_cfg.read_text(encoding="utf-8"))
+    dias_max = int(ops.get("--dias", 45))
+    min_views = int(ops.get("--min-views", 50000))
+    por_busca = int(ops.get("--por-busca", 30))
+    pedidos = [("busca", q) for q in buscas] or [(nicho, q) for nicho, qs in cfg["nichos"].items() for q in qs]
+    # 1. vídeos do último mês com min_views ou mais (o YouTube ordena por views; "semana" pega o que acabou de subir)
+    canais: dict = {}  # id do canal -> buscas e vídeos que o trouxeram
+    for nicho, q in pedidos:
+        vistos = 0
+        for janela in ("semana", "mes"):
+            for e in busca(q, FILTRO_VIEWS[janela], por_busca):
+                if (e.get("view_count") or 0) < min_views or not e.get("channel_id") or excluido(e, cfg):
+                    continue
+                vistos += 1
+                info = canais.setdefault(e["channel_id"], {"nichos": set(), "buscas": set()})
+                info["nichos"].add(nicho)
+                info["buscas"].add(q)
+        print(f"[{nicho}] {q}: {vistos} vídeo(s) com {k(min_views)}+ no último mês", flush=True)
+    print(f"{len(canais)} canais; lendo cada um (idade, ritmo e estouros)...", flush=True)
+    # 2. cada canal: idade pelo vídeo longo mais antigo; só fica o que tem até dias_max
+    def um(cid):
+        try:
+            return cid, *ler_novo(cid, dias_max)
+        except Exception as erro:  # um canal que falha não derruba a rodada
+            print(f"  {cid}: {erro}", flush=True)
+            return cid, None, {}
+    achados, fora = [], {"velhos": 0, "grandes": 0, "postam demais": 0}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for cid, c, extra in pool.map(um, canais):
+            if not c or not c["videos"]:
+                continue
+            a = avaliar_canal(c, min_views, extra.get("cortada", False))
+            if a["idade_dias"] is None or a["idade_dias"] > dias_max:
+                fora["velhos"] += 1
+            elif (a["inscritos"] or 0) > cfg.get("max_inscritos", 10**9):
+                fora["grandes"] += 1  # TV, jornal, marca: o que interessa é a fórmula de um canal pequeno
+            elif a["lista_cortada"]:
+                fora["postam demais"] += 1  # 150 vídeos longos no mês: redação, não canal para modelar
+            elif a["estouros"]:
+                a["nichos"] = sorted(canais[cid]["nichos"])
+                a["buscas"] = sorted(canais[cid]["buscas"])
+                achados.append(a)
+    # o maior estouro de cada canal: a língua do áudio (o título vem em inglês na interface inglesa, mesmo de um canal
+    # coreano) e os comentários mais curtidos (quem comenta diz a idade): o sinal do público mais velho
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for a, e in zip(achados, pool.map(lambda a: ler_estouro(a["top"][0]["id"]), achados)):
+            a["lingua"] = e["lingua"]
+            a["comentarios_velho"] = fracao(e["textos"], COMENTARIO_VELHO)
+            a["comentarios_lidos"] = len(e["textos"])
+            a["publico_velho"] = a["titulos_velho"] >= VELHO_TITULOS or (len(e["textos"]) >= 20 and a["comentarios_velho"] >= VELHO_COMENTARIOS)
+    # dentro de cada veredito, o público mais velho vem primeiro (preferência do dono, não filtro)
+    achados.sort(key=lambda a: (ORDEM_VEREDITO.index(a["veredito"]) if a["veredito"] in ORDEM_VEREDITO else 9,
+                                not a.get("publico_velho"), -a["estouros"], -a["soma"]))
+    hoje = date.today().isoformat()
+    (PASTA / "relatorios").mkdir(exist_ok=True)
+    base = PASTA / "relatorios" / f"{hoje}-novos"
+    base.with_suffix(".json").write_text(json.dumps(achados, ensure_ascii=False, indent=1), encoding="utf-8")
+    base.with_suffix(".md").write_text(relatorio_novos(hoje, achados, dias_max, min_views, len(canais), fora), encoding="utf-8")
+    contagem = {v: sum(a["veredito"] == v for a in achados) for v in ORDEM_VEREDITO}
+    print(f"{len(achados)} canais com até {dias_max} dias e estouro de {k(min_views)}+ ({', '.join(f'{n} {v}' for v, n in contagem.items() if n)}; "
+          f"{sum(bool(a.get('publico_velho')) for a in achados)} do público mais velho) -> {base.with_suffix('.md')}")
+
+
+def relatorio_novos(hoje: str, achados: list, dias_max: int, min_views: int, n_canais: int, fora: dict | None = None) -> str:
+    def link_canal(a):
+        return f"https://www.youtube.com/{a['handle']}" if a["handle"] else f"https://www.youtube.com/channel/{a['id']}"
+    partes = [f"# Canais novos com estouros, {hoje}", "",
+              f"{n_canais} canais apareceram com vídeos de {k(min_views)}+ views no último mês; {len(achados)} têm até {dias_max} dias "
+              f"(pelo vídeo longo mais antigo; a data do YouTube é aproximada: \"1 month ago\" vale de 30 a 59 dias).",
+              "Ficaram de fora: " + ", ".join(f"{n} {m}" for m, n in (fora or {}).items() if n) + " (grandes = acima de max_inscritos; "
+              "postam demais = 150 vídeos longos no mês, redação ou TV)." if fora and any(fora.values()) else "",
+              f"Estouro = vídeo com {k(min_views)}+ views. Veredito: **consistente** (3 estouros ou mais em 10% dos vídeos ou mais, ou 2 em até 6 vídeos), "
+              "**promissor** (2 ou mais, sem a taxa), **cedo para dizer** (1 em menos de 10 vídeos), **um estouro só** (1 em 10 vídeos ou mais: "
+              "posta muito e acertou uma vez, difícil de modelar).",
+              f"**Público mais velho** (preferência do dono: fisga mais fácil, assiste até o fim, comenta): {round(100 * VELHO_TITULOS)}% dos títulos "
+              f"do canal falam de idade, aposentadoria, netos..., ou {round(100 * VELHO_COMENTARIOS)}% dos comentários mais curtidos do maior estouro "
+              "dizem a idade de quem comenta. Vem primeiro dentro de cada veredito; os outros canais continuam na lista.", ""]
+    for v in ORDEM_VEREDITO:
+        grupo = [a for a in achados if a["veredito"] == v]
+        if not grupo:
+            continue
+        partes += [f"## {v.capitalize()} ({len(grupo)})", ""]
+        for a in grupo:
+            idade = f"{a['idade_dias']} dias"
+            lingua = f" · áudio: {a['lingua']}" if a.get("lingua") else ""
+            partes.append(f"### [{a['nome']}]({link_canal(a)})" + (" · público mais velho" if a.get("publico_velho") else ""))
+            partes.append(f"{k(a['inscritos'])} inscritos · {idade} · {a['videos']} vídeos longos ({a['por_semana']}/semana) · "
+                          f"{a['estouros']} estouro(s) ({round(100 * a['taxa'])}% dos vídeos) · mediana {k(a['mediana'])} · "
+                          f"achado em: {', '.join(a['buscas'])}{lingua} · sinais de público velho: {round(100 * a.get('titulos_velho', 0))}% dos títulos, "
+                          f"{round(100 * a.get('comentarios_velho', 0))}% de {a.get('comentarios_lidos', 0)} comentários")
+            partes.append("")
+            for t in a["top"]:
+                partes.append(f"- {k(t['views'])} · {t['idade_dias']} d · {mmss(t['dur'])} · [{t['titulo']}](https://www.youtube.com/watch?v={t['id']})")
+            partes.append("")
+    partes += ["## Próximo passo", "",
+               "Para cada canal escolhido: `garimpo.py canal <@handle> --n 120` (os formatos) e `garimpo.py idiomas <buscas.json>` "
+               "nos estouros dele (os países onde o título ainda está livre, com pouca concorrência e RPM alto)."]
+    return "\n".join(partes) + "\n"
 
 
 # --- Concorrência por idioma (09/12/2026) ---------------------------------------------------------------------------
@@ -762,10 +972,278 @@ def idiomas(args: list[str]) -> None:
         print(f"ranking -> {ops['--saida']}")
 
 
+# --- Países de um hit, com o agente "paises" (10/12/2026) ------------------------------------------------------------
+# Pedido do dono: "um agente que cuida da checagem do garimpo". Vale a regra da casa, a mesma do checador de fatos: o
+# agente faz o que pede leitura (traduzir o título, escrever as buscas, decidir se cada ≈ é o mesmo título) e este
+# código confere o que dá para conferir sem modelo. Tudo fica em <pasta>/paises/<id do hit>/:
+#   hit.json       o código: título, canal, língua do áudio e os idiomas a conferir (linguas.json menos a do hit)
+#   buscas.json    o agente: {"de": {"titulo": "<título traduzido>", "buscas": ["…", "…", "…"]}, …}
+#   idiomas.json   o código: as buscas de cada idioma, cada resultado com a marca dele, e a nota de concorrência
+#   paises.json    o agente: {"rodada": "<a do idiomas.json>",
+#                             "de": {"estado": "livre", "descartados": [{"id": "…", "motivo": "…"}]},
+#                             "fr": {"estado": "tomado", "copias": [{"id": "…", "motivo": "…"}]}, "it": {…, "nota": "…"}}
+#   paises.md e resultado.json   o código: o ranking dos países e o link de cada cópia e de cada ≈ descartado
+ESTADOS = ("livre", "tomado")
+NAO_MEDIDO_PAISES = ["se a tradução é a melhor para ir ao ar",
+                     "se cada ≈ descartado é mesmo outro título (o motivo é do agente; o link está no paises.md)",
+                     "vídeo com o título traduzido que as buscas não trouxeram"]
+
+
+def rodada_de(hit: dict, buscas: dict, janela: str, top: int) -> str:
+    """A impressão das buscas de uma rodada: mudou uma busca, um título ou um idioma, as buscas são feitas de novo e o
+    paises.json da rodada anterior deixa de valer."""
+    pedido = {"linguas": hit["linguas"], "janela": janela, "top": top, **{l: buscas.get(l) for l in hit["linguas"]}}
+    return hashlib.sha1(json.dumps(pedido, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:12]
+
+
+def validar_buscas(hit: dict, buscas: dict) -> tuple[list[str], list[str]]:
+    """Problemas (o agente conserta) e avisos do buscas.json."""
+    prob, avis = [], []
+    for l in hit["linguas"]:
+        p = buscas.get(l)
+        if not isinstance(p, dict):
+            prob.append(f'{l}: falta no buscas.json ({{"titulo": "<título traduzido>", "buscas": ["…", "…", "…"]}})')
+            continue
+        t = (p.get("titulo") or "").strip() if isinstance(p.get("titulo"), str) else ""
+        bs = [b.strip() for b in (p.get("buscas") or []) if isinstance(b, str) and b.strip()]
+        if not t:
+            prob.append(f"{l}: sem o título traduzido")
+        elif l != "en" and lingua_do_titulo(t, l) == "en":
+            prob.append(f'{l}: o título "{t}" parece estar em inglês; traduza como iria ao ar no país')
+        if len(bs) < 2:
+            prob.append(f"{l}: {len(bs)} busca(s); faça 3, cada uma dizendo a promessa com outras palavras")
+        for b in bs:
+            if len(b.split()) > 6:
+                prob.append(f'{l}: a busca "{b}" tem {len(b.split())} palavras; use de 2 a 5 (frase longa traz lixo)')
+            elif l != "en" and lingua_do_titulo(b, l) == "en":
+                prob.append(f'{l}: a busca "{b}" parece estar em inglês; escreva na língua do país')
+    for l in buscas:
+        if l not in hit["linguas"]:
+            avis.append(f"{l}: fora dos idiomas deste hit ({', '.join(hit['linguas'])}); ignorado")
+    return prob, avis
+
+
+def medir_paises(hit: dict, buscas: dict, janela: str, top: int, ordem: list[dict]) -> list[dict]:
+    """As buscas de cada idioma do hit, na ordem do RPM, com a marca de cada resultado (mostra as tabelas)."""
+    cache: dict = {}
+    linguas = []
+    for pos, l in enumerate(ordem):
+        if l["codigo"] not in hit["linguas"]:
+            continue
+        p = buscas[l["codigo"]]
+        print(f"\n=== {l['codigo']} · {l['nome']} ({l['pais']}) · título traduzido: {p['titulo']}", flush=True)
+        ents, marcas = pesquisar(p["buscas"], janela, top, hit.get("canal_id"), False, cache, l["codigo"], p["titulo"], hit["titulo"])
+        m = concorrencia(ents, marcas)
+        unicos = {e["id"]: e for e in ents}
+        linguas.append({"codigo": l["codigo"], "nome": l["nome"], "pais": l["pais"], "pos": pos, "traduzido": p["titulo"],
+                        "buscas": p["buscas"], **{c: m[c] for c in ("nota", "tema", "mil", "maior", "soma", "canais", "fora")},
+                        "resultados": [{"id": v, "titulo": unicos[v].get("title"), "views": unicos[v].get("view_count"),
+                                        "canal": unicos[v].get("channel"), "marca": mk, "obs": obs} for v, (mk, obs) in marcas.items()]})
+    return linguas
+
+
+def conferir_paises(idiomas: dict, paises: dict) -> dict:
+    """Confere o paises.json do agente contra o idiomas.json da rodada. Sem modelo: todo ≈ decidido, todo vídeo citado
+    está nos resultados daquele idioma, a cópia não é de outra língua nem o original, a rodada é a das buscas atuais."""
+    prob, avis = [], []
+    if paises.get("rodada") != idiomas.get("rodada"):
+        prob.append(f'a "rodada" do paises.json ({paises.get("rodada")}) não é a das buscas atuais ({idiomas.get("rodada")}): '
+                    "decida de novo com os resultados atuais")
+    codigos = [x["codigo"] for x in idiomas["linguas"]]
+    linhas = []
+    for x in idiomas["linguas"]:
+        l = x["codigo"]
+        d = paises.get(l)
+        if not isinstance(d, dict):
+            prob.append(f"{l}: falta no paises.json")
+            continue
+        estado = d.get("estado")
+        if estado not in ESTADOS:
+            prob.append(f'{l}: estado "{estado}" não existe (livre ou tomado)')
+            continue
+        res = {r["id"]: r for r in x["resultados"]}
+        copias = [c for c in (d.get("copias") or []) if isinstance(c, dict)]
+        desc = [c for c in (d.get("descartados") or []) if isinstance(c, dict)]
+        for c in copias + desc:
+            if c.get("id") not in res:
+                prob.append(f"{l}: o vídeo {c.get('id')} não está nos resultados das buscas deste idioma; cite o id que a lista mostra")
+        for c in desc:
+            if len((c.get("motivo") or "").strip()) < 8:
+                prob.append(f"{l}: o descarte de {c.get('id')} não diz o motivo (o título dele e por que é outro)")
+        for i in {c.get("id") for c in copias} & {c.get("id") for c in desc}:
+            prob.append(f"{l}: o vídeo {i} está em copias e em descartados")
+        if estado == "tomado":
+            if not copias:
+                prob.append(f'{l}: tomado sem cópia; cite em "copias" o vídeo com o título traduzido')
+            for c in copias:
+                r = res.get(c.get("id"))
+                if r and r["marca"] == "x":
+                    prob.append(f"{l}: o vídeo {r['id']} não conta neste idioma ({r['obs'] or 'marcado x'}); ele não tira o país")
+        else:
+            if copias:
+                prob.append(f"{l}: livre com cópia citada; se é o mesmo título traduzido, o país está tomado")
+            ids_desc = {c.get("id") for c in desc}
+            for r in x["resultados"]:
+                if r["marca"] == "≈" and r["id"] not in ids_desc:
+                    prob.append(f'{l}: o ≈ {r["id"]} ("{r["titulo"]}") ficou sem decisão; descarte com o motivo ou marque o país como tomado')
+        com = lambda cs: [{**{k_: res[c["id"]][k_] for k_ in ("id", "titulo", "views", "canal", "marca")}, "motivo": c.get("motivo", "")}
+                          for c in cs if c.get("id") in res]
+        linhas.append({**{c: x[c] for c in ("codigo", "nome", "pais", "pos", "traduzido", "buscas", "nota", "tema", "mil", "maior", "soma", "canais")},
+                       "estado": estado, "copias": com(copias), "descartados": com(desc), "nota_agente": d.get("nota") or ""})
+    for l in paises:
+        if l != "rodada" and l not in codigos:
+            avis.append(f"{l}: fora dos idiomas desta rodada; ignorado")
+    ranking = sorted(linhas, key=lambda x: (x["estado"] == "tomado", x["pos"] + PESO_NOTA[x["nota"]], x["pos"]))
+    return {"ok": not prob, "problemas": prob, "avisos": avis, "ranking": ranking,
+            "livres": sum(x["estado"] == "livre" for x in linhas), "nao_medido": NAO_MEDIDO_PAISES}
+
+
+def link(vid: str) -> str:
+    return f"https://www.youtube.com/watch?v={vid}"
+
+
+def relatorio_paises(hit: dict, idiomas: dict, r: dict, hoje: str) -> str:
+    data = hit.get("data") or ""
+    data = f"{data[:4]}-{data[4:6]}-{data[6:]}" if len(data) == 8 else data or "?"
+    tema = lambda x: f"{x['tema']} vídeo(s) do tema, maior {k(x['maior'])}"
+    partes = [f"# Países: {hit['titulo']}", "",
+              f"[{hit['titulo']}]({link(hit['id'])}) · {hit.get('canal') or '?'} · {k(hit.get('views'))} views · publicado em {data}"
+              f" · áudio: {hit.get('lingua') or '?'}", "",
+              f"Conferido em {hoje}: as buscas são do código (janela: {idiomas['janela']}, {idiomas['top']} resultados por busca), "
+              "cada ≈ foi decidido pelo agente `paises` e o código conferiu as decisões. Título livre primeiro; entre os livres, "
+              f"a ordem do RPM (`motor/garimpo/linguas.json`), e a concorrência do tema empurra o país para trás (média: "
+              f"{PESO_NOTA['média']} posição; alta: {PESO_NOTA['alta']}).", "",
+              "| # | País | Título traduzido | Título | Concorrência | RPM |", "|---|---|---|---|---|---|"]
+    for i, x in enumerate(r["ranking"], 1):
+        estado = "🟢 livre" if x["estado"] == "livre" else "🔴 tomado: " + ", ".join(f"[{c['id']}]({link(c['id'])})" for c in x["copias"])
+        partes.append(f"| {i} | {x['pais']} ({x['codigo']}) | {x['traduzido']} | {estado} | {x['nota']}: {tema(x)} | {x['pos'] + 1}º |")
+    for titulo, chave in (("Cópias (tiram o país)", "copias"), ("Parecidos (≈) que o agente descartou", "descartados")):
+        itens = [(x, c) for x in r["ranking"] for c in x[chave]]
+        if itens:
+            partes += ["", f"## {titulo}", ""]
+            partes += [f"- {x['codigo']}: [{c['titulo']}]({link(c['id'])}) · {k(c['views'])} views · {c['canal'] or '?'} · {c['motivo']}"
+                       for x, c in itens]
+    notas = [x for x in r["ranking"] if x["nota_agente"]]
+    if notas:
+        partes += ["", "## Notas do agente", ""] + [f"- {x['codigo']}: {x['nota_agente']}" for x in notas]
+    partes += ["", "## Buscas feitas", ""] + [f"- {x['codigo']}: " + " · ".join(f'"{b}"' for b in x["buscas"]) for x in r["ranking"]]
+    partes += ["", f"Não medido: {'; '.join(r['nao_medido'])}."]
+    return "\n".join(partes) + "\n"
+
+
+def lista_para_decidir(idiomas: dict) -> None:
+    """O que o agente decide, por idioma: os ≈ (todos precisam de decisão) e os + (o mesmo título pode vir sem ≈)."""
+    for x in idiomas["linguas"]:
+        print(f"\n{x['codigo']} · {x['pais']} · título traduzido: {x['traduzido']} · concorrência {x['nota']} "
+              f"({x['tema']} do tema, maior {k(x['maior'])})")
+        decidir = [r for r in x["resultados"] if r["marca"] in "≈+"]
+        if not decidir:
+            print("   nenhum vídeo do tema")
+        for r in sorted(decidir, key=lambda r: r["marca"] != "≈"):
+            obs = f" ({r['obs']})" if r["obs"] else ""
+            print(f"   {r['marca']} {r['id']} · {k(r['views'])} views · {r['canal'] or '?'} · {r['titulo']}{obs}")
+    print(f'\nrodada: {idiomas["rodada"]}  (vai no paises.json: {{"rodada": "{idiomas["rodada"]}", "<idioma>": {{"estado": "livre" | "tomado", ...}}}})')
+
+
+def paises(args: list[str]) -> None:
+    """Os países de um hit, com o agente "paises": cada chamada faz a etapa seguinte e diz o que falta."""
+    soltos, ops = opcoes(args, ("--pasta", "--linguas", "--janela", "--top"))
+    if not soltos:
+        sys.exit("Uso: garimpo.py paises <id ou link do hit> [--pasta <dir>] [--linguas de,fr] [--janela ano] [--top 8]")
+    vid = id_video(soltos[0])
+    pasta = (Path(ops["--pasta"]).expanduser() if ops.get("--pasta") else PASTA) / "paises" / vid
+    pasta.mkdir(parents=True, exist_ok=True)
+    ler = lambda nome: json.loads((pasta / nome).read_text(encoding="utf-8"))
+    gravar = lambda nome, d: (pasta / nome).write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    ordem = json.loads((MOTOR_GARIMPO / "linguas.json").read_text(encoding="utf-8"))["ordem"]
+    codigos = [l["codigo"] for l in ordem]
+
+    # 1. o hit (lido uma vez); --linguas troca os idiomas a conferir
+    hit = ler("hit.json") if (pasta / "hit.json").exists() else None
+    if not hit:
+        d = info_video(vid)
+        hit = {"id": vid, "titulo": d.get("title") or "", "canal": d.get("channel"), "canal_id": d.get("channel_id"),
+               "lingua": (d.get("language") or "").split("-")[0].lower(), "views": d.get("view_count"), "data": d.get("upload_date")}
+        hit["linguas"] = [c for c in codigos if c != hit["lingua"]]
+    if ops.get("--linguas"):
+        pedidas = [x.strip().lower() for x in str(ops["--linguas"]).split(",") if x.strip()]
+        fora = [x for x in pedidas if x not in codigos]
+        if fora:
+            sys.exit(f"Idioma fora de motor/garimpo/linguas.json: {', '.join(fora)} (há: {', '.join(codigos)})")
+        hit["linguas"] = [c for c in codigos if c in pedidas]
+    gravar("hit.json", hit)
+    print(f"Hit: {hit['titulo']}\n{link(vid)} · {hit.get('canal') or '?'} · {k(hit.get('views'))} views · áudio: {hit.get('lingua') or '?'}")
+    print(f"Idiomas a conferir: {', '.join(hit['linguas'])}\nPasta: {pasta}")
+
+    # 2. as buscas do agente
+    if not (pasta / "buscas.json").exists():
+        exemplo = {l: {"titulo": "<título traduzido>", "buscas": ["<busca curta>", "<outra>", "<mais uma>"]} for l in hit["linguas"][:2]}
+        print(f"\nFalta o buscas.json do agente, nesta pasta, com {', '.join(hit['linguas'])}:\n{json.dumps(exemplo, ensure_ascii=False)}")
+        sys.exit(2)
+    try:
+        buscas = ler("buscas.json")
+    except json.JSONDecodeError as erro:
+        print(f"\nO buscas.json não é um JSON válido: {erro}")
+        sys.exit(3)
+    prob, avis = validar_buscas(hit, buscas)
+    for a in avis:
+        print(f"aviso: {a}")
+    if prob:
+        print(f"\n{len(prob)} problema(s) no buscas.json (conserte e rode de novo):")
+        for p in prob:
+            print(f"  - {p}")
+        sys.exit(3)
+
+    # 3. as buscas no YouTube, só quando o pedido mudou
+    janela, top = ops.get("--janela", "ano"), int(ops.get("--top", 8))
+    rodada = rodada_de(hit, buscas, janela, top)
+    idiomas = ler("idiomas.json") if (pasta / "idiomas.json").exists() else None
+    if not idiomas or idiomas.get("rodada") != rodada:
+        print(f"\nBuscando nos {len(hit['linguas'])} idioma(s) (janela: {janela}); de 1 a 2 min por idioma.", flush=True)
+        idiomas = {"rodada": rodada, "hit": vid, "janela": janela, "top": top, "data": datetime.now().isoformat(timespec="seconds"),
+                   "linguas": medir_paises(hit, buscas, janela, top, ordem)}
+        gravar("idiomas.json", idiomas)
+        print("\nMarcas: ≈ título parecido com o traduzido · + do tema · · fora do tema · x não conta (outra língua ou o original dublado)")
+    if not (pasta / "paises.json").exists():
+        print("\nPara decidir (todo ≈ precisa de decisão; o mesmo título pode vir como + ou ·):")
+        lista_para_decidir(idiomas)
+        print("\nFalta o paises.json do agente, nesta pasta.")
+        sys.exit(2)
+
+    # 4. a conferência das decisões do agente
+    try:
+        decisoes = ler("paises.json")
+    except json.JSONDecodeError as erro:
+        print(f"\nO paises.json não é um JSON válido: {erro}")
+        sys.exit(3)
+    r = conferir_paises(idiomas, decisoes)
+    hoje = date.today().isoformat()
+    gravar("resultado.json", {"data": hoje, "hit": hit, "rodada": idiomas["rodada"],
+                              **{c: r[c] for c in ("ok", "problemas", "avisos", "livres", "nao_medido")},
+                              "ranking": [{c: v for c, v in x.items() if c != "buscas"} for x in r["ranking"]]})
+    for a in r["avisos"]:
+        print(f"aviso: {a}")
+    if not r["ok"]:
+        (pasta / "paises.md").unlink(missing_ok=True)
+        print(f"\n{len(r['problemas'])} problema(s) no paises.json (conserte e rode de novo):")
+        for p in r["problemas"]:
+            print(f"  - {p}")
+        lista_para_decidir(idiomas)
+        sys.exit(3)
+    (pasta / "paises.md").write_text(relatorio_paises(hit, idiomas, r, hoje), encoding="utf-8")
+    print("\n # país                 título   concorrência             RPM")
+    for i, x in enumerate(r["ranking"], 1):
+        copias = " ".join(link(c["id"]) for c in x["copias"])
+        print(f"{i:>2} {x['pais'] + ' (' + x['codigo'] + ')':<20} {x['estado']:<8} {x['nota'] + ', ' + str(x['tema']) + ' do tema':<24} {x['pos'] + 1}º  {copias}")
+    print(f"\nConferido: {r['livres']} de {len(r['ranking'])} país(es) livre(s). Tabela e links: {pasta / 'paises.md'}")
+    print(f"Não medido: {'; '.join(r['nao_medido'])}.")
+    sys.exit(0 if r["livres"] else 1)
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    comandos = {"rodar": rodar, "checar": checar, "idiomas": idiomas, "canal": ler_canal, "capas": capas,
-                "legenda": legenda, "comentarios": comentarios, "mecanismos": mecanismos}
+    comandos = {"rodar": rodar, "novos": novos, "checar": checar, "idiomas": idiomas, "canal": ler_canal, "capas": capas,
+                "legenda": legenda, "comentarios": comentarios, "mecanismos": mecanismos, "paises": paises}
     if len(sys.argv) > 1 and sys.argv[1] in comandos:
         comandos[sys.argv[1]](sys.argv[2:])
     else:
