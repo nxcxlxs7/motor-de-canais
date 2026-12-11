@@ -142,6 +142,21 @@ def reduzir(arq: Path, largura: int = 2560) -> None:
     print(f"  {arq.name.removesuffix('.part')}: reduzida para {largura} px de largura")
 
 
+def ja_usados(video: Path) -> dict:
+    """{página de origem: [vídeos]} da memória do canal (<canal>/variedade.json), se o vídeo está num canal."""
+    canal = video.resolve().parent.parent
+    arq = canal / "variedade.json"
+    if video.resolve().parent.name != "videos" or not arq.exists():
+        return {}
+    usados: dict = {}
+    for v in json.loads(arq.read_text(encoding="utf-8")).get("videos", []):
+        if v.get("id") == video.name:
+            continue
+        for m in v.get("midia") or []:
+            usados.setdefault(m.get("pagina"), []).append(v.get("id"))
+    return usados
+
+
 def folha(args: list[str]) -> None:
     from PIL import Image, ImageDraw, ImageFont
     video, nome, q = Path(args[0]), args[1], args[2]
@@ -150,6 +165,11 @@ def folha(args: list[str]) -> None:
     if fonte == "wikimedia":
         tipo = "foto"
     cands = buscar(fonte, tipo, q, n, ia=op.get("--ia") == "sim")
+    # o que já saiu em outro vídeo do canal (pela página de origem, na memória do canal: variedade.json; 10/12/2026)
+    usados = ja_usados(video)
+    for c in cands:
+        if c.get("pagina") in usados:
+            c["usado_em"] = usados[c["pagina"]]
     pasta = video / "gerado" / "candidatos"
     pasta.mkdir(parents=True, exist_ok=True)
     (pasta / f"{nome}.json").write_text(json.dumps({"busca": q, "fonte": fonte, "tipo": tipo, "candidatos": cands}, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -169,9 +189,14 @@ def folha(args: list[str]) -> None:
         d.rectangle([0, 0, W, 30], fill="black")
         extra = f"{c['dur']} s" if c.get("dur") else f"{c.get('largura') or '?'} px"
         d.text((6, 3), f"{i} · {extra} · {'IA · ' if c.get('ia') else ''}{c['licenca'][:18]}", fill="yellow", font=f)
+        if c.get("usado_em"):
+            d.rectangle([0, H - 30, W, H], fill="#B00020")
+            d.text((6, H - 27), f"JÁ USADO: {', '.join(c['usado_em'])[:30]}", fill="white", font=f)
         img.paste(im, ((i % COL) * W, (i // COL) * H))
     img.save(pasta / f"{nome}.jpg", quality=82)
-    print(f"{nome}: {len(cands)} candidatos de {fonte} ({tipo}) para \"{q}\" -> {pasta / (nome + '.jpg')}")
+    ja = sum(1 for c in cands if c.get("usado_em"))
+    print(f"{nome}: {len(cands)} candidatos de {fonte} ({tipo}) para \"{q}\" -> {pasta / (nome + '.jpg')}"
+          + (f" ({ja} já usado(s) em outro vídeo do canal, com a faixa vermelha: escolha outro)" if ja else ""))
 
 
 def gravar_creditos(arq: Path, novos: dict) -> int:

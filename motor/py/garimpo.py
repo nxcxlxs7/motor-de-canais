@@ -25,8 +25,8 @@ Uso (de qualquer pasta; o python é o do .venv do motor):
       seguinte: lê o hit (hit.json); confere o buscas.json do agente e faz as buscas (idiomas.json); confere o
       paises.json do agente (cada ≈ decidido) e grava o ranking em paises.md. Código 0: algum país livre; 1: nenhum;
       2: falta um arquivo do agente; 3: o arquivo do agente tem problema
-  garimpo.py canal <@handle | id | link> [--n 120]
-      lista os vídeos longos recentes do canal pela razão, para achar os formatos que se repetem
+  garimpo.py canal <@handle | id | link> [--n 120] [--json]
+      lista os vídeos longos recentes do canal pela razão, para achar os formatos que se repetem (--json: a lista crua)
   garimpo.py capas <saída.jpg> <id> [<id> ...]
       junta as capas dos vídeos numa folha (para olhar as capas antes de usar um formato)
   garimpo.py legenda <vídeo> [--saida <arq.txt>]
@@ -679,6 +679,11 @@ def ler_canal(args: list[str]) -> None:
     soltos, ops = opcoes(args, ("--n",))
     n = int(ops.get("--n", 120))
     c = canal(soltos[0], {}, n)
+    if ops.get("--json"):  # para o motor (bin/variedade.mjs semear): a lista, sem a tabela
+        print(json.dumps({"id": c["id"], "nome": c["nome"], "handle": c["handle"], "videos": [
+            {"id": vid, "titulo": v["titulo"], "views": v["views"], "ts": v["ts"], "dur": v["dur"]} for vid, v in c["videos"].items()]},
+            ensure_ascii=False))
+        return
     linhas = []
     for vid, v in c["videos"].items():
         razao, med = avaliar(vid, v["views"] or 0, c)

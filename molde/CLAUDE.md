@@ -33,6 +33,8 @@ node motor.mjs limpar [--apagar]          o que ocupa disco (só mostra; --apaga
 node motor.mjs <vídeo> fontes [--url <URL>]   cópias das fontes da pesquisa.md em fatos/fontes/ (para a checagem de fatos)
 node motor.mjs <vídeo> fatos              confere a checagem de fatos (fatos/checagem.json, do agente checador-de-fatos)
 node motor.mjs <vídeo> conferir           as regras que dá para medir, antes da voz (libera o modo automático)
+node motor.mjs <vídeo> variedade          o roteiro contra a memória do canal: frase fixa, pedido, abertura, fecho, mídia já usada
+node motor.mjs variedade [semear]         o placar do canal, o que se repete entre os vídeos (semear: o que está no ar entra na memória)
 node motor.mjs <vídeo> apagar-sobras [publicado] [--apagar]   do vídeo só ficam o final e a thumb
 ```
 
@@ -50,7 +52,8 @@ O dono decide as regras; cada regra nova entra aqui, com a data. As de partida:
 - **Descrição:** sem a lista de fontes (ela fica em `pesquisa.md`); os créditos de imagem e de voz ficam.
 - **Fatos conferidos antes da voz (08/12/2026):** o agente `checador-de-fatos` acha cada afirmação do roteiro nas cópias das fontes, e `node motor.mjs <vídeo> fatos` confere o trabalho dele por código. Narração só com o `fatos` sem pendência.
 - **Diretrizes do YouTube:** `{{motor}}/docs/DIRETRIZES.md`. Roteiro sempre nosso (nunca traduzido do modelo), toda mídia com crédito, nada de outro canal ou TV, tragédia nunca como isca. A checagem do §8 roda antes de cada entrega.
-- **CTA:** o que está em `canal.json` › `cta` (etiqueta de inscrição e like, pedido do narrador e tela final), escolhido pelo dono na criação. Mudar só com ele.
+- **CTA:** o que está em `canal.json` › `cta` (etiqueta de inscrição e like, pedido do narrador e tela final), escolhido pelo dono na criação. Mudar só com ele. O texto do pedido e do fechamento é novo a cada vídeo (regra da variedade, abaixo).
+- **Variedade (10/12/2026):** o YouTube tira a monetização do canal inteiro por "conteúdo genérico ou repetitivo". O pedido de inscrição, o aviso, o convite para comentar e o fechamento são escritos de novo a cada vídeo (nada de slogan na fala), a abertura e a estrutura mudam de um vídeo para o outro, e a mesma imagem não volta no vídeo nem em outro vídeo do canal. A memória do canal (`variedade.json`, gravada no render) é do canal e o `apagar-sobras` não mexe nela; o `conferir` e `node motor.mjs <vídeo> variedade` comparam o roteiro com ela. Termo do nicho que precisa repetir (nome de órgão, de lei): `canal.json` › `variedade.permitidas`.
 - **Estilo:** o que está em `canal.json` › `estilo` (os gráficos por cima do vídeo: fonte, cor, movimento e quantas peças por minuto), escolhido pelo dono. Sem ele, o canal usa as peças de sempre, e a skill `produzir` propõe um estilo no ensaio do primeiro vídeo. Mudar só com ele.
 - **Horário de postagem:** {{horario}}.
 - **Apagar as sobras (01/12/2026):** do vídeo só ficam o render final e a thumb. Logo depois do render, com a capa e a publicação prontas, `apagar-sobras --apagar` tira a mídia, a narração, o roteiro, a pesquisa, as transcrições e o cache; depois que o dono publica, `apagar-sobras publicado --apagar` tira o título, a descrição e os créditos.

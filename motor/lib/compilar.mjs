@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {duracao, lerRoteiro} from './caminhos.mjs';
 import {conferirEstilo, estiloDoVideo, PECAS_ESTILO} from './estilo.mjs';
+import {midiaRepetidaNoVideo} from './variedade.mjs';
 
 /** Peças que o kit desenha (motor/remotion/Video.tsx, PECAS). */
 export const PECAS = ['etiqueta', 'numero', 'barras', 'lista', 'carimbo', 'titulo', 'carta', 'registro', 'calendario', 'final', 'hodometro', 'duascolunas', 'medidor', 'bordkarte', 'sitzplan', 'zitat', 'inscricao', 'telafinal', 'mapa', 'diagrama', ...PECAS_ESTILO];
@@ -95,6 +96,9 @@ export const compilar = (video) => {
   const creditos = fs.existsSync(arqCred) ? JSON.parse(fs.readFileSync(arqCred, 'utf-8')) : {};
   const semCredito = [...new Set(lista.map((p) => p.midia).filter((m) => m && fs.existsSync(path.join(video.midia, m)) && !creditos[m]))];
   if (semCredito.length) avisos.push(`${semCredito.length} arquivo(s) de midia/ sem crédito em midia/creditos.json (origem e licença; docs/DIRETRIZES.md §4): ${semCredito.join(', ')}`);
+  // a mesma imagem ou clipe voltando no vídeo é o que o YouTube chama de repetitivo (10/12/2026); a volta de propósito
+  // (retomar uma imagem no fim, por exemplo) leva "repetir": true no fundo
+  for (const r of midiaRepetidaNoVideo(lista)) avisos.push(`fundo[${r.de_novo}] ${r.midia}: a mesma mídia de fundo[${r.primeira}] (repetida no vídeo); troque, ou "repetir": true se a volta é de propósito`);
 
   // marca do canal no vídeo (nome e símbolo), para as peças de CTA
   const marcaCanal = video.canal.marca ?? {};

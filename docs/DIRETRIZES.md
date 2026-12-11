@@ -18,6 +18,7 @@ O motor modela hits gringos, e o título é o do modelo traduzido (regra do dono
 - **Nunca traduzir nem ler o roteiro do modelo.** A transcrição dele serve para estudar a estrutura, os ganchos e o ritmo. O texto é escrito do zero, a partir da pesquisa do vídeo (fatos com fonte) e com os dados do país do canal (leis, preços, órgãos, marcas). Tradução pura é justamente a "voz lendo um texto que não é seu", e o YouTube já dubla o original.
 - **Nunca usar imagem, trecho ou capa do modelo**, nem de outro canal ou de emissora. A capa segue o molde das capas do tema, montada com material nosso.
 - **Cada vídeo com foco próprio.** Variar a abertura, a ordem dos blocos e as peças de um vídeo para o outro. Nada de introdução idêntica em todos, nem do mesmo esqueleto com outro assunto colado.
+- **Frase fixa do narrador é o que mais pesa (10/12/2026).** Em 12/2026 um canal dark perdeu a monetização por "conteúdo genérico ou repetitivo" com 13 de 30 vídeos fechando com a mesma frase. O pedido de inscrição, o aviso ("isto não é conselho"), o convite para comentar e o fechamento são escritos de novo a cada vídeo, sem slogan na fala (o slogan da marca fica na tela final), e a mesma imagem não volta no mesmo vídeo nem em outro vídeo do canal. O `conferir` mede isso contra a memória do canal (`variedade.json`, gravada no render): `node motor.mjs <vídeo> variedade` mostra o que repete, e `node motor.mjs variedade`, o placar do canal inteiro.
 - **Quantidade não salva canal.** Muitos vídeos parecidos, com voz de IA e roteiro genérico, é o retrato do que o YouTube chama de "content farming". Um vice-presidente de segurança do YouTube disse, em 07/2026, que isso não é bem-vindo no YPP (TechCrunch, 20/07/2026).
 
 ## 3. Voz de IA e o selo de "conteúdo alterado ou sintético"
@@ -73,7 +74,7 @@ O motor modela hits gringos, e o título é o do modelo traduzido (regra do dono
 Os itens 1 a 5 se conferem antes do render, porque depois dele o roteiro, a pesquisa e a mídia saem (as sobras do vídeo são apagadas: só ficam o final e a thumb). Os itens 6 e 7 se conferem com a capa e o título.
 
 1. O roteiro é nosso: escrito do zero, não traduzido do modelo, com fontes em `pesquisa.md` e dados do país do canal. Os fatos passaram pela checagem (`node motor.mjs <vídeo> fatos` sem pendência), antes da narração.
-2. Foco próprio: abertura e estrutura diferentes das do vídeo anterior do canal.
+2. Foco próprio e sem frase fixa: abertura, fecho, pedido de inscrição e aviso escritos de novo; estrutura diferente das dos últimos vídeos; nenhuma mídia repetida no vídeo nem já usada em outro (`node motor.mjs <vídeo> variedade`, que o `conferir` também roda; o `compilar` avisa a mídia repetida no vídeo).
 3. `compilar` sem aviso de crédito: toda mídia com origem e licença.
 4. Nada de imagem ou trecho do modelo, de outro canal, de TV ou do YouTube.
 5. Tema sensível: contexto dentro do vídeo, sem imagem chocante, sem deboche, sem nome completo ou dado de vítima ou de menor.

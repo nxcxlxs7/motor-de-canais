@@ -69,7 +69,7 @@ node bin/motor.mjs <pasta do vídeo> render          saida/final.mp4
 node bin/motor.mjs <pasta do vídeo> capa            capas do YouTube em saida/ (capa.json; docs/CAPA.md)
 ```
 
-Da pasta do canal, o atalho é `node motor.mjs <vídeo> …`, e há mais: `fontes` e `fatos` (checagem de fatos), `conferir` (as regras antes da voz), `estado` (onde está cada vídeo), `consumo` (tokens gastos), `agendar` (garimpo da semana) e `atualizar`. A lista está no `CLAUDE.md` de cada canal.
+Da pasta do canal, o atalho é `node motor.mjs <vídeo> …`, e há mais: `fontes` e `fatos` (checagem de fatos), `conferir` (as regras antes da voz), `variedade` (o que se repete entre os vídeos do canal: o YouTube tira a monetização por "conteúdo genérico ou repetitivo"; `variedade auditar @canal` faz o placar de qualquer canal), `estado` (onde está cada vídeo), `consumo` (tokens gastos), `agendar` (garimpo da semana) e `atualizar`. A lista está no `CLAUDE.md` de cada canal.
 
 ## Checagem de fatos e modo automático
 

@@ -13,6 +13,9 @@
 //   node motor.mjs <vídeo> fontes [--url <URL>] [--texto <URL> <arquivo.txt>]  cópias das fontes da pesquisa.md (fatos/fontes/)
 //   node motor.mjs <vídeo> fatos               confere a checagem de fatos (fatos/checagem.json) contra o roteiro e as cópias
 //   node motor.mjs <vídeo> conferir            as regras do canal que dá para medir, antes da voz (libera o modo automático)
+//   node motor.mjs <vídeo> variedade           o roteiro contra a memória do canal: frase fixa, CTA, abertura, fecho, mídia repetida
+//   node motor.mjs variedade [semear]          o placar do canal (o que se repete); semear: o que já está no ar entra na memória
+//   node motor.mjs variedade auditar @canal    o placar de outro canal, pelas legendas
 //   node motor.mjs <vídeo> apagar-sobras [publicado] [--apagar]  só o final e a thumb ficam (depois do render; publicado: depois de publicar)
 //   node motor.mjs limpar [--apagar]           o que ocupa disco por causa do motor (só mostra; --apagar apaga o seguro)
 //   node motor.mjs estado [--json]             em que etapa está cada vídeo e o que espera o dono (lido do disco)
@@ -62,6 +65,8 @@ else if (primeiro === 'atualizar') rodarNoMotor([path.join(MOTOR, 'bin', 'atuali
 else if (primeiro === 'limpar') rodarNoMotor([path.join(MOTOR, 'bin', 'limpar.mjs'), AQUI, ...resto]);
 else if (primeiro === 'vozes') rodar(py, ['-I', path.join(MOTOR, 'motor', 'py', 'vozes.py'), ...resto]);
 else if (resto[0] === 'fontes') rodar(py, ['-I', path.join(MOTOR, 'motor', 'py', 'fontes.py'), video(primeiro), ...resto.slice(1)]);
+else if (primeiro === 'variedade') rodarNoMotor([path.join(MOTOR, 'bin', 'variedade.mjs'), ...(resto[0] === 'auditar' ? resto : [AQUI, ...resto])]);
+else if (resto[0] === 'variedade') rodarNoMotor([path.join(MOTOR, 'bin', 'variedade.mjs'), video(primeiro), ...resto.slice(1)]);
 else if (resto[0] === 'conferir') rodarNoMotor([path.join(MOTOR, 'bin', 'conferir.mjs'), video(primeiro), ...resto.slice(1)]);
 else if (resto[0] === 'fatos') rodarNoMotor([path.join(MOTOR, 'bin', 'fatos.mjs'), video(primeiro), ...resto.slice(1)]);
 else if (resto[0] === 'apagar-sobras' || resto[0] === 'fechar') rodarNoMotor([path.join(MOTOR, 'bin', 'apagar-sobras.mjs'), video(primeiro), ...resto.slice(1)]); // "fechar": o nome até 09/12/2026
