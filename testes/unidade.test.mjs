@@ -291,3 +291,61 @@ test('agente paises: o do motor (criar-canal) é o mesmo do molde (canais)', () 
   const ler = (...p) => fs.readFileSync(path.join(MOTOR, ...p), 'utf-8').replace(/\r\n/g, '\n');
   assert.equal(ler('.claude', 'agents', 'paises.md'), ler('molde', '.claude', 'agents', 'paises.md'));
 });
+
+test('variedade: o roteiro contra a memória do canal (frase fixa, vício, CTA, abertura, fecho, mídia, assunto)', async () => {
+  const {conferirVariedade, entradaDoRoteiro, entradaDaLegenda, midiaRepetidaNoVideo, placar, anteriores} = await import('../motor/lib/variedade.mjs');
+  const slogan = 'Abonnez-vous ici, on décortique tout pour vous.';
+  const aviso = 'Ce dossier reste général, les chiffres sont ceux de décembre.';
+  const enchimento = (i) => Array.from({length: 70}, (_, k) => `mot${i}x${k}`).join(' '); // texto de verdade tem 1.500+ palavras
+  const corpo = (i) => `${enchimento(i)} Sujet numéro ${i} : ${'la maison le jardin la voiture le bus le train la mer la montagne la ville'.split(' ').slice(i % 5, (i % 5) + 6).join(' ')} et encore ${i * 7} euros pour ${['Paul', 'Marie', 'Jean', 'Luc', 'Anne', 'Rose'][i]} qui vit à ${['Lyon', 'Nantes', 'Brest', 'Nice', 'Metz', 'Pau'][i]}.`;
+  const memoria = {videos: [0, 1, 2, 3, 4].map((i) => ({id: `v${i}`, titulo: `Retraités français : le cas ${['van', 'copro', 'voiture', 'jardin', 'impôts'][i]}`, data: `2026-12-0${i + 1}`, fonte: 'roteiro',
+    texto: `${corpo(i)} ${i < 3 ? aviso : ''} ${slogan}`, cta: [slogan], pecas: ['numero', 'mapa', 'lista', 'numero', 'carta', 'barras'],
+    midia: i === 0 || i === 1 ? [{arquivo: 'a.jpg', fonte: 'wikimedia', pagina: 'https://commons.wikimedia.org/wiki/File:A.jpg'}] : []}))};
+  const roteiro = (cta, extra = '') => ({titulo: 'Retraités français : vivre en van', beats: [
+    {id: 'b1', texto: `Un nouveau sujet sur la retraite, avec des {destaque}chiffres{/destaque} neufs. ${extra}`},
+    {id: 'pedido', cta: 'meio', texto: cta},
+    {id: 'fim', telaFinal: true, texto: 'Merci, à bientôt pour la suite.'}],
+    fx: ['numero', 'mapa', 'lista', 'numero', 'carta', 'barras'].map((tipo) => ({tipo})), fundo: [{midia: 'a.jpg', em: 0}, {midia: 'b.mp4', em: 'b1'}, {midia: 'a.jpg', em: 'fim'}]});
+  const cred = {'a.jpg': {fonte: 'wikimedia', pagina: 'https://commons.wikimedia.org/wiki/File:A.jpg'}, 'b.mp4': {fonte: 'própria'}};
+  const e = entradaDoRoteiro({id: 'novo', roteiro: roteiro(slogan, aviso), creditos: cred, data: '2026-12-10'});
+  assert.equal(e.texto.includes('{'), false); // sem os marcadores
+  assert.deepEqual(e.cta, [slogan, 'Merci, à bientôt pour la suite.']);
+  assert.deepEqual(e.midia.map((m) => m.arquivo), ['a.jpg']); // mídia própria não conta
+  const r = conferirVariedade({entrada: e, memoria});
+  const tipos = (xs) => [...new Set(xs.map((x) => x.tipo))].sort();
+  // o slogan em 5 vídeos e o aviso em 3: frase do canal; o CTA repete os recentes; a mídia já saiu em 2 vídeos
+  // (o fecho termina com o mesmo slogan, mas ele já foi apontado: o fecho é medido sem as frases apontadas)
+  assert.deepEqual(tipos(r.pendencias), ['CTA', 'frase do canal', 'mídia repetida']);
+  assert.ok(r.pendencias.some((p) => p.msg.includes('abonnez vous ici on décortique tout pour vous')));
+  // a mesma sequência de peças é aviso; "van" sai só em 1 título recente ("retraités", "français" e "cas" são do nicho)
+  assert.deepEqual(tipos(r.avisos), ['estrutura']);
+  // escrito de novo: nada pendente; "permitidas" libera um termo do nicho
+  const limpo = conferirVariedade({entrada: entradaDoRoteiro({id: 'novo', roteiro: roteiro('Si ce dossier vous a servi, le bouton rouge juste en dessous fait la différence.'), creditos: {}, data: '2026-12-10'}), memoria});
+  assert.deepEqual(limpo.pendencias, []);
+  // a liberada sai do texto, e o resto continua medido (o fim do aviso e o começo do slogan, em 3 vídeos)
+  const lib = conferirVariedade({entrada: e, memoria, permitidas: ['on décortique tout pour vous', 'ce dossier reste général']});
+  assert.deepEqual(lib.pendencias.filter((x) => x.tipo === 'frase do canal').map((x) => x.msg.split('"')[1]), ['les chiffres sont ceux de décembre abonnez vous ici']);
+  const lib2 = conferirVariedade({entrada: e, memoria, permitidas: ['on décortique tout pour vous', 'ce dossier reste général, les chiffres sont ceux de décembre']});
+  assert.deepEqual(tipos(lib2.pendencias), ['mídia repetida']);
+  // vício: expressão curta em metade dos vídeos
+  const vicio = {videos: memoria.videos.map((v, i) => ({...v, texto: `${corpo(i)} ${i < 4 ? `${['ora', 'dai', 'su', 'poi'][i]} lascia un like ci aiuta` : ''}`, cta: []}))};
+  const rv = conferirVariedade({entrada: {...e, texto: 'Storia nuova. E lascia un like, ci aiuta davvero.', cta: [], midia: []}, memoria: vicio});
+  assert.deepEqual(tipos(rv.pendencias), ['vício']);
+  // abertura igual a um vídeo recente
+  const ab = conferirVariedade({entrada: {...e, texto: `${corpo(2)} e depois algo novo`, cta: [], midia: []}, memoria: {videos: memoria.videos.map((v) => ({...v, texto: corpo(Number(v.id[1]))}))}});
+  assert.ok(ab.pendencias.some((p) => p.tipo === 'abertura'));
+  const fe = conferirVariedade({entrada: {...e, texto: `${Array.from({length: 70}, (_, k) => `novo${k}`).join(" ")} ${corpo(3)}`, cta: [], midia: []}, memoria: {videos: memoria.videos.map((v) => ({...v, texto: corpo(Number(v.id[1]))}))}});
+  assert.deepEqual(fe.pendencias.map((p) => p.tipo), ['fecho']);
+  assert.match(fe.pendencias[0].msg, /^o fecho se parece \d+% com o de v3/);
+  // a mesma mídia duas vezes no fundo, sem "repetir"
+  assert.deepEqual(midiaRepetidaNoVideo(roteiro('x').fundo), [{midia: 'a.jpg', primeira: 0, de_novo: 2}]);
+  assert.deepEqual(midiaRepetidaNoVideo([{midia: 'a.jpg'}, {midia: 'a.jpg', repetir: true}]), []);
+  // legenda do garimpo vira registro; o mesmo vídeo pelo render e pela legenda conta uma vez só
+  const leg = entradaDaLegenda('# Retraités français : le cas van\nCanal · 6 mil views · 13:02 · publicado em 20261201 · https://www.youtube.com/watch?v=AAAAAAAAAAA\nLegenda automática (fr-orig).\n\n[0:00] Un homme de 68 ans [musique] gare son van.', 'AAAAAAAAAAA');
+  assert.equal(leg.data, '2026-12-01');
+  assert.equal(leg.texto, 'Un homme de 68 ans gare son van.');
+  assert.equal(anteriores({videos: [...memoria.videos, leg]}, null).length, 5);
+  const p = placar(memoria);
+  assert.equal(p.frases[0].videos, 5);
+  assert.deepEqual(p.midia.map((m) => m.videos), [['v0', 'v1']]);
+});

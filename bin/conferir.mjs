@@ -10,6 +10,8 @@
 //   proposta   proposta.md gravada (no automático, o dono lê depois)
 //   duração    caracteres ÷ ritmo da voz (canal.json › voz.ritmo) perto da do modelo ("duracaoModelo", em segundos): 60% a 150%
 //   modelo     o roteiro não repete o modelo.txt (sequências de 6 palavras iguais; só pega a mesma língua)
+//   variedade  o roteiro não repete o canal (motor/lib/variedade.mjs): frase fixa em 3+ vídeos, vício, o CTA de um
+//              vídeo recente, abertura ou fecho parecidos, mídia já usada em 2+ vídeos
 //   fatos      a checagem de fatos sem pendência e na versão atual do roteiro (motor/lib/fatos.mjs)
 //   compilar   sem erro nem aviso, com a narração do ensaio (se houver gerado/timeline.json)
 //   crédito    o que a voz vai gerar (narrar.py --estimar) cabe no teto do canal (autonomia.tetoCaracteres) e no saldo
@@ -23,6 +25,7 @@ import path from 'node:path';
 import {abrirVideo, lerRoteiro, MOTOR, python} from '../motor/lib/caminhos.mjs';
 import {compilar} from '../motor/lib/compilar.mjs';
 import {blocosDoRoteiro, conferir as conferirFatos, normal} from '../motor/lib/fatos.mjs';
+import {conferirVariedade, entradaDaPasta, lerMemoria} from '../motor/lib/variedade.mjs';
 
 const args = process.argv.slice(2);
 const alvo = args.find((a) => !a.startsWith('--'));
@@ -56,8 +59,8 @@ else {
   else ok('pauta', `título: ${t}`);
   if (!/^https:\/\/(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/)[\w-]{11}/.test(pauta.modelo ?? '')) pend('pauta', 'sem o link do vídeo modelo (regra: toda pauta leva o link do gringo de origem)');
   const dias = pauta.inedito ? (Date.now() - new Date(`${pauta.inedito}T12:00:00`).getTime()) / 864e5 : null;
-  if (dias === null || Number.isNaN(dias)) pend('pauta', 'sem "inedito": confira o título no idioma (garimpo checar) e grave a data');
-  else if (dias > 3.5) pend('pauta', `o título foi conferido inédito há ${Math.floor(dias)} dias: confira de novo (garimpo checar)`);
+  if (dias === null || Number.isNaN(dias)) pend('pauta', 'sem "inedito": confira o título no idioma (garimpo paises ou checar) e grave a data');
+  else if (dias > 3.5) pend('pauta', `o título foi conferido inédito há ${Math.floor(dias)} dias: confira de novo (garimpo paises ou checar)`);
   else ok('pauta', `título conferido inédito em ${pauta.inedito}`);
   if (pauta.sensivel) pend('pauta', 'tema sensível (docs/DIRETRIZES.md §5): o dono decide, nunca no automático');
 }
@@ -94,6 +97,16 @@ if (arqModelo) {
   else ok('modelo', `${pct.toFixed(1)}% de sequências iguais ao modelo`);
   naoMedido.push('tradução do modelo para outra língua (a comparação só pega a mesma língua)');
 } else naoMedido.push('comparação com o modelo (sem modelo.txt)');
+
+// variedade: o roteiro contra a memória do canal (as frases fixas, o CTA, a abertura e o fecho, a mídia repetida)
+if (video.canalDir) {
+  const memoria = lerMemoria(video.canalDir);
+  const r = conferirVariedade({entrada: entradaDaPasta(dir), memoria, permitidas: canal.variedade?.permitidas});
+  if (!memoria.videos.length) ok('variedade', 'memória do canal vazia (canal novo; com vídeos no ar: node motor.mjs variedade semear)');
+  else if (r.pendencias.length) for (const p of r.pendencias) pend('variedade', `${p.tipo}: ${p.msg}`);
+  else ok('variedade', `nada repete os ${r.anteriores} vídeos da memória${r.avisos.length ? ` (${r.avisos.length} aviso(s): node motor.mjs <vídeo> variedade)` : ''}`);
+  naoMedido.push(...r.naoMedido.map((x) => `variedade: ${x}`));
+} else naoMedido.push('variedade (o vídeo não está numa pasta de canal)');
 
 // fatos
 const checagem = lerJson(path.join(dir, 'fatos', 'checagem.json'));

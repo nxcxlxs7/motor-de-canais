@@ -162,6 +162,10 @@ const renderizarIsolado = async (video, opcoes, tempDir) => {
     partesMsg = apagarPasta(partes) ? `partes apagadas (${mb} MB)` : 'não deu para apagar gerado/partes (arquivo preso); o comando limpar apaga depois';
   }
   console.log(`${video.id}: pronto em ${Math.round((Date.now() - inicio) / 1000)} s -> ${path.relative(process.cwd(), video.saida) || video.saida} (${partesMsg})`);
+  // o vídeo entra na memória do canal (a conferência de variedade dos próximos compara com ele)
+  const {registrar} = await import('./variedade.mjs');
+  const memoria = registrar(video.dir);
+  if (memoria) console.log(memoria);
 };
 
 /**

@@ -4,6 +4,19 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.7 (10/12/2026)
+
+**Para o dono do canal**
+- **Variedade: o canal não pode parecer fábrica.** Pedido do dono, depois de ver canais perderem a monetização por "conteúdo genérico ou repetitivo" (num deles, 13 de 30 vídeos fechavam com a mesma frase). Medidas as legendas dos canais do motor, o corpo e as aberturas variavam, mas as frases fixas do narrador (o slogan do pedido de inscrição, o aviso "não é conselho", o convite para comentar) se repetiam em boa parte dos vídeos, e a mesma foto voltava no mesmo vídeo.
+- **A memória do canal:** `variedade.json`, na pasta do canal, guarda de cada vídeo o texto narrado, o pedido e o fechamento, as peças e a mídia (fonte e página de origem). O render grava; o `apagar-sobras` grava se faltar e não apaga (é do canal, não do vídeo). O que já está no ar entra com `node motor.mjs variedade semear` (pelas legendas do YouTube e o `handle` do `canal.json`).
+- **O `conferir` ganhou o item "variedade"** (para o modo automático antes da voz): frase de 6 palavras já dita em 3 vídeos, expressão que está em metade dos vídeos, pedido ou fechamento com trecho de um dos 10 últimos, abertura ou fecho parecidos com um dos 10 últimos, mídia já usada em 2 vídeos. Avisos (não param): frase em 2 vídeos, trecho de 12 palavras colado, trecho que volta 3 vezes no roteiro, a mesma sequência de peças de um dos 5 últimos, o terceiro vídeo recente do mesmo assunto. Ver um vídeo: `node motor.mjs <vídeo> variedade`. Termo do nicho que precisa repetir: `canal.json` › `"variedade": {"permitidas": ["…"]}`.
+- **`node motor.mjs variedade`:** o placar do canal (frases que se repetem, parecença das aberturas e dos fechos, mídia em mais de um vídeo, assuntos). **`variedade auditar @canal`** faz o mesmo para qualquer canal, pelas legendas: serve para quem perdeu a monetização ver o que repete antes de pedir a revisão.
+- **Mídia:** o `compilar` avisa a mesma imagem ou clipe em duas cenas do vídeo (`"repetir": true` no fundo, se a volta é de propósito), e a folha do `midia` marca com faixa vermelha o que já saiu em outro vídeo do canal.
+- Regra nova no molde (`CLAUDE.md` do canal, skills `produzir` e `pautas`, `docs/DIRETRIZES.md` §2 e §8, `docs/ROTEIRO.md`): o pedido, o fechamento, o aviso e o convite para comentar são escritos de novo a cada vídeo, sem slogan na fala; a pauta do mesmo assunto não vai em sequência. O `CLAUDE.md` do canal não é sobrescrito: o `atualizar` lista a regra e os comandos para pôr à mão.
+
+**Para quem mexe no motor**
+- `garimpo canal --json` (a lista crua, para o `semear`). As legendas baixadas ficam em `cache/variedade/<canal>/`.
+
 ## 0.2.6 (10/12/2026)
 
 **Para o dono do canal**

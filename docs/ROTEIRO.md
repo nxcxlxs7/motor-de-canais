@@ -119,6 +119,7 @@ Clipes ou fotos de `midia/`, um depois do outro, com fusão entre eles e zoom le
 - **veu:** escurece o clipe para o texto aparecer (0 a 0,85; 0,3 a 0,6 é o normal).
 - **zoom:** `[de, até]` (padrão `[1.04, 1.12]`).
 - Foto (`.jpg`, `.png`) também vale. A duração dos clipes é medida sozinha (`gerado/midia.json`).
+- **repetir:** `true` numa mídia que já entrou antes no fundo, quando a volta é de propósito (retomar no fim a imagem do começo). Sem ele, o compilar avisa: a mesma imagem voltando no vídeo é o que o YouTube chama de repetitivo (10/12/2026). A mídia já usada em outro vídeo do canal sai com faixa vermelha na folha do `midia` e vira pendência do `conferir` (`docs/DIRETRIZES.md` §2).
 
 ## Peças (`fx`)
 
@@ -165,6 +166,7 @@ No roteiro:
 {"id": "fechamento", "telaFinal": true, "texto": "Das war es für heute. Schauen Sie sich eines dieser Videos an, und abonnieren Sie den Kanal, damit Sie nichts verpassen."}
 ```
 
+- **O texto muda a cada vídeo (10/12/2026).** O pedido e o fechamento são escritos de novo em cada roteiro, no tom do canal e ligados ao assunto do vídeo, sem slogan: o `conferir` aponta o trecho de 6 palavras igual a um dos 10 últimos vídeos do canal (`docs/DIRETRIZES.md` §2). O slogan da marca fica na tela final, não na fala. Vale também para o aviso ("isto não é conselho") e o convite para comentar.
 - `"cta": false` no cabeçalho desliga tudo neste vídeo; `"cta": {…}` troca só o que disser (ex.: `{"etiqueta": ["meio"]}`).
 - `"cta": {"quando": {"inicio": "b3:Lufthansa"}}` fixa o instante de uma etiqueta (qualquer tempo da tabela acima).
 - **Vídeo em sequência** (07/12/2026): `"cta": {"proximo": {"pergunta": "Warum ignorierte die Crew den ersten Alarm?", "capa": "proximo.jpg"}}`. A pergunta que este vídeo deixa aparece na tela final no lugar do slogan, depois de "Próximo vídeo:" na língua do canal (até 90 caracteres); a capa do próximo (em `midia/`, opcional) enche a moldura da esquerda, com a etiqueta "Próximo vídeo". O fechamento do narrador anuncia o mesmo. No Studio, o elemento "vídeo específico" vai por cima dessa moldura quando o próximo sair.
