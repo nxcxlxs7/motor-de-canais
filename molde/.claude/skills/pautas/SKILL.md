@@ -22,6 +22,7 @@ O canal modela hits gringos: pega um vídeo que está fazendo muitas vezes a mé
 node motor.mjs garimpo rodar                                        rodada da semana (~10 min) com pautas/garimpo/config.json
 node motor.mjs garimpo canal @handle --n 120                        vídeos de um canal pela razão (formatos que se repetem)
 node motor.mjs garimpo novos                                        canais gringos novos (até 45 dias) com estouros de 50 mil+, avaliados inteiros
+node motor.mjs garimpo vigia                                        relê os canais de um estouro só que o garimpo vigia (o rodar já relê toda semana)
 node motor.mjs garimpo paises <id> --linguas fr                     o título do hit no idioma, com o agente paises (o código confere o que ele decide)
 node motor.mjs garimpo checar "busca curta" "outra" --detalhe --janela mes [--original <id do canal de origem>]
          [--lingua fr --titulo "<título traduzido>"]               + a concorrência do tema no idioma e os títulos parecidos (≈)
@@ -32,7 +33,7 @@ node motor.mjs garimpo mecanismos @origem [@outro ...] --n 200      palavras dos
 ```
 
 - **Razão:** views do vídeo ÷ mediana dos últimos 30 vídeos do canal. Hit = razão alta com views de verdade.
-- **Relatório:** `pautas/garimpo/relatorios/AAAA-MM-DD.md` e `.json`.
+- **Relatório:** `pautas/garimpo/relatorios/AAAA-MM-DD.md` e `.json`. No fim dele, a **vigia** (10/12/2026): os canais novos de um estouro só do nicho (`pautas/garimpo/vigia.json`), relidos a cada rodada; o que "acertou de novo" sai da vigia e vale como canal para modelar.
 - **Buscas curtas:** 2 a 5 palavras-chave por busca, já escritas no idioma do canal. Frase longa traz lixo.
 - **Títulos em inglês no resultado:** sem `--lingua`, a interface vai em inglês para as views virem certas, e o YouTube mostra em inglês o título que o dono traduziu. Compare o sentido, não as palavras. Com `--lingua`, a busca vem na língua do canal (as views ainda vêm da busca em inglês) e o código confere a língua do áudio do que conta.
 
@@ -45,7 +46,7 @@ node motor.mjs garimpo mecanismos @origem [@outro ...] --n 200      palavras dos
    - sem a tragédia como isca: pauta cujo centro é morte, acidente com vítimas, desastre ou violência vai ao dono marcada "tema sensível" (`<motor>/docs/DIRETRIZES.md` §5), nunca direto para a proposta;
    - promessa que faz sentido no país do canal, com as leis, os preços e os órgãos de lá;
    - de preferência razão 10× ou mais, 50 mil views ou mais (pedido do dono, 10/12/2026: nada de vídeo com poucas views), até 7 dias, 8 a 20 min.
-   Também valem os estouros dos canais novos do nicho: o relatório `-novos` mais recente (até 7 dias; senão, `garimpo novos` em segundo plano), consistentes e promissores primeiro.
+   Também valem os estouros dos canais novos do nicho: o relatório `-novos` mais recente (até 7 dias; senão, `garimpo novos` em segundo plano), consistentes e promissores primeiro, e os marcados "acertou agora" antes dos outros. Os 50 mil dependem do tempo (regra do dono, 10/12/2026): um estouro rápido de poucos dias vale; um lento, ou que não puxou os vídeos seguintes, é "de olho" e não vira pauta-modelo. Os canais da vigia que acertaram de novo também entram.
    Sobrando poucos, diga isso em vez de forçar pauta fraca.
 3. **Achar a origem.** O hit pode ser cópia. Busque o padrão do título em inglês (`checar --detalhe --janela mes`): a versão mais antiga é a origem, e o título vem dela. Rode `canal` na origem: 3 vídeos ou mais acima da mediana com o mesmo jeito de título = formato provado; senão, é tema quente (aposta de um vídeo).
 4. **Conferir o título e a concorrência no idioma do canal: agente `paises`** (dono, 10/12/2026). Mande ao agente, em segundo plano e numa passada, os ids das origens que sobraram e o comando `node motor.mjs garimpo paises <id> --linguas <idioma do canal, 2 letras>`. Para cada origem:

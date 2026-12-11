@@ -4,6 +4,18 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.9 (10/12/2026)
+
+**Para o dono do canal**
+- **Os 50 mil views dependem do tempo.** Regra do dono: "se um canal postou um vídeo faz 5 dias e ele está com 50k, pode ser uma boa escolha; se o canal tem um mês de vida e somente 1 único vídeo postado há 3 semanas bateu 50k e o restante no máximo 100 views, não é bom para modelar, mas podemos ficar de olho". O `garimpo novos` agora dá a cada estouro o ritmo em views por dia: **rápido** (50 mil em até 10 dias), **lento** (50 mil+ devagar) ou **subindo** (menos de 50 mil, mas com até 7 dias e no ritmo). `--por-dia` muda o ritmo (padrão: 5 mil por dia).
+- **Veredito novo, "de olho":** um estouro só que é lento, ou que não puxou os vídeos seguintes (2 ou mais depois dele com mediana abaixo de 2.500 views). Não se modela. O "cedo para dizer" fica para o estouro rápido.
+- **Marca "acertou agora":** os estouros são os vídeos mais novos do canal e os de antes ficaram parados. O canal acabou de achar o formato; vem antes dos outros no mesmo veredito.
+- **Vigia dos canais:** cada canal do motor tem a sua lista (`pautas/garimpo/vigia.json`) com os canais novos do nicho que tiveram um estouro só ("cedo para dizer", "de olho", "um estouro só"). Entram pelo `novos` e pelos hits do `rodar`. O `rodar` (o garimpo agendado da semana) relê cada um: com estouro novo, o canal sai da vigia e aparece no fim do relatório, em "Acertaram de novo"; depois de 8 semanas sem nada, sai. No máximo 30 canais. É código, não agente: não gasta crédito, só uma consulta ao YouTube por canal vigiado por semana. `node motor.mjs garimpo vigia` relê na hora; `--tirar @canal` tira um.
+- As skills `pautas`, `niche-bending` e `criar-canal` usam o ritmo, o "de olho" e a vigia.
+
+**No molde (o que o `atualizar` traz)**
+- O atalho `motor.mjs` conhece o `garimpo vigia`, e as skills `pautas` e `niche-bending` estão atualizadas. O `CLAUDE.md` do canal não é trocado: na lista de comandos, a linha do garimpo ganha `vigia` (o modelo está em `molde/CLAUDE.md`).
+
 ## 0.2.8 (10/12/2026)
 
 **Para o dono do canal**

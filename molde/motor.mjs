@@ -6,6 +6,7 @@
 //   node motor.mjs garimpo rodar               garimpo da semana com a config deste canal (pautas/garimpo)
 //   node motor.mjs garimpo novos ["<busca>"...] canais gringos novos com estouros, com as buscas deste canal
 //   node motor.mjs garimpo paises <hit> [--linguas fr]  países do hit com o agente paises (em pautas/garimpo/paises/<id>/)
+//   node motor.mjs garimpo vigia [--tirar @canal]       relê os canais de um estouro só que o garimpo vigia (pautas/garimpo/vigia.json)
 //   node motor.mjs garimpo <checar|idiomas|canal|capas|legenda|comentarios|mecanismos> ...
 //   node motor.mjs midia <folha|baixar> <vídeo> ...
 //   node motor.mjs vozes <listar|amostra> ...
@@ -54,7 +55,7 @@ if (!primeiro) {
 if (primeiro === 'marca') rodarNoMotor([path.join(MOTOR, 'bin', 'marca.mjs'), AQUI, ...resto.map((r) => (/^(logo|banner|prancha|etiqueta|telafinal|cta|contraste)$/.test(r) ? r : path.resolve(AQUI, r)))]);
 else if (primeiro === 'garimpo') {
   const [cmd, ...r] = resto;
-  rodar(py, ['-I', path.join(MOTOR, 'motor', 'py', 'garimpo.py'), cmd, ...r, ...(['rodar', 'novos', 'paises'].includes(cmd) ? ['--pasta', path.join(AQUI, 'pautas', 'garimpo')] : [])]);
+  rodar(py, ['-I', path.join(MOTOR, 'motor', 'py', 'garimpo.py'), cmd, ...r, ...(['rodar', 'novos', 'paises', 'vigia'].includes(cmd) ? ['--pasta', path.join(AQUI, 'pautas', 'garimpo')] : [])]);
 } else if (primeiro === 'midia') {
   const [cmd, nome, ...r] = resto;
   rodar(py, ['-I', path.join(MOTOR, 'motor', 'py', 'midia.py'), cmd, video(nome), ...r]);

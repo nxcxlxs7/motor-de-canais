@@ -274,7 +274,7 @@ ambos = {"rodada": "R1", "de": {"estado": "livre", "descartados": [{"id": "d1", 
 c = g.conferir_paises(idiomas, ambos)
 r["ordem"] = [x["codigo"] for x in c["ranking"]]
 r["md"] = "| 1 | França (fr) |" in g.relatorio_paises(hit, idiomas, c, "2026-12-10")
-print(json.dumps(r, ensure_ascii=False))
+print(json.dumps(r))
 `;
   const r = JSON.parse(execFileSync(python(), ['-I', '-c', codigo, path.join(MOTOR, 'motor', 'py')], {encoding: 'utf-8'}));
   assert.deepEqual(r.boas, [[], []]);
@@ -394,4 +394,68 @@ print(json.dumps(r))
   assert.deepEqual(r.outro_dia, ['pip', 'yt']);
   assert.deepEqual(r.sem_internet, [['pip', 'yt'], false]); // sem internet segue com a versão que tem e tenta de novo depois
   assert.deepEqual(r.desligado, ['yt']);
+});
+
+test('garimpo: a velocidade dos estouros (rápido, lento, subindo), o "de olho" e a vigia dos canais, sem rede', async () => {
+  const {python} = await import('../motor/lib/caminhos.mjs');
+  const {execFileSync} = await import('node:child_process');
+  const codigo = String.raw`
+import json, sys, tempfile, time
+from datetime import date, timedelta
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import garimpo as g
+agora = time.time()
+def canal(cid, views, dias):
+    return {"id": cid, "nome": cid, "handle": "@" + cid, "inscritos": 1000,
+            "videos": {f"{cid}{i}": {"views": v, "ts": agora - d * 86400 - 3600, "titulo": f"t{i}", "dur": 600} for i, (v, d) in enumerate(zip(views, dias))}}
+v = lambda views, d: {"views": views, "ts": agora - d * 86400 - 3600}
+r = {}
+# 112 mil em 8 dias: rápido; 65 mil em 27: lento; 30 mil em 3: subindo; 30 mil em 10 e 8 mil em 1: nada
+r["tipos"] = [g.tipo_estouro(v(112000, 8), 50000, 5000), g.tipo_estouro(v(65000, 27), 50000, 5000), g.tipo_estouro(v(30000, 3), 50000, 5000),
+              g.tipo_estouro(v(30000, 10), 50000, 5000), g.tipo_estouro(v(8000, 1), 50000, 5000)]
+julgar = lambda c: (lambda a: [a["veredito"], a["acertou_agora"], a["motivo"].split(":")[0], a["estouros"]])(g.avaliar_canal(c, 50000, False))
+# o exemplo do dono: um vídeo de 3 semanas com 65 mil e o resto parado (de olho); 50 mil em 5 dias num canal parado (acertou agora)
+B = canal("B", [65000, 300, 120, 90, 100, 80, 150], [27, 20, 15, 10, 6, 4, 1])
+A = canal("A", [52000, 300, 200, 150], [5, 12, 19, 26])
+P = canal("P", [150000, 100, 80, 60], [21, 14, 7, 4])  # rápido, mas os 3 seguintes não saíram do lugar
+C = canal("C", [666000, 180000, 102000] + [300] * 17, [4, 3, 2] + list(range(6, 40, 2)))
+r["julgar"] = [julgar(B), julgar(A), julgar(P), julgar(C), julgar(canal("X", [600000, 80000, 2000, 51000, 900], [28, 20, 14, 7, 1]))]
+# a vigia: entram os de um estouro só; com estouro novo, saem como "acertou de novo"; 8 semanas sem nada, saem
+pasta = Path(tempfile.mkdtemp())
+achados = [g.avaliar_canal(x, 50000, False) for x in (B, A, C)]
+vigia = g.ler_vigia(pasta)
+e = g.por_na_vigia(vigia, achados, date.today().isoformat(), 50000, 5000)
+g.gravar_vigia(pasta, vigia)
+r["entraram"] = [sorted(a["id"] for a in e["entraram"]), sorted(vigia["canais"])]
+A2 = canal("A", [52000, 300, 200, 150, 70000], [12, 19, 26, 33, 4])  # uma semana depois: outro estouro
+lidos = {"A": A2, "B": B}
+g.canal = lambda cid, cache, n=30: lidos[cid]
+s = g.vigiar(pasta, {})
+r["semana"] = [[a["id"] for a in s["acertaram"]], [a["id"] for a in s["seguem"]], sorted(g.ler_vigia(pasta)["canais"])]
+r["relatorio"] = "Acertaram de novo" in "\n".join(g.secao_vigia(s))
+s = g.vigiar(pasta, {}, date.today() + timedelta(days=7 * g.VIGIA_SEMANAS))
+r["oito_semanas"] = [[a["id"] for a in s["sairam"]], g.ler_vigia(pasta)["canais"]]
+# quem estava na vigia e volta melhor no novos sai; passou do teto, sai o mais antigo
+vigia = {"canais": {"C": {"desde": "2026-11-01", "estouros": []}, "Z": {"desde": "2026-10-01", "estouros": []}}}
+e = g.por_na_vigia(vigia, [g.avaliar_canal(C, 50000, False)], "2026-12-10", 50000, 5000)
+g.VIGIA_MAX = 1
+e2 = g.por_na_vigia(vigia, [g.avaliar_canal(B, 50000, False)], "2026-12-10", 50000, 5000)
+r["promovido"] = [[a["id"] for a in e["acertaram"]], e2["cortados"], sorted(vigia["canais"])]
+print(json.dumps(r))
+`;
+  const r = JSON.parse(execFileSync(python(), ['-I', '-c', codigo, path.join(MOTOR, 'motor', 'py')], {encoding: 'utf-8'}));
+  assert.deepEqual(r.tipos, ['rápido', 'lento', 'subindo', null, null]);
+  assert.deepEqual(r.julgar, [
+    ['de olho', false, 'o único estouro é lento', 1],
+    ['cedo para dizer', true, '', 1],
+    ['de olho', false, 'o estouro não puxou os seguintes', 1],
+    ['consistente', true, '', 3],
+    ['consistente', false, '', 3], // o lento conta para o veredito do canal com mais de um estouro
+  ]);
+  assert.deepEqual(r.entraram, [['A', 'B'], ['A', 'B']]);
+  assert.deepEqual(r.semana, [['A'], ['B'], ['B']]);
+  assert.equal(r.relatorio, true);
+  assert.deepEqual(r.oito_semanas, [['B'], {}]);
+  assert.deepEqual(r.promovido, [['C'], 1, ['B']]);
 });
