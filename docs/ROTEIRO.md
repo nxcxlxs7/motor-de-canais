@@ -132,6 +132,7 @@ Clipes ou fotos de `midia/`, um depois do outro, com fusão entre eles e zoom le
 - **Cores:** `"cor": "destaque"` usa a cor do tema do canal com esse nome (`destaque`, `vermelho`, `verde`, `cinza`, `branco`, `creme`, `base`); hex também vale.
 - **Valor que troca no meio:** `{"troca": <tempo>, "antes": "…", "depois": "…"}` em qualquer propriedade (ex.: o subtítulo de uma etiqueta que muda no meio da fala).
 - Itens de listas, barras e cartas têm o próprio `em` (entram um por um, na fala).
+- **Animação (10/12/2026):** `cena`, `diagrama` e `mapa` contam como trecho animado. Com `canal.json` › `"animacao": {"cadaMinutos": 2}`, o compilar avisa cada trecho do conteúdo (até a tela final) de mais de 2 minutos sem nenhuma delas e mostra quanto do vídeo é animado. O roteiro troca com `"animacao": {"cadaMinutos": 3}` ou desliga com `"animacao": false`. Canal sem a chave: nada muda.
 
 ## Efeitos sonoros (`sons`)
 

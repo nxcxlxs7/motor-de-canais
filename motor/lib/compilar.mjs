@@ -15,11 +15,14 @@ import {conferirEstilo, estiloDoVideo, PECAS_ESTILO} from './estilo.mjs';
 import {midiaRepetidaNoVideo} from './variedade.mjs';
 
 /** Peças que o kit desenha (motor/remotion/Video.tsx, PECAS). */
-export const PECAS = ['etiqueta', 'numero', 'barras', 'lista', 'carimbo', 'titulo', 'carta', 'registro', 'calendario', 'final', 'hodometro', 'duascolunas', 'medidor', 'bordkarte', 'sitzplan', 'zitat', 'inscricao', 'telafinal', 'mapa', 'diagrama', ...PECAS_ESTILO];
+export const PECAS = ['etiqueta', 'numero', 'barras', 'lista', 'carimbo', 'titulo', 'carta', 'registro', 'calendario', 'final', 'hodometro', 'duascolunas', 'medidor', 'bordkarte', 'sitzplan', 'zitat', 'inscricao', 'telafinal', 'mapa', 'diagrama', 'cena', ...PECAS_ESTILO];
 /** Instantes da etiqueta de inscrição depois do `em` (os mesmos de ETIQUETA_T em motor/remotion/kit/cta.tsx). */
 const ETIQUETA_T = {clique: 1.4, like: 2.4};
 const DUR_ETIQUETA = 6;
 const CHAVES_DE_TEMPO = new Set(['em', 'ate', 'de', 't', 'troca']);
+/** Peças que contam como trecho animado para o canal.json › animacao (10/12/2026). */
+export const ANIMADAS = ['cena', 'diagrama', 'mapa'];
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** O mesmo normalizar do kit (motor/remotion/kit/tempo.ts): sem acento, sem pontuação, minúsculas. */
 const normalizar = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
@@ -223,6 +226,28 @@ export const compilar = (video) => {
   const {janelas, oculta: ocultaEstilo, resumo: resumoEstilo} = conferirEstilo({estilo, fx, fimConteudo: tf ? tf.em : total, avisos, pedido});
   if (estilo) estilo.janelas = janelas;
 
+  // animação (10/12/2026, pedido do dono: "quando estiver escasso de imagens/vídeo, substitui pelas suas animações"):
+  // canal.json › "animacao": {"cadaMinutos": 2} pede um trecho animado (cena, diagrama ou mapa) a cada tantos minutos
+  // do conteúdo; o roteiro troca com "animacao": {...} ou desliga com "animacao": false. Canal sem a chave: nada muda.
+  const pedidoAnim = rot.animacao === false ? null : {...(video.canal.animacao ?? {}), ...(rot.animacao && typeof rot.animacao === 'object' ? rot.animacao : {})};
+  let resumoAnimacao = null;
+  if (pedidoAnim && Number(pedidoAnim.cadaMinutos) > 0) {
+    const fimC = tf ? tf.em : total;
+    const limite = Number(pedidoAnim.cadaMinutos) * 60;
+    const trechos = fx.filter((f) => ANIMADAS.includes(f.tipo) && Number.isFinite(f.em)).map((f) => [f.em, Number.isFinite(f.ate) ? f.ate : f.em + 3]).sort((a, b) => a[0] - b[0]);
+    const buracos = [];
+    let ultimo = 0;
+    let coberto = 0;
+    for (const [a, b] of trechos) {
+      if (a - ultimo > limite) buracos.push([ultimo, a]);
+      coberto += Math.max(0, Math.min(b, fimC) - Math.max(a, ultimo));
+      ultimo = Math.max(ultimo, b);
+    }
+    if (fimC - ultimo > limite) buracos.push([ultimo, fimC]);
+    for (const [a, b] of buracos) avisos.push(`animação: de ${mmss(a)} a ${mmss(b)} (${((b - a) / 60).toFixed(1).replace('.', ',')} min) sem trecho animado; o canal pede um a cada ${pedidoAnim.cadaMinutos} min (canal.json › animacao): troque uma cena genérica ou sem imagem do assunto desse trecho por cena, diagrama ou mapa`);
+    resumoAnimacao = `${trechos.length} trecho(s) animado(s), ${Math.round((100 * coberto) / Math.max(fimC, 1))}% do conteúdo; ${buracos.length ? `${buracos.length} trecho(s) de mais de ${pedidoAnim.cadaMinutos} min sem animação` : `nenhum trecho de mais de ${pedidoAnim.cadaMinutos} min sem animação`}`;
+  }
+
   const compilado = {
     versao: 1,
     total,
@@ -240,5 +265,5 @@ export const compilar = (video) => {
   };
   const erros = avisos.filter((a) => a.includes('não sei') || a.includes('não existe') || a.includes('não está') || a.includes('vazio'));
   fs.writeFileSync(path.join(video.gerado, 'compilado.json'), JSON.stringify(compilado));
-  return {compilado, avisos, erros, resumoCta, resumoEstilo};
+  return {compilado, avisos, erros, resumoCta, resumoEstilo, resumoAnimacao};
 };

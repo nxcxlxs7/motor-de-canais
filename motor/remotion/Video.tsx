@@ -10,6 +10,7 @@ import {DeuxColonnes, Jauge, Odometre} from './kit/pecas_carro';
 import {Bordkarte, Sitzplan, Zitat} from './kit/pecas_aviacao';
 import {Inscricao, TelaFinal} from './kit/cta';
 import {Diagrama, Mapa} from './kit/pecas_mapa';
+import {Cena} from './kit/pecas_cena';
 import {aplicarEstilo, E, veuEm} from './kit/estilos';
 import {BarrasE, Cifra, Conceito, EtiquetaE, Impacto, LinhaTempo, ListaE, NumeroE, Tarja, VeuEstilo} from './kit/pecas_estilo';
 import {useFontes} from './kit/fontes';
@@ -41,6 +42,7 @@ export const PECAS: Record<string, React.FC<any>> = {
   telafinal: TelaFinal,
   mapa: Mapa,
   diagrama: Diagrama,
+  cena: Cena,
   conceito: Conceito,
   linhatempo: LinhaTempo,
   impacto: Impacto,

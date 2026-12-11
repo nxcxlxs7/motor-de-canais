@@ -22,3 +22,27 @@ for (const nome of Object.keys(CASOS)) {
     assert.equal(diferenca, null, diferenca ?? '');
   });
 }
+
+test('compilar: canal.json › animacao avisa o trecho longo sem cena, diagrama ou mapa', () => {
+  const {raiz, video, roteiro} = prepararCaso('classico');
+  raizes.push(raiz);
+  for (const m of midiasDoRoteiro(roteiro)) fs.writeFileSync(path.join(video.midia, m), '');
+  // sem a chave no canal, nada muda (nem aviso, nem resumo)
+  assert.equal(compilar(video).resumoAnimacao, null);
+  video.canal.animacao = {cadaMinutos: 0.25}; // 15 s, no piloto de ~55 s
+  const rot = JSON.parse(fs.readFileSync(video.roteiro, 'utf-8'));
+  rot.fx = [...(rot.fx ?? []), {tipo: 'cena', em: 20, ate: 26, ambiente: 'mar', atores: []}];
+  fs.writeFileSync(video.roteiro, JSON.stringify(rot));
+  const r = compilar(video);
+  const av = r.avisos.filter((a) => a.startsWith('animação:'));
+  assert.deepEqual(r.erros, []);
+  assert.equal(av.length, 2, av.join('\n'));
+  assert.match(av[0], /^animação: de 0:00 a 0:20 \(0,3 min\) sem trecho animado/);
+  assert.match(av[1], /^animação: de 0:26 a /);
+  assert.match(r.resumoAnimacao, /^1 trecho\(s\) animado\(s\), \d+% do conteúdo; 2 trecho\(s\) de mais de 0.25 min sem animação$/);
+  // o roteiro desliga
+  fs.writeFileSync(video.roteiro, JSON.stringify({...rot, animacao: false}));
+  const d = compilar(video);
+  assert.equal(d.resumoAnimacao, null);
+  assert.equal(d.avisos.filter((a) => a.startsWith('animação:')).length, 0);
+});
