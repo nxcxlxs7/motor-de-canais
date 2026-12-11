@@ -4,6 +4,13 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.8 (10/12/2026)
+
+**Para o dono do canal**
+- **O yt-dlp se atualiza sozinho.** Pedido do dono. O garimpo inteiro depende dele, e o YouTube muda de tempos em tempos: a versão velha para de funcionar até sair a nova (sai a cada 2 ou 3 semanas, e em horas quando quebra). O `instalar` só instala o que falta, então o motor ficava na versão do dia da instalação. Agora, uma vez por dia, antes da primeira consulta ao YouTube (`garimpo`, `variedade semear`, `auditar`, o garimpo agendado), o motor roda `pip install -U yt-dlp` no Python dele. A primeira consulta do dia demora uns 15 segundos a mais; as outras, nada. Sem internet, avisa e segue com a versão que tem. `MOTOR_SEM_ATUALIZAR=1` desliga.
+
+Nada muda nos canais: vale depois do `git pull` no motor.
+
 ## 0.2.7 (10/12/2026)
 
 **Para o dono do canal**

@@ -349,3 +349,49 @@ test('variedade: o roteiro contra a memória do canal (frase fixa, vício, CTA, 
   assert.equal(p.frases[0].videos, 5);
   assert.deepEqual(p.midia.map((m) => m.videos), [['v0', 'v1']]);
 });
+
+test('garimpo: o yt-dlp é atualizado uma vez por dia, antes da primeira consulta ao YouTube, sem rede', async () => {
+  const {python} = await import('../motor/lib/caminhos.mjs');
+  const {execFileSync} = await import('node:child_process');
+  const codigo = String.raw`
+import json, sys, tempfile, types
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import garimpo as g
+g.os.environ.pop("MOTOR_SEM_ATUALIZAR", None)
+chamadas, falhar = [], {"pip": False}
+def run(cmd, **kw):  # no lugar do pip e do yt-dlp: anota a ordem e não sai para a rede
+    qual = "pip" if cmd[2] == "pip" else "yt"
+    chamadas.append(qual)
+    return types.SimpleNamespace(returncode=1 if qual == "pip" and falhar["pip"] else 0, stdout="{}", stderr="sem rede")
+g.subprocess.run = run
+g.CONFERIDO = Path(tempfile.mkdtemp()) / "yt-dlp.json"
+def outra_rodada():  # outra execução do garimpo (a conferência vale por processo e por dia)
+    g._em_dia = False
+    chamadas.clear()
+r = {}
+g.yt(["-J", "a"]); g.yt(["-J", "b"])
+r["primeira"] = chamadas[:]
+outra_rodada(); g.yt(["-J"])
+r["mesmo_dia"] = chamadas[:]
+marca = json.loads(g.CONFERIDO.read_text(encoding="utf-8"))
+r["marca"] = list(marca.values()) == [g.date.today().isoformat()]
+g.CONFERIDO.write_text(json.dumps({k: "2026-01-01" for k in marca}), encoding="utf-8")
+outra_rodada(); g.yt(["-J"])
+r["outro_dia"] = chamadas[:]
+g.CONFERIDO.unlink(); falhar["pip"] = True
+outra_rodada(); g.yt(["-J"])
+r["sem_internet"] = [chamadas[:], g.CONFERIDO.exists()]
+outra_rodada(); g.os.environ["MOTOR_SEM_ATUALIZAR"] = "1"; g.yt(["-J"])
+r["desligado"] = chamadas[:]
+print(json.dumps(r))
+`;
+  const saida = execFileSync(python(), ['-I', '-c', codigo, path.join(MOTOR, 'motor', 'py')], {encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe']});
+  const r = JSON.parse(saida);
+  assert.deepEqual(r.primeira, ['pip', 'yt', 'yt']); // o pip roda uma vez, antes da primeira consulta
+  assert.deepEqual(r.mesmo_dia, ['yt']); // no mesmo dia, outra rodada não atualiza de novo
+  assert.equal(r.marca, true);
+  assert.deepEqual(r.outro_dia, ['pip', 'yt']);
+  assert.deepEqual(r.sem_internet, [['pip', 'yt'], false]); // sem internet segue com a versão que tem e tenta de novo depois
+  assert.deepEqual(r.desligado, ['yt']);
+});

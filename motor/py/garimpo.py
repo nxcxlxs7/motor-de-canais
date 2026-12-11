@@ -44,9 +44,12 @@ Como funciona: para cada busca, o YouTube devolve os vídeos mais vistos da sema
 Para cada canal que aparece, lê os 30 vídeos mais recentes (inscritos, views e data aproximada) e calcula a mediana.
 Hit = vídeo com pelo menos min_views e razao_min vezes a mediana dos outros vídeos do canal.
 As views vêm sempre com a interface em inglês: em outras línguas o yt-dlp lê "58 k" como 58.
+O yt-dlp é atualizado (pip install -U) uma vez por dia, antes da primeira consulta ao YouTube: o YouTube muda e a
+versão antiga para de funcionar. Sem internet, segue com a que tem; MOTOR_SEM_ATUALIZAR=1 desliga.
 """
 import hashlib
 import json
+import os
 import re
 import statistics
 import subprocess
@@ -55,6 +58,7 @@ import time
 import unicodedata
 import urllib.parse
 from datetime import date, datetime, timezone
+from importlib import metadata
 from pathlib import Path
 
 MOTOR_GARIMPO = Path(__file__).resolve().parent.parent / "garimpo"  # config de exemplo e linguas.json
@@ -64,11 +68,66 @@ FILTRO_VIEWS = {"semana": "CAMSBAgDEAE=", "mes": "CAMSBAgEEAE="}
 FILTRO_RELEVANCIA = {"semana": "EgQIAxAB", "mes": "EgQIBBAB", "ano": "EgQIBRAB", "tudo": "EgIQAQ=="}
 
 
+CONFERIDO = Path.home() / ".motor" / "yt-dlp.json"  # {pasta do Python: dia em que o yt-dlp dele foi conferido}
+_em_dia = False
+
+
+def versao_ytdlp() -> str:
+    try:
+        return metadata.version("yt-dlp")
+    except metadata.PackageNotFoundError:
+        return "nenhum"
+
+
+def em_dia() -> None:
+    """Uma vez por dia, antes da primeira consulta ao YouTube, atualiza o yt-dlp (pip install -U).
+
+    O YouTube muda e o yt-dlp para de funcionar até sair a versão nova (sai a cada 2 ou 3 semanas, às vezes em
+    horas quando quebra). O instalar só instala o que falta, então sem isto o motor ficava na versão do dia em que
+    foi instalado. Sem internet, avisa e segue com a que tem; MOTOR_SEM_ATUALIZAR=1 desliga.
+    """
+    global _em_dia
+    if _em_dia:
+        return
+    _em_dia = True
+    if os.environ.get("MOTOR_SEM_ATUALIZAR"):
+        return
+    hoje, chave = date.today().isoformat(), str(Path(sys.prefix).resolve())
+    try:
+        dias_conferidos = json.loads(CONFERIDO.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        dias_conferidos = {}
+    if dias_conferidos.get(chave) == hoje:
+        return
+    antes = versao_ytdlp()
+    try:
+        r = subprocess.run([sys.executable, "-m", "pip", "install", "-U", "-q", "--disable-pip-version-check", "yt-dlp"],
+                           capture_output=True, text=True, encoding="utf-8", timeout=300)
+        ok, erro = r.returncode == 0, (r.stderr or "").strip()
+    except (OSError, subprocess.TimeoutExpired) as e:
+        ok, erro = False, str(e)
+    if not ok:  # sem a marca do dia: tenta de novo na próxima consulta
+        print(f"Aviso: não deu para atualizar o yt-dlp; segue com o {antes}. ({erro[-160:]})", file=sys.stderr, flush=True)
+        return
+    dias_conferidos[chave] = hoje
+    CONFERIDO.parent.mkdir(parents=True, exist_ok=True)
+    CONFERIDO.write_text(json.dumps(dias_conferidos, indent=1), encoding="utf-8")
+    depois = versao_ytdlp()
+    if depois != antes:
+        print(f"yt-dlp atualizado: {antes} → {depois}", file=sys.stderr, flush=True)
+
+
+def yt(args: list[str]) -> subprocess.CompletedProcess:
+    """Toda consulta ao YouTube passa por aqui: o yt-dlp em dia e a saída em UTF-8."""
+    em_dia()
+    return subprocess.run([sys.executable, "-m", "yt_dlp", *args], capture_output=True, text=True, encoding="utf-8")
+
+
 def ytdlp(url: str, n: int, lang: str = "en") -> dict:
-    args = [sys.executable, "-m", "yt_dlp", "--flat-playlist", "-J", "--playlist-end", str(n),
+    args = ["--flat-playlist", "-J", "--playlist-end", str(n),
             "--extractor-args", f"youtube:lang={lang}", "--extractor-args", "youtubetab:approximate_date", url]
     for tentativa in range(3):
-        r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8")
+        r = yt(args)
         if r.returncode == 0 and r.stdout.strip():
             return json.loads(r.stdout)
         time.sleep(3 * (tentativa + 1))
@@ -292,9 +351,9 @@ def fracao(textos: list[str], padrao: re.Pattern) -> float:
 
 def ler_estouro(vid: str, n: int = 100) -> dict:
     """Do maior estouro: a língua do áudio, as views, os comentários e likes, e os n comentários mais curtidos."""
-    r = subprocess.run([sys.executable, "-m", "yt_dlp", "-J", "--skip-download", "--no-warnings", "--write-comments",
-                        "--extractor-args", f"youtube:comment_sort=top;max_comments={n},{n},0,0",
-                        f"https://www.youtube.com/watch?v={vid}"], capture_output=True, text=True, encoding="utf-8")
+    r = yt(["-J", "--skip-download", "--no-warnings", "--write-comments",
+            "--extractor-args", f"youtube:comment_sort=top;max_comments={n},{n},0,0",
+            f"https://www.youtube.com/watch?v={vid}"])
     try:
         d = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else {}
     except json.JSONDecodeError:
@@ -527,8 +586,7 @@ AUDIO: dict = {}  # id do vídeo -> língua do áudio ("en", "de-de"...; "" quan
 def lingua_audio(vid: str) -> str:
     """A língua do áudio, como o YouTube informa (uma consulta por vídeo, guardada durante a rodada)."""
     if vid not in AUDIO:
-        r = subprocess.run([sys.executable, "-m", "yt_dlp", "--skip-download", "--no-warnings", "--print", "%(language)s",
-                            f"https://www.youtube.com/watch?v={vid}"], capture_output=True, text=True, encoding="utf-8")
+        r = yt(["--skip-download", "--no-warnings", "--print", "%(language)s", f"https://www.youtube.com/watch?v={vid}"])
         linhas = (r.stdout or "").strip().splitlines()
         AUDIO[vid] = "" if r.returncode or not linhas or linhas[-1].strip() in ("NA", "None") else linhas[-1].strip().lower()
     return AUDIO[vid]
@@ -705,9 +763,9 @@ def id_video(x: str) -> str:
 
 def info_video(vid: str, extra: list[str] | None = None) -> dict:
     """Dados completos de um vídeo (yt-dlp -J, sem baixar), com 3 tentativas."""
-    args = [sys.executable, "-m", "yt_dlp", "-J", "--skip-download", "--no-warnings", *(extra or []), f"https://www.youtube.com/watch?v={vid}"]
+    args = ["-J", "--skip-download", "--no-warnings", *(extra or []), f"https://www.youtube.com/watch?v={vid}"]
     for tentativa in range(3):
-        r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8")
+        r = yt(args)
         if r.returncode == 0 and r.stdout.strip():
             return json.loads(r.stdout)
         time.sleep(5 * (tentativa + 1))
@@ -1247,6 +1305,7 @@ def paises(args: list[str]) -> None:
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     comandos = {"rodar": rodar, "novos": novos, "checar": checar, "idiomas": idiomas, "canal": ler_canal, "capas": capas,
                 "legenda": legenda, "comentarios": comentarios, "mecanismos": mecanismos, "paises": paises}
     if len(sys.argv) > 1 and sys.argv[1] in comandos:
