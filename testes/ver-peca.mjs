@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Ver uma peça do kit sem vídeo de verdade (08/12/2026): para quem cria ou mexe numa peça (agente peca-nova).
 //
-// Uso:  node testes/ver-peca.mjs <fx.json> [--caso grade|canal|classico] [--quadros 10.5,12,14] [--sem-quadros]
+// Uso:  node testes/ver-peca.mjs <fx.json> [--caso grade|canal|classico] [--quadros 10.5,12,14] [--sem-quadros] [--midia <pasta>]
 //
 // fx.json: uma peça ou uma lista, no formato do "fx" do roteiro (docs/ROTEIRO.md, "Peças"), com "em" e "ate" em
 // segundos (o piloto tem ~55 s) ou nos marcadores do piloto (testes/fixture/videos/piloto/roteiro.json).
@@ -9,6 +9,7 @@
 // em cache/ver-peca/<data-hora>/. Sem --quadros: 0,5 s depois de entrar, o meio e 0,5 s antes de sair de cada peça.
 // --sem-quadros: só compila e mostra os avisos (rápido, sem Chrome).
 // Caso: "classico" (sem estilo, as peças de sempre; padrão), "grade" (estilo grade) ou "canal" (grade com a cor do canal).
+// --midia: os arquivos da pasta vão para o midia/ do piloto (desenhos das peças que leem midia/: diagrama, mapa, cena).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -21,7 +22,7 @@ const valor = (nome) => {
   const i = args.indexOf(nome);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const arqFx = args.find((a, i) => !a.startsWith('--') && !['--caso', '--quadros'].includes(args[i - 1]));
+const arqFx = args.find((a, i) => !a.startsWith('--') && !['--caso', '--quadros', '--midia'].includes(args[i - 1]));
 const caso = valor('--caso') ?? 'classico';
 if (!arqFx || !CASOS[caso]) {
   console.error(`Uso: node testes/ver-peca.mjs <fx.json> [--caso ${Object.keys(CASOS).join('|')}] [--quadros 10.5,12]`);
@@ -45,6 +46,7 @@ async function ver() {
   rot.fx = [...(rot.fx ?? []), ...novas];
   fs.writeFileSync(video.roteiro, JSON.stringify(rot, null, 2));
   prepararMidia(video, path.join(raiz, '_midia'));
+  if (valor('--midia')) for (const n of fs.readdirSync(path.resolve(valor('--midia')))) fs.copyFileSync(path.join(path.resolve(valor('--midia')), n), path.join(video.midia, n));
 
   const {compilado, avisos, erros} = compilar(video);
   const tipos = new Set(novas.map((f) => f.tipo));

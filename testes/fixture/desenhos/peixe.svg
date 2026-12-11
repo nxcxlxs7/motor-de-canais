@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 110" width="200" height="110">
+  <!-- desenho de teste da peça cena: peixe chapado, virado para a direita -->
+  <path d="M6 12 C26 34 40 46 58 55 C40 64 26 76 6 98 C26 92 50 76 66 62 Z" fill="#F2B233"/>
+  <path d="M60 55 C80 22 130 14 160 22 C182 30 196 44 198 55 C196 66 182 80 160 88 C130 96 80 88 60 55 Z" fill="#F7C65A"/>
+  <path d="M100 26 C108 10 124 4 140 6 C132 14 128 22 126 26 Z" fill="#E09A20"/>
+  <path d="M96 40 L100 70 M120 34 L124 76" stroke="#E09A20" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="170" cy="48" r="6" fill="#101820"/>
+  <circle cx="171.5" cy="46.5" r="1.8" fill="#FFFFFF"/>
+</svg>

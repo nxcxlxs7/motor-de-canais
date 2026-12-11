@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 240" width="600" height="240">
+  <!-- desenho de teste da peça cena: tubarão chapado, virado para a direita, a cauda à esquerda -->
+  <path d="M8 46 C40 80 70 104 112 116 C70 130 38 160 14 206 C70 186 118 160 150 132 Z" fill="#5C7A8E"/>
+  <path d="M300 92 C318 46 338 18 362 6 C362 40 372 74 392 96 Z" fill="#4E6B7E"/>
+  <path d="M118 120 C170 84 270 70 380 76 C470 80 540 98 590 124 C548 150 470 168 380 170 C270 174 170 160 118 120 Z" fill="#6A8BA0"/>
+  <path d="M150 132 C230 150 330 162 430 158 C500 155 556 142 590 124 C548 156 470 176 380 178 C290 180 210 166 150 132 Z" fill="#EEF3F6"/>
+  <path d="M330 150 C320 186 296 214 262 232 C300 224 340 200 368 158 Z" fill="#4E6B7E"/>
+  <path d="M196 140 C206 154 214 164 226 172 L206 150 Z" fill="#4E6B7E"/>
+  <g stroke="#3D5566" stroke-width="3" stroke-linecap="round" fill="none">
+    <path d="M462 108 C458 120 458 132 462 142"/>
+    <path d="M476 106 C472 118 472 132 476 144"/>
+    <path d="M490 104 C486 118 486 132 490 146"/>
+  </g>
+  <circle cx="534" cy="112" r="7" fill="#101820"/>
+  <circle cx="536" cy="110" r="2" fill="#FFFFFF"/>
+  <path d="M548 138 C560 140 572 136 582 130" stroke="#3D5566" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

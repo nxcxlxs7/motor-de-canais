@@ -4,6 +4,20 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.10 (10/12/2026)
+
+**Para o dono do canal**
+- **Animação no lugar do genérico.** Pedido do dono: "quando estiver escasso de imagens/vídeo, substitui pelas suas animações; senti falta de animações nos vídeos do oceano". Num vídeo de 22 minutos sobre tubarões, de 30 quadros (um a cada 45 s), 1 era animação e uns 10 eram mar ou costa genéricos, usados onde faltou imagem do assunto. Com a regra da variedade (a mesma imagem não volta em outro vídeo), vai faltar mídia cada vez mais.
+- **Peça nova, a `cena`:** animação 2D em tela cheia. O ambiente é desenhado pela peça (mar com raios de luz e bolhas, abismo com neve marinha, céu com nuvens ou fundo liso, com chão opcional) e os desenhos do canal (`midia/`, SVG chapado virado para a direita) andam por caminhos em curva, com a cauda que ondula, o corpo que flutua, o rastro da rota e um rótulo que acompanha. A câmera muda de enquadramento ou segue um desenho. Serve a qualquer canal: o bicho nadando, a rota do tubarão, o carro na estrada (`"cauda": false`).
+- **Regra no molde** (skill `produzir` e `CLAUDE.md` do canal): cena sem mídia do assunto, ou cuja fala explica o que a filmagem não mostra (rota, comportamento, tamanho, comparação), vira `cena`, `diagrama` ou `mapa`, não mar, céu ou cidade genéricos.
+- **Aviso no `compilar`:** com `canal.json` › `"animacao": {"cadaMinutos": 2}`, cada trecho do conteúdo de mais de 2 minutos sem animação vira aviso, e o resumo diz quanto do vídeo é animado. O roteiro troca com `"animacao": {...}` ou desliga com `"animacao": false`. Canal sem a chave: nada muda.
+
+**No molde (o que o `atualizar` traz)**
+- A skill `produzir` com a regra. O `CLAUDE.md` do canal não é trocado: a regra "Animação no lugar do genérico" vai à mão (o modelo está em `molde/CLAUDE.md`).
+
+**Para quem mexe no motor**
+- `node testes/ver-peca.mjs <fx.json> --midia <pasta>` leva desenhos para o piloto de teste (peças que leem `midia/`). Desenhos de teste em `testes/fixture/desenhos/`.
+
 ## 0.2.9 (10/12/2026)
 
 **Para o dono do canal**

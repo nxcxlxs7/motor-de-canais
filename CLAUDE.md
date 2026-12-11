@@ -6,7 +6,7 @@ Motor que cria canais de YouTube de qualquer nicho e faz os vídeos, renderizado
 
 > **Se a pessoa quer criar um canal** ("quero um canal de…", "acha uma oportunidade", "quero modelar este canal"), use a skill `criar-canal`. Ela conduz: oportunidade e idioma (garimpo) → marca → pasta do canal → YouTube → primeiro vídeo. Os vídeos são feitos depois, de dentro da pasta do canal (skills `pautas` e `produzir`).
 
-**Estado (10/12/2026):** fase 2, versão 0.2.9. Funcionam o motor geral (vídeo a partir de `roteiro.json`), o garimpo (também agendado), a mídia com crédito, as vozes, a marca (com contraste), as capas, o `novo-canal` e o `atualizar` dos canais, a checagem de fatos, a conferência de variedade, o modo automático (`docs/AUTONOMIA.md`), o estado e o consumo de cada canal, e os testes (`npm.cmd test`). Ainda não estão aqui: o motor de mapa de satélite e o render em outra máquina. O plano completo (fases, pasta do canal, GitHub, memória no render) está em `docs/PLANO.md`, só na máquina do dono.
+**Estado (10/12/2026):** fase 2, versão 0.2.10. Funcionam o motor geral (vídeo a partir de `roteiro.json`), o garimpo (também agendado), a mídia com crédito, as vozes, a marca (com contraste), as capas, o `novo-canal` e o `atualizar` dos canais, a checagem de fatos, a conferência de variedade, o modo automático (`docs/AUTONOMIA.md`), o estado e o consumo de cada canal, e os testes (`npm.cmd test`). Ainda não estão aqui: o motor de mapa de satélite e o render em outra máquina. O plano completo (fases, pasta do canal, GitHub, memória no render) está em `docs/PLANO.md`, só na máquina do dono.
 
 **No GitHub (público desde 07/12/2026):** https://github.com/nxcxlxs7/motor-de-canais. Quem baixou atualiza com `git pull`.
 
@@ -45,7 +45,7 @@ Motor que cria canais de YouTube de qualquer nicho e faz os vídeos, renderizado
 - `motor/py/vozes.py`: listar vozes por idioma e gerar amostras.
 - `motor/lib/`: `caminhos.mjs` (canal, vídeo, Python, ffmpeg), `compilar.mjs` (tempos e avisos), `render.mjs` (partes, áudio, folha de quadros), `leve.mjs` (memória).
 - `motor/py/`: `narrar.py` (ElevenLabs ou Edge, com cache; `"aparar": true` corta o silêncio das pontas de cada bloco), `trilha.py` (música sintetizada).
-- `motor/remotion/`: `Video.tsx` (a composição genérica), `kit/` (as peças), `tipos.ts`.
+- `motor/remotion/`: `Video.tsx` (a composição genérica), `kit/` (as peças; desde 10/12/2026, a `cena`, animação 2D com ambiente desenhado e desenhos que andam, para a cena sem imagem do assunto), `tipos.ts`. Com `canal.json` › `animacao.cadaMinutos`, o compilar avisa o trecho longo sem `cena`, `diagrama` ou `mapa`.
 - Estilos de sobreposição (07/12/2026, o jeito "VidRush"; `"estilo"` no roteiro ou no `canal.json`): a tabela em `motor/remotion/kit/estilos.json`, as peças em `kit/pecas_estilo.tsx`, o movimento em `kit/estilos.ts` e a conferência da cobertura em `motor/lib/estilo.mjs`. Vídeo sem estilo não muda.
 - `motor/assets/sons/`: efeitos sonoros fixos.
 - `docs/ROTEIRO.md`: o formato do roteiro.
