@@ -5,10 +5,15 @@ Uso (de qualquer pasta; o python é o do .venv do motor):
       roda as buscas da config e grava o relatório do dia. A pasta guarda config.json, estado.json e relatorios/:
       a de um canal é <canal>/pautas/garimpo; sem --pasta, a da descoberta (~/.motor/garimpo). Sem config.json
       na pasta, começa com a do motor (motor/garimpo/config.json).
-  garimpo.py novos ["<busca>" ...] [--pasta <dir>] [--dias 45] [--min-views 50000] [--por-busca 30]
+  garimpo.py novos ["<busca>" ...] [--pasta <dir>] [--dias 45] [--min-views 50000] [--por-dia 5000] [--por-busca 30]
       canais novos para modelar (10/12/2026): vídeos do último mês com 50 mil+ views nas buscas (sem buscas, as da
-      config), e de cada canal a idade (vídeo longo mais antigo), o ritmo, os estouros e o veredito: consistente,
-      promissor, cedo para dizer ou um estouro só. Grava <pasta>/relatorios/AAAA-MM-DD-novos.md e .json
+      config), e de cada canal a idade (vídeo longo mais antigo), o ritmo, os estouros (rápido, lento ou subindo, pelas
+      views por dia) e o veredito: consistente, promissor, cedo para dizer, de olho ou um estouro só ("acertou agora"
+      marca o canal que acabou de achar o formato). Os de um estouro só entram na vigia. Grava
+      <pasta>/relatorios/AAAA-MM-DD-novos.md e .json
+  garimpo.py vigia [--pasta <dir>] [--tirar <@handle | id>]
+      relê os canais da vigia (<pasta>/vigia.json): estouro novo, o canal sai e aparece como "acertou de novo"; 8 semanas
+      sem, sai. O rodar faz o mesmo toda vez (o garimpo agendado da semana) e põe na vigia os canais novos dos hits
   garimpo.py checar "<busca>" ["<outra busca>" ...] [--janela ano|mes|semana|tudo] [--original <id do canal>] [--detalhe]
                     [--lingua de] [--titulo "<título traduzido>"] [--titulo-original "<título do gringo>"]
       procura um tema em outro idioma (a busca já vai escrita na língua) e lista o que existe, com views;
@@ -262,10 +267,27 @@ def rodar(args: list[str]) -> None:
         info["mediana"] = h["mediana"]
     estado["ultima_rodada"] = hoje
     arq_estado.write_text(json.dumps(estado, ensure_ascii=False, indent=1), encoding="utf-8")
+    # vigia (10/12/2026): relê os canais de um estouro só; depois, os canais novos dos hits de hoje (lista de menos
+    # de 30 vídeos, o mais antigo com até 45 dias) que têm um estouro só entram
+    print("vigia: relendo os canais de olho...", flush=True)
+    r_vigia = vigiar(PASTA, cache)
+    novos_canais = []
+    for cid in {h["canal_id"] for h in hits}:
+        c = canal(cid, cache)
+        idades = [dias(v["ts"]) for v in c["videos"].values() if v.get("ts")]
+        if len(c["videos"]) < 30 and idades and max(idades) <= 45:
+            novos_canais.append(avaliar_canal(c, MIN_VIEWS_NOVOS, False))
+    vigia = ler_vigia(PASTA)
+    entrada = por_na_vigia(vigia, novos_canais, hoje, MIN_VIEWS_NOVOS, MIN_VIEWS_NOVOS / 10)
+    gravar_vigia(PASTA, vigia)
+    r_vigia["entraram"], r_vigia["cortados"] = entrada["entraram"], entrada["cortados"]
+    r_vigia["acertaram"] += entrada["acertaram"]
     (PASTA / "relatorios").mkdir(exist_ok=True)
     (PASTA / "relatorios" / f"{hoje}.json").write_text(json.dumps(hits, ensure_ascii=False, indent=1), encoding="utf-8")
-    (PASTA / "relatorios" / f"{hoje}.md").write_text(relatorio(hoje, hits, cfg, len(candidatos)), encoding="utf-8")
-    print(f"{len(hits)} hits ({sum(h['novo'] for h in hits)} novos) -> {PASTA / 'relatorios' / f'{hoje}.md'}")
+    md = relatorio(hoje, hits, cfg, len(candidatos)) + "\n" + "\n".join(secao_vigia(r_vigia)) + "\n"
+    (PASTA / "relatorios" / f"{hoje}.md").write_text(md, encoding="utf-8")
+    print(f"{len(hits)} hits ({sum(h['novo'] for h in hits)} novos); vigia: {len(r_vigia['acertaram'])} acertaram de novo, "
+          f"{len(r_vigia['entraram'])} entraram, {len(vigia['canais'])} no total -> {PASTA / 'relatorios' / f'{hoje}.md'}")
 
 
 def linha(h: dict) -> str:
@@ -321,7 +343,17 @@ def mmss(s) -> str:
 # teve apenas 1 estouro e está postando vídeos todos os dias há 1 mês e não acertou mais nada, fica complicado de
 # modelar". O "rodar" acha vídeos que fazem várias vezes a mediana de canais de qualquer idade (bom para a pauta da
 # semana de um canal que já existe); o "novos" acha o canal para modelar inteiro.
-ORDEM_VEREDITO = ["consistente", "promissor", "cedo para dizer", "um estouro só"]
+#
+# Velocidade (10/12/2026, noite). Regra do dono: "as 50k de views, isso varia. Se um canal postou um vídeo faz 5 dias e
+# ele está com 50k, pode ser uma boa escolha; se o canal tem um mês de vida e somente 1 único vídeo postado há 3 semanas
+# bateu 50k e o restante no máximo 100 views, esse canal não é bom para modelar, mas podemos ficar de olho". Cada
+# estouro tem um ritmo (views por dia desde a postagem): rápido, lento (50 mil+ devagar) ou subindo (menos de 50 mil,
+# mas em até 7 dias e no ritmo de quem passa dos 50 mil em 10). Um estouro só, lento ou sem puxar os vídeos seguintes,
+# é "de olho": não se modela, vai para a vigia (vigia.json), que relê o canal toda semana.
+ORDEM_VEREDITO = ["consistente", "promissor", "cedo para dizer", "de olho", "um estouro só"]
+VIGIAR = ("cedo para dizer", "de olho", "um estouro só")  # um estouro, sem prova ainda: a vigia relê toda semana
+VIGIA_SEMANAS, VIGIA_MAX = 8, 30  # sem estouro novo em 8 semanas, sai; mais de 30 canais, saem os mais antigos
+MIN_VIEWS_NOVOS = 50000
 
 # Público mais velho (10/12/2026). Pedido do dono: "preferência em achar canais focados para o público mais velho, é um
 # público mais fácil de fisgar e mais fiel (assiste completo, comenta)", sem se limitar a ele: é preferência na ordem,
@@ -378,21 +410,71 @@ def veredito(n_videos: int, n_estouros: int) -> str:
     return "um estouro só" if n_estouros == 1 else "sem estouro"
 
 
-def avaliar_canal(c: dict, min_views: int, cortada: bool) -> dict:
-    """Idade (pelo vídeo longo mais antigo da lista), ritmo, estouros e veredito de um canal lido por canal()."""
+def ritmo(v: dict) -> float | None:
+    """Views por dia desde a postagem (a data do YouTube é aproximada: "2 weeks ago" vale 14 dias)."""
+    idade = dias(v.get("ts"))
+    return None if idade is None or v.get("views") is None else v["views"] / max(idade, 1)
+
+
+def tipo_estouro(v: dict, min_views: int, por_dia: float) -> str | None:
+    """rápido (min_views+ no ritmo de por_dia), lento (min_views+ abaixo do ritmo), subindo (menos de min_views, mas em
+    até 7 dias, com um quinto dele e no ritmo) ou None. Sem data, o vídeo de min_views+ conta como antes (rápido)."""
+    views, r = v.get("views") or 0, ritmo(v)
+    if views >= min_views:
+        return "lento" if r is not None and r < por_dia else "rápido"
+    if r is not None and dias(v.get("ts")) <= 7 and views >= min_views / 5 and r >= por_dia:
+        return "subindo"
+    return None
+
+
+def julgar(vids: list[dict], estouros: list[dict], min_views: int) -> tuple[str, bool, str]:
+    """O veredito com a velocidade: (veredito, acertou agora, motivo do "de olho").
+
+    Um estouro só que é lento, ou que não puxou os vídeos seguintes (2 ou mais depois dele, com 3 dias ou mais, e a
+    mediana abaixo de um vigésimo de min_views), vira "de olho". "Acertou agora": os estouros são os vídeos mais novos
+    (com no máximo um vídeo entre eles) e os 3 ou mais de antes ficaram abaixo de um vigésimo de min_views: o canal
+    acabou de achar o formato."""
+    v = veredito(len(vids), len(estouros))
+    motivo = ""
+    datados = sorted([x for x in vids if x.get("ts")], key=lambda x: -x["ts"])  # o mais novo primeiro
+    if v == "cedo para dizer":
+        e = estouros[0]
+        depois = [x for x in datados if e.get("ts") and x["ts"] > e["ts"] and (dias(x["ts"]) or 0) >= 3 and x.get("views") is not None]
+        med = statistics.median(x["views"] for x in depois) if depois else None
+        if e["tipo"] == "lento":
+            v, motivo = "de olho", f"o único estouro é lento: {k(e['views'])} em {dias(e['ts'])} dias ({k(round(ritmo(e)))}/dia)"
+        elif len(depois) >= 2 and med < min_views / 20:
+            v, motivo = "de olho", f"o estouro não puxou os seguintes: {len(depois)} vídeos depois dele, mediana {k(round(med))}"
+    agora = False
+    ids = {x["id"] for x in estouros}
+    if v != "de olho" and ids and ids <= {x["id"] for x in datados[:len(ids) + 1]}:
+        primeiro = min(x["ts"] for x in datados if x["id"] in ids)
+        antes = [x["views"] for x in datados if x["ts"] < primeiro and x.get("views") is not None]
+        agora = len(antes) >= 3 and statistics.median(antes) < min_views / 20
+    return v, agora, motivo
+
+
+def avaliar_canal(c: dict, min_views: int, cortada: bool, por_dia: float | None = None) -> dict:
+    """Idade (pelo vídeo longo mais antigo da lista), ritmo, estouros e veredito de um canal lido por canal().
+    por_dia: o ritmo de um estouro rápido (padrão: min_views em 10 dias)."""
+    por_dia = por_dia or min_views / 10
     vids = [{"id": k_, **v} for k_, v in c["videos"].items()]
+    for v in vids:
+        v["tipo"] = tipo_estouro(v, min_views, por_dia)
     idades = [dias(v["ts"]) for v in vids if v.get("ts")]
     idade = max(idades) if idades else None
-    estouros = sorted([v for v in vids if (v.get("views") or 0) >= min_views], key=lambda v: -v["views"])
+    estouros = sorted([v for v in vids if v["tipo"]], key=lambda v: -(v["views"] or 0))
     views = [v["views"] for v in vids if v.get("views")]
     semanas = max((idade or 7) / 7, 1)
+    v, agora, motivo = julgar(vids, estouros, min_views)
     return {"id": c["id"], "nome": c["nome"], "handle": c["handle"], "inscritos": c["inscritos"], "idade_dias": idade,
             "lista_cortada": cortada, "videos": len(vids), "por_semana": round(len(vids) / semanas, 1),
-            "estouros": len(estouros), "taxa": round(len(estouros) / len(vids), 2) if vids else 0,
+            "estouros": len(estouros), "estouro_ids": [x["id"] for x in estouros], "taxa": round(len(estouros) / len(vids), 2) if vids else 0,
             "mediana": round(statistics.median(views)) if views else None, "soma": sum(views),
-            "top": [{"id": v["id"], "titulo": v.get("titulo"), "views": v["views"], "idade_dias": dias(v.get("ts")), "dur": v.get("dur")}
-                    for v in estouros[:5]],
-            "veredito": veredito(len(vids), len(estouros)), "titulos_velho": fracao([v.get("titulo") or "" for v in vids], TITULO_VELHO)}
+            "top": [{"id": x["id"], "titulo": x.get("titulo"), "views": x["views"], "idade_dias": dias(x.get("ts")), "dur": x.get("dur"),
+                     "por_dia": round(ritmo(x)) if ritmo(x) is not None else None, "tipo": x["tipo"]} for x in estouros[:5]],
+            "veredito": v, "acertou_agora": agora, "motivo": motivo,
+            "titulos_velho": fracao([x.get("titulo") or "" for x in vids], TITULO_VELHO)}
 
 
 def ler_novo(cid: str, dias_max: int) -> tuple[dict | None, dict]:
@@ -410,14 +492,15 @@ def ler_novo(cid: str, dias_max: int) -> tuple[dict | None, dict]:
 def novos(args: list[str]) -> None:
     from concurrent.futures import ThreadPoolExecutor
     global PASTA
-    buscas, ops = opcoes(args, ("--pasta", "--dias", "--min-views", "--por-busca"))
+    buscas, ops = opcoes(args, ("--pasta", "--dias", "--min-views", "--por-busca", "--por-dia"))
     if ops.get("--pasta"):
         PASTA = Path(ops["--pasta"]).resolve()
     PASTA.mkdir(parents=True, exist_ok=True)
     arq_cfg = PASTA / "config.json" if (PASTA / "config.json").exists() else MOTOR_GARIMPO / "config.json"
     cfg = json.loads(arq_cfg.read_text(encoding="utf-8"))
     dias_max = int(ops.get("--dias", 45))
-    min_views = int(ops.get("--min-views", 50000))
+    min_views = int(ops.get("--min-views", MIN_VIEWS_NOVOS))
+    por_dia = int(ops.get("--por-dia", min_views // 10))  # estouro rápido: min_views em 10 dias
     por_busca = int(ops.get("--por-busca", 30))
     pedidos = [("busca", q) for q in buscas] or [(nicho, q) for nicho, qs in cfg["nichos"].items() for q in qs]
     # 1. vídeos do último mês com min_views ou mais (o YouTube ordena por views; "semana" pega o que acabou de subir)
@@ -446,7 +529,7 @@ def novos(args: list[str]) -> None:
         for cid, c, extra in pool.map(um, canais):
             if not c or not c["videos"]:
                 continue
-            a = avaliar_canal(c, min_views, extra.get("cortada", False))
+            a = avaliar_canal(c, min_views, extra.get("cortada", False), por_dia)
             if a["idade_dias"] is None or a["idade_dias"] > dias_max:
                 fora["velhos"] += 1
             elif (a["inscritos"] or 0) > cfg.get("max_inscritos", 10**9):
@@ -466,29 +549,46 @@ def novos(args: list[str]) -> None:
             a["comentarios_lidos"] = len(e["textos"])
             a["publico_velho"] = a["titulos_velho"] >= VELHO_TITULOS or (len(e["textos"]) >= 20 and a["comentarios_velho"] >= VELHO_COMENTARIOS)
     # dentro de cada veredito, o público mais velho vem primeiro (preferência do dono, não filtro)
+    # dentro do veredito, depois do público mais velho, o canal que acabou de achar o formato
     achados.sort(key=lambda a: (ORDEM_VEREDITO.index(a["veredito"]) if a["veredito"] in ORDEM_VEREDITO else 9,
-                                not a.get("publico_velho"), -a["estouros"], -a["soma"]))
+                                not a.get("publico_velho"), not a.get("acertou_agora"), -a["estouros"], -a["soma"]))
     hoje = date.today().isoformat()
+    vigia = ler_vigia(PASTA)  # os de um estouro só entram na vigia; os que já estavam e melhoraram saem
+    r_vigia = por_na_vigia(vigia, achados, hoje, min_views, por_dia)
+    gravar_vigia(PASTA, vigia)
     (PASTA / "relatorios").mkdir(exist_ok=True)
     base = PASTA / "relatorios" / f"{hoje}-novos"
     base.with_suffix(".json").write_text(json.dumps(achados, ensure_ascii=False, indent=1), encoding="utf-8")
-    base.with_suffix(".md").write_text(relatorio_novos(hoje, achados, dias_max, min_views, len(canais), fora), encoding="utf-8")
+    base.with_suffix(".md").write_text(relatorio_novos(hoje, achados, dias_max, min_views, len(canais), fora, por_dia, r_vigia), encoding="utf-8")
     contagem = {v: sum(a["veredito"] == v for a in achados) for v in ORDEM_VEREDITO}
     print(f"{len(achados)} canais com até {dias_max} dias e estouro de {k(min_views)}+ ({', '.join(f'{n} {v}' for v, n in contagem.items() if n)}; "
-          f"{sum(bool(a.get('publico_velho')) for a in achados)} do público mais velho) -> {base.with_suffix('.md')}")
+          f"{sum(bool(a.get('publico_velho')) for a in achados)} do público mais velho; {sum(bool(a.get('acertou_agora')) for a in achados)} acertaram agora; "
+          f"vigia: {len(r_vigia['entraram'])} entraram, {len(vigia['canais'])} no total) -> {base.with_suffix('.md')}")
 
 
-def relatorio_novos(hoje: str, achados: list, dias_max: int, min_views: int, n_canais: int, fora: dict | None = None) -> str:
-    def link_canal(a):
-        return f"https://www.youtube.com/{a['handle']}" if a["handle"] else f"https://www.youtube.com/channel/{a['id']}"
+def link_canal(a: dict) -> str:
+    return f"https://www.youtube.com/{a['handle']}" if a.get("handle") else f"https://www.youtube.com/channel/{a['id']}"
+
+
+def linha_estouro(t: dict) -> str:
+    ritmo_ = f" · {k(t['por_dia'])}/dia ({t['tipo']})" if t.get("por_dia") is not None and t.get("tipo") else ""
+    return f"- {k(t['views'])} · {t['idade_dias']} d{ritmo_} · {mmss(t['dur'])} · [{t['titulo']}](https://www.youtube.com/watch?v={t['id']})"
+
+
+def relatorio_novos(hoje: str, achados: list, dias_max: int, min_views: int, n_canais: int, fora: dict | None = None,
+                    por_dia: float | None = None, r_vigia: dict | None = None) -> str:
+    por_dia = por_dia or min_views / 10
     partes = [f"# Canais novos com estouros, {hoje}", "",
               f"{n_canais} canais apareceram com vídeos de {k(min_views)}+ views no último mês; {len(achados)} têm até {dias_max} dias "
               f"(pelo vídeo longo mais antigo; a data do YouTube é aproximada: \"1 month ago\" vale de 30 a 59 dias).",
               "Ficaram de fora: " + ", ".join(f"{n} {m}" for m, n in (fora or {}).items() if n) + " (grandes = acima de max_inscritos; "
               "postam demais = 150 vídeos longos no mês, redação ou TV)." if fora and any(fora.values()) else "",
-              f"Estouro = vídeo com {k(min_views)}+ views. Veredito: **consistente** (3 estouros ou mais em 10% dos vídeos ou mais, ou 2 em até 6 vídeos), "
-              "**promissor** (2 ou mais, sem a taxa), **cedo para dizer** (1 em menos de 10 vídeos), **um estouro só** (1 em 10 vídeos ou mais: "
-              "posta muito e acertou uma vez, difícil de modelar).",
+              f"Estouro = vídeo com {k(min_views)}+ views (**rápido**: {k(por_dia)}+ views por dia desde a postagem; **lento**: abaixo disso) "
+              f"ou **subindo** (menos de {k(min_views)}, mas com até 7 dias, {k(min_views // 5)}+ e {k(por_dia)}+ por dia). "
+              "Veredito: **consistente** (3 estouros ou mais em 10% dos vídeos ou mais, ou 2 em até 6 vídeos), **promissor** (2 ou mais, sem a taxa), "
+              "**cedo para dizer** (1 rápido em menos de 10 vídeos: pode ser boa escolha), **de olho** (1 só, lento ou sem puxar os vídeos "
+              "seguintes: não se modela, vai para a vigia), **um estouro só** (1 em 10 vídeos ou mais: posta muito e acertou uma vez). "
+              "**Acertou agora**: os estouros são os vídeos mais novos e os de antes ficaram parados (o canal acabou de achar o formato).",
               f"**Público mais velho** (preferência do dono: fisga mais fácil, assiste até o fim, comenta): {round(100 * VELHO_TITULOS)}% dos títulos "
               f"do canal falam de idade, aposentadoria, netos..., ou {round(100 * VELHO_COMENTARIOS)}% dos comentários mais curtidos do maior estouro "
               "dizem a idade de quem comenta. Vem primeiro dentro de cada veredito; os outros canais continuam na lista.", ""]
@@ -500,19 +600,149 @@ def relatorio_novos(hoje: str, achados: list, dias_max: int, min_views: int, n_c
         for a in grupo:
             idade = f"{a['idade_dias']} dias"
             lingua = f" · áudio: {a['lingua']}" if a.get("lingua") else ""
-            partes.append(f"### [{a['nome']}]({link_canal(a)})" + (" · público mais velho" if a.get("publico_velho") else ""))
+            partes.append(f"### [{a['nome']}]({link_canal(a)})" + (" · público mais velho" if a.get("publico_velho") else "")
+                          + (" · acertou agora" if a.get("acertou_agora") else ""))
             partes.append(f"{k(a['inscritos'])} inscritos · {idade} · {a['videos']} vídeos longos ({a['por_semana']}/semana) · "
                           f"{a['estouros']} estouro(s) ({round(100 * a['taxa'])}% dos vídeos) · mediana {k(a['mediana'])} · "
                           f"achado em: {', '.join(a['buscas'])}{lingua} · sinais de público velho: {round(100 * a.get('titulos_velho', 0))}% dos títulos, "
                           f"{round(100 * a.get('comentarios_velho', 0))}% de {a.get('comentarios_lidos', 0)} comentários")
+            if a.get("motivo"):
+                partes.append(f"De olho: {a['motivo']}.")
             partes.append("")
-            for t in a["top"]:
-                partes.append(f"- {k(t['views'])} · {t['idade_dias']} d · {mmss(t['dur'])} · [{t['titulo']}](https://www.youtube.com/watch?v={t['id']})")
+            partes += [linha_estouro(t) for t in a["top"]]
             partes.append("")
+    if r_vigia:
+        partes += secao_vigia(r_vigia)
     partes += ["## Próximo passo", "",
                "Para cada canal escolhido: `garimpo.py canal <@handle> --n 120` (os formatos) e `garimpo.py idiomas <buscas.json>` "
                "nos estouros dele (os países onde o título ainda está livre, com pouca concorrência e RPM alto)."]
     return "\n".join(partes) + "\n"
+
+
+# --- Vigia (10/12/2026) ---------------------------------------------------------------------------------------------
+# Pedido do dono: "podemos ficar de olho, inclusive daria para fazer um agente que fica de olho em canais do nicho
+# específico para cada canal/criador". É código, não agente (medir views é conta). Cada pasta do garimpo (a de um
+# canal, pautas/garimpo, ou a da descoberta, ~/.motor/garimpo) tem a sua vigia.json: os canais de um estouro só que o
+# novos e o rodar acharam nas buscas daquele nicho. O rodar (o garimpo agendado da semana) e o comando vigia releem
+# cada um: com estouro novo, o canal sai da vigia e aparece no relatório ("acertou de novo"); 8 semanas sem, sai.
+
+
+def ler_vigia(pasta: Path) -> dict:
+    try:
+        v = json.loads((pasta / "vigia.json").read_text(encoding="utf-8"))
+        return v if isinstance(v.get("canais"), dict) else {"canais": {}}
+    except (OSError, ValueError, AttributeError):
+        return {"canais": {}}
+
+
+def gravar_vigia(pasta: Path, vigia: dict) -> None:
+    pasta.mkdir(parents=True, exist_ok=True)
+    (pasta / "vigia.json").write_text(json.dumps(vigia, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def por_na_vigia(vigia: dict, achados: list[dict], hoje: str, min_views: int, por_dia: float) -> dict:
+    """Os canais de um estouro só entram (ou têm os dados renovados); os que estavam e agora têm veredito melhor saem.
+    Passou de VIGIA_MAX, saem os mais antigos."""
+    entraram, promovidos = [], []
+    for a in achados:
+        if a["veredito"] in VIGIAR:
+            info = vigia["canais"].get(a["id"])
+            if info is None:
+                entraram.append(a)
+                info = vigia["canais"][a["id"]] = {"desde": hoje, "estouros": a["estouro_ids"], "min_views": min_views, "por_dia": por_dia}
+            info.update({"nome": a["nome"], "handle": a["handle"], "veredito": a["veredito"], "motivo": a.get("motivo", ""),
+                         "visto": hoje, "videos": a["videos"]})
+        elif a["id"] in vigia["canais"]:
+            a["desde"] = vigia["canais"].pop(a["id"])["desde"]
+            promovidos.append(a)
+    sobra = sorted(vigia["canais"], key=lambda c: vigia["canais"][c]["desde"])[:max(0, len(vigia["canais"]) - VIGIA_MAX)]
+    for c in sobra:
+        del vigia["canais"][c]
+    return {"entraram": entraram, "acertaram": promovidos, "seguem": [], "sairam": [], "cortados": len(sobra)}
+
+
+def vigiar(pasta: Path, cache: dict, hoje: date | None = None) -> dict:
+    """Relê cada canal da vigia (60 vídeos longos): estouro que não estava lá, sai e vai para o relatório; 8 semanas
+    sem, sai. Canal que falha na leitura fica para a próxima."""
+    from concurrent.futures import ThreadPoolExecutor
+    hoje = hoje or date.today()
+    vigia = ler_vigia(pasta)
+    r = {"entraram": [], "acertaram": [], "seguem": [], "sairam": [], "cortados": 0}
+    if not vigia["canais"]:
+        return r
+
+    def um(cid):
+        try:
+            return cid, canal(cid, cache, 60)
+        except Exception as erro:  # um canal que falha não derruba a rodada
+            print(f"  vigia, {cid}: {erro}", flush=True)
+            return cid, None
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        lidos = list(pool.map(um, list(vigia["canais"])))
+    for cid, c in lidos:
+        info = vigia["canais"][cid]
+        if not c or not c["videos"]:
+            r["seguem"].append({"id": cid, **info})
+            continue
+        a = avaliar_canal(c, info.get("min_views", MIN_VIEWS_NOVOS), False, info.get("por_dia"))
+        a["desde"] = info["desde"]
+        a["novos_estouros"] = [i for i in a["estouro_ids"] if i not in info["estouros"]]
+        if a["novos_estouros"]:
+            r["acertaram"].append(a)
+            del vigia["canais"][cid]
+        elif (hoje - date.fromisoformat(info["desde"])).days >= 7 * VIGIA_SEMANAS:
+            r["sairam"].append(a)
+            del vigia["canais"][cid]
+        else:
+            info.update({"nome": a["nome"], "handle": a["handle"], "veredito": a["veredito"], "visto": hoje.isoformat(), "videos": a["videos"]})
+            r["seguem"].append({**a, **info})
+    gravar_vigia(pasta, vigia)
+    return r
+
+
+def secao_vigia(r: dict) -> list[str]:
+    """A parte do relatório (rodar e novos) sobre a vigia."""
+    partes = ["## Vigia: canais de um estouro só", ""]
+    if r["acertaram"]:
+        partes += ["**Acertaram de novo** (saem da vigia; agora valem como canal para modelar):", ""]
+        for a in r["acertaram"]:
+            partes.append(f"- [{a['nome']}]({link_canal(a)}) · {a['veredito']} · {a['estouros']} estouro(s) em {a['videos']} vídeos · "
+                          f"na vigia desde {a.get('desde', '?')}")
+            novos_ = set(a.get("novos_estouros") or [])
+            partes += ["  " + linha_estouro(t) for t in a["top"] if not novos_ or t["id"] in novos_]
+        partes.append("")
+    if r["entraram"]:
+        partes += ["**Entraram:** " + "; ".join(f"[{a['nome']}]({link_canal(a)}) ({a['veredito']}" + (f": {a['motivo']}" if a.get("motivo") else "") + ")"
+                                               for a in r["entraram"]), ""]
+    if r["seguem"]:
+        partes += [f"**Seguem na vigia ({len(r['seguem'])}):** " + ", ".join(f"[{a.get('nome') or a['id']}]({link_canal(a)})" for a in r["seguem"]), ""]
+    if r["sairam"]:
+        partes += [f"**Saíram** ({VIGIA_SEMANAS} semanas sem estouro novo): " + ", ".join(a["nome"] for a in r["sairam"]), ""]
+    if r.get("cortados"):
+        partes += [f"{r['cortados']} canal(is) mais antigo(s) saíram para a vigia não passar de {VIGIA_MAX}.", ""]
+    if len(partes) == 2:
+        partes += ["Nenhum canal na vigia.", ""]
+    return partes
+
+
+def vigia_cmd(args: list[str]) -> None:
+    global PASTA
+    _, ops = opcoes(args, ("--pasta", "--tirar"))
+    if ops.get("--pasta"):
+        PASTA = Path(ops["--pasta"]).resolve()
+    if ops.get("--tirar"):
+        vigia, alvo = ler_vigia(PASTA), ops["--tirar"].rstrip("/").split("/")[-1]
+        achou = [c for c, i in vigia["canais"].items() if alvo in (c, i.get("handle"))]
+        if not achou:
+            sys.exit(f"{alvo} não está na vigia ({len(vigia['canais'])} canais)")
+        for c in achou:
+            del vigia["canais"][c]
+        gravar_vigia(PASTA, vigia)
+        print(f"{alvo}: saiu da vigia ({len(vigia['canais'])} canais ficam)")
+        return
+    r = vigiar(PASTA, {})
+    print("\n".join(secao_vigia(r)))
+    print(f"Vigia: {len(r['acertaram'])} acertaram de novo, {len(r['seguem'])} seguem, {len(r['sairam'])} saíram ({PASTA / 'vigia.json'})")
 
 
 # --- Concorrência por idioma (09/12/2026) ---------------------------------------------------------------------------
@@ -1307,7 +1537,7 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
     comandos = {"rodar": rodar, "novos": novos, "checar": checar, "idiomas": idiomas, "canal": ler_canal, "capas": capas,
-                "legenda": legenda, "comentarios": comentarios, "mecanismos": mecanismos, "paises": paises}
+                "legenda": legenda, "comentarios": comentarios, "mecanismos": mecanismos, "paises": paises, "vigia": vigia_cmd}
     if len(sys.argv) > 1 and sys.argv[1] in comandos:
         comandos[sys.argv[1]](sys.argv[2:])
     else:
