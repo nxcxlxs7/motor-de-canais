@@ -21,7 +21,7 @@ O canal modela hits gringos: pega um vídeo que está fazendo muitas vezes a mé
 ```
 node motor.mjs garimpo rodar                                        rodada da semana (~10 min) com pautas/garimpo/config.json
 node motor.mjs garimpo canal @handle --n 120                        vídeos de um canal pela razão (formatos que se repetem)
-node motor.mjs garimpo novos                                        canais gringos novos (até 45 dias) com estouros de 50 mil+, avaliados inteiros
+node motor.mjs garimpo novos                                        canais gringos novos (até 30 dias) com estouros de 50 mil+, avaliados inteiros
 node motor.mjs garimpo vigia                                        relê os canais de um estouro só que o garimpo vigia (o rodar já relê toda semana)
 node motor.mjs garimpo paises <id> --linguas fr                     o título do hit no idioma, com o agente paises (o código confere o que ele decide)
 node motor.mjs garimpo checar "busca curta" "outra" --detalhe --janela mes [--original <id do canal de origem>]

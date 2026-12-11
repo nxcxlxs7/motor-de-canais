@@ -459,3 +459,42 @@ print(json.dumps(r))
   assert.deepEqual(r.oito_semanas, [['B'], {}]);
   assert.deepEqual(r.promovido, [['C'], 1, ['B']]);
 });
+
+test('garimpo: canal novo é de até 30 dias, com a data exata quando o YouTube só diz "1 month ago", sem rede', async () => {
+  const {python} = await import('../motor/lib/caminhos.mjs');
+  const {execFileSync} = await import('node:child_process');
+  const codigo = String.raw`
+import json, sys, time
+sys.path.insert(0, sys.argv[1])
+import garimpo as g
+agora = time.time()
+lidos = []
+exatas = {}
+def data_exata(vid):
+    lidos.append(vid)
+    return exatas.get(vid)
+g.data_exata = data_exata
+def canal(dias):
+    # a lista vem do mais novo ao mais velho; o "1 month ago" do YouTube vira 30 dias para todos os do mês
+    return {"id": "c", "nome": "c", "handle": "@c", "inscritos": 1000,
+            "videos": {f"v{i}": {"views": 1000, "ts": agora - d * 86400 - 3600, "titulo": "t", "dur": 600} for i, d in enumerate(dias)}}
+r = {"padrao": g.IDADE_NOVOS}
+c = canal([2, 9, 30, 30, 30]); exatas["v4"] = agora - 41 * 86400 - 3600
+r["mes_velho"] = [g.acertar_idade(c, 30), lidos[-1], g.avaliar_canal(c, 50000, False)["idade_dias"]]
+c = canal([2, 30, 30]); exatas["v2"] = agora - 30 * 86400 - 3600
+r["mes_novo"] = [g.acertar_idade(c, 30), lidos[-1], g.avaliar_canal(c, 50000, False)["idade_dias"]]
+n = len(lidos)
+r["sem_duvida"] = [g.acertar_idade(canal([1, 7, 21]), 30), g.acertar_idade(canal([3, 60]), 30), len(lidos) - n]
+r["sem_resposta"] = [g.acertar_idade(canal([5, 30]), 30)]
+print(json.dumps(r))
+`;
+  const r = JSON.parse(execFileSync(python(), ['-I', '-c', codigo, path.join(MOTOR, 'motor', 'py')], {encoding: 'utf-8'}));
+  assert.equal(r.padrao, 30);
+  // "1 month ago" com 41 dias de verdade: lê a data do último da lista (o mais velho) e o canal passa de 30
+  assert.deepEqual(r.mes_velho, [true, 'v4', 41]);
+  assert.deepEqual(r.mes_novo, [true, 'v2', 30]);
+  // 3 semanas: sem dúvida, não lê; "2 months ago": já passou, não lê
+  assert.deepEqual(r.sem_duvida, [false, false, 0]);
+  // o YouTube não respondeu: fica a aproximada
+  assert.deepEqual(r.sem_resposta, [null]);
+});
