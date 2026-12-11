@@ -4,6 +4,16 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.11 (10/12/2026)
+
+**Para o dono do canal**
+- **Canal novo é de até 30 dias, não 45.** O dono pediu canais de "1 mês" e cobrou: "mas eu pedi por 30 dias". O `garimpo novos` usava 45 de folga, porque a lista do YouTube só diz "1 month ago" para qualquer vídeo de 30 a 59 dias. Agora o padrão é 30 e, quando a data fica em dúvida, o garimpo lê a data exata do vídeo mais antigo do canal (uma consulta a mais por canal na dúvida). Rodada de verdade com duas buscas do nicho de aposentados: 8 canais com a regra antiga, 6 com a nova; dos 3 canais com a data em dúvida, 2 tinham mais de 30 dias.
+- A vigia (canais novos dos hits do `rodar`) usa os mesmos 30 dias.
+- Se o YouTube não responder, fica a data aproximada, e o relatório escreve "(data aproximada)" ao lado da idade.
+
+**No molde (o que o `atualizar` traz)**
+- As skills `pautas` e `niche-bending` dizem 30 dias.
+
 ## 0.2.10 (10/12/2026)
 
 **Para o dono do canal**

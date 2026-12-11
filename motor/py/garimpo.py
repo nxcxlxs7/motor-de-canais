@@ -5,7 +5,7 @@ Uso (de qualquer pasta; o python é o do .venv do motor):
       roda as buscas da config e grava o relatório do dia. A pasta guarda config.json, estado.json e relatorios/:
       a de um canal é <canal>/pautas/garimpo; sem --pasta, a da descoberta (~/.motor/garimpo). Sem config.json
       na pasta, começa com a do motor (motor/garimpo/config.json).
-  garimpo.py novos ["<busca>" ...] [--pasta <dir>] [--dias 45] [--min-views 50000] [--por-dia 5000] [--por-busca 30]
+  garimpo.py novos ["<busca>" ...] [--pasta <dir>] [--dias 30] [--min-views 50000] [--por-dia 5000] [--por-busca 30]
       canais novos para modelar (10/12/2026): vídeos do último mês com 50 mil+ views nas buscas (sem buscas, as da
       config), e de cada canal a idade (vídeo longo mais antigo), o ritmo, os estouros (rápido, lento ou subindo, pelas
       views por dia) e o veredito: consistente, promissor, cedo para dizer, de olho ou um estouro só ("acertou agora"
@@ -268,15 +268,18 @@ def rodar(args: list[str]) -> None:
     estado["ultima_rodada"] = hoje
     arq_estado.write_text(json.dumps(estado, ensure_ascii=False, indent=1), encoding="utf-8")
     # vigia (10/12/2026): relê os canais de um estouro só; depois, os canais novos dos hits de hoje (lista de menos
-    # de 30 vídeos, o mais antigo com até 45 dias) que têm um estouro só entram
+    # de 30 vídeos, o mais antigo com até IDADE_NOVOS dias, pela data exata na dúvida) que têm um estouro só entram
     print("vigia: relendo os canais de olho...", flush=True)
     r_vigia = vigiar(PASTA, cache)
     novos_canais = []
     for cid in {h["canal_id"] for h in hits}:
         c = canal(cid, cache)
         idades = [dias(v["ts"]) for v in c["videos"].values() if v.get("ts")]
-        if len(c["videos"]) < 30 and idades and max(idades) <= 45:
-            novos_canais.append(avaliar_canal(c, MIN_VIEWS_NOVOS, False))
+        if len(c["videos"]) < 30 and idades and max(idades) <= IDADE_NOVOS:
+            acertar_idade(c, IDADE_NOVOS)
+            a = avaliar_canal(c, MIN_VIEWS_NOVOS, False)
+            if a["idade_dias"] <= IDADE_NOVOS:
+                novos_canais.append(a)
     vigia = ler_vigia(PASTA)
     entrada = por_na_vigia(vigia, novos_canais, hoje, MIN_VIEWS_NOVOS, MIN_VIEWS_NOVOS / 10)
     gravar_vigia(PASTA, vigia)
@@ -354,6 +357,9 @@ ORDEM_VEREDITO = ["consistente", "promissor", "cedo para dizer", "de olho", "um 
 VIGIAR = ("cedo para dizer", "de olho", "um estouro só")  # um estouro, sem prova ainda: a vigia relê toda semana
 VIGIA_SEMANAS, VIGIA_MAX = 8, 30  # sem estouro novo em 8 semanas, sai; mais de 30 canais, saem os mais antigos
 MIN_VIEWS_NOVOS = 50000
+# idade máxima do canal novo: "1 mês" na regra do dono; em 10/12/2026 o padrão estava em 45 (folga para a data aproximada
+# do YouTube) e ele cobrou: "mas eu pedi por 30 dias". Desde então são 30, com a data exata na dúvida (acertar_idade)
+IDADE_NOVOS = 30
 
 # Público mais velho (10/12/2026). Pedido do dono: "preferência em achar canais focados para o público mais velho, é um
 # público mais fácil de fisgar e mais fiel (assiste completo, comenta)", sem se limitar a ele: é preferência na ordem,
@@ -477,6 +483,37 @@ def avaliar_canal(c: dict, min_views: int, cortada: bool, por_dia: float | None 
             "titulos_velho": fracao([x.get("titulo") or "" for x in vids], TITULO_VELHO)}
 
 
+def data_exata(vid: str) -> int | None:
+    """A data exata de um vídeo (timestamp); None se o YouTube não responder."""
+    for tentativa in range(2):
+        r = yt(["--skip-download", "--no-warnings", "--print", "%(timestamp)s", f"https://www.youtube.com/watch?v={vid}"])
+        saida = r.stdout.strip().splitlines()[-1:] if r.returncode == 0 else []
+        if saida and saida[0].isdigit():
+            return int(saida[0])
+        time.sleep(4 * (tentativa + 1))
+    return None
+
+
+def acertar_idade(c: dict, dias_max: int) -> bool | None:
+    """A lista do canal traz a data aproximada: "1 month ago" vale de 30 a 59 dias, "2 weeks ago" de 14 a 20. Quando a
+    idade do canal (o vídeo longo mais antigo da lista) fica em dúvida em volta de dias_max, lê a data exata desse vídeo
+    e grava no canal. True: leu; False: não precisava; None: o YouTube não respondeu (fica a aproximada)."""
+    datados = [(k_, v) for k_, v in c["videos"].items() if v.get("ts")]
+    if not datados:
+        return False
+    # o mais antigo; no empate (todos "1 month ago"), o último da lista, que o YouTube ordena do mais novo ao mais velho
+    vid, v = max(reversed(datados), key=lambda x: -x[1]["ts"])
+    aprox = dias(v["ts"])
+    margem = 29 if aprox >= 30 else 6 if aprox >= 7 else 0
+    if not aprox <= dias_max < aprox + margem:
+        return False
+    ts = data_exata(vid)
+    if ts is None:
+        return None
+    v["ts"], v["data_exata"] = ts, True
+    return True
+
+
 def ler_novo(cid: str, dias_max: int) -> tuple[dict | None, dict]:
     """Lê o canal em dois passos: 40 vídeos dizem se ele é velho (o mais antigo passa de dias_max); se os 40 são
     todos recentes (canal que posta muito), lê 150 para contar todos."""
@@ -498,7 +535,7 @@ def novos(args: list[str]) -> None:
     PASTA.mkdir(parents=True, exist_ok=True)
     arq_cfg = PASTA / "config.json" if (PASTA / "config.json").exists() else MOTOR_GARIMPO / "config.json"
     cfg = json.loads(arq_cfg.read_text(encoding="utf-8"))
-    dias_max = int(ops.get("--dias", 45))
+    dias_max = int(ops.get("--dias", IDADE_NOVOS))
     min_views = int(ops.get("--min-views", MIN_VIEWS_NOVOS))
     por_dia = int(ops.get("--por-dia", min_views // 10))  # estouro rápido: min_views em 10 dias
     por_busca = int(ops.get("--por-busca", 30))
@@ -524,7 +561,7 @@ def novos(args: list[str]) -> None:
         except Exception as erro:  # um canal que falha não derruba a rodada
             print(f"  {cid}: {erro}", flush=True)
             return cid, None, {}
-    achados, fora = [], {"velhos": 0, "grandes": 0, "postam demais": 0}
+    achados, candidatos, fora = [], [], {"velhos": 0, "grandes": 0, "postam demais": 0}
     with ThreadPoolExecutor(max_workers=4) as pool:
         for cid, c, extra in pool.map(um, canais):
             if not c or not c["videos"]:
@@ -537,9 +574,26 @@ def novos(args: list[str]) -> None:
             elif a["lista_cortada"]:
                 fora["postam demais"] += 1  # 150 vídeos longos no mês: redação, não canal para modelar
             elif a["estouros"]:
-                a["nichos"] = sorted(canais[cid]["nichos"])
-                a["buscas"] = sorted(canais[cid]["buscas"])
-                achados.append(a)
+                candidatos.append((cid, c, extra))
+    # 3. a data da lista é aproximada ("1 month ago" vale de 30 a 59 dias): na dúvida, a data exata do vídeo mais antigo
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        lidas = list(pool.map(lambda x: acertar_idade(x[1], dias_max), candidatos))
+    sem_data = sum(1 for x in lidas if x is None)
+    passaram = 0
+    for (cid, c, extra), lida in zip(candidatos, lidas):
+        a = avaliar_canal(c, min_views, extra.get("cortada", False), por_dia)
+        if a["idade_dias"] > dias_max:
+            fora["velhos"] += 1
+            passaram += 1
+            continue
+        a["idade_aprox"] = lida is None
+        a["nichos"] = sorted(canais[cid]["nichos"])
+        a["buscas"] = sorted(canais[cid]["buscas"])
+        achados.append(a)
+    if any(lidas):
+        print(f"  data exata de {sum(1 for x in lidas if x)} canal(is) com a data em dúvida: {passaram} passaram de {dias_max} dias", flush=True)
+    if sem_data:
+        print(f"  {sem_data} canal(is) sem a data exata (o YouTube não respondeu): ficou a aproximada", flush=True)
     # o maior estouro de cada canal: a língua do áudio (o título vem em inglês na interface inglesa, mesmo de um canal
     # coreano) e os comentários mais curtidos (quem comenta diz a idade): o sinal do público mais velho
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -580,7 +634,7 @@ def relatorio_novos(hoje: str, achados: list, dias_max: int, min_views: int, n_c
     por_dia = por_dia or min_views / 10
     partes = [f"# Canais novos com estouros, {hoje}", "",
               f"{n_canais} canais apareceram com vídeos de {k(min_views)}+ views no último mês; {len(achados)} têm até {dias_max} dias "
-              f"(pelo vídeo longo mais antigo; a data do YouTube é aproximada: \"1 month ago\" vale de 30 a 59 dias).",
+              f"(pelo vídeo longo mais antigo; quando a lista do YouTube só diz \"1 month ago\", que vale de 30 a 59 dias, o garimpo lê a data exata dele).",
               "Ficaram de fora: " + ", ".join(f"{n} {m}" for m, n in (fora or {}).items() if n) + " (grandes = acima de max_inscritos; "
               "postam demais = 150 vídeos longos no mês, redação ou TV)." if fora and any(fora.values()) else "",
               f"Estouro = vídeo com {k(min_views)}+ views (**rápido**: {k(por_dia)}+ views por dia desde a postagem; **lento**: abaixo disso) "
@@ -598,7 +652,7 @@ def relatorio_novos(hoje: str, achados: list, dias_max: int, min_views: int, n_c
             continue
         partes += [f"## {v.capitalize()} ({len(grupo)})", ""]
         for a in grupo:
-            idade = f"{a['idade_dias']} dias"
+            idade = f"{a['idade_dias']} dias" + (" (data aproximada)" if a.get("idade_aprox") else "")
             lingua = f" · áudio: {a['lingua']}" if a.get("lingua") else ""
             partes.append(f"### [{a['nome']}]({link_canal(a)})" + (" · público mais velho" if a.get("publico_velho") else "")
                           + (" · acertou agora" if a.get("acertou_agora") else ""))
