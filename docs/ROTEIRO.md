@@ -2,6 +2,8 @@
 
 Um vídeo é uma pasta com um `roteiro.json`. Nele vão a narração e as cenas. Não existe código próprio por vídeo: tudo o que aparece na tela é uma peça do kit (`motor/remotion/kit/LEIA-ME.md`), ligada a um instante da fala.
 
+Vídeo de mapa (satélite vivo, câmera de um lugar a outro, efeitos presos ao mapa): `"tipo": "mapa"` no roteiro, com as etapas `geo` e `mapas` a mais. O formato está em `docs/MAPA.md`.
+
 ```
 <canal>/videos/<vídeo>/
   roteiro.json     o que se escreve

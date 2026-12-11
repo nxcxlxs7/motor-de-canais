@@ -1,0 +1,287 @@
+{
+ "avisos": [
+  "câmera parada 17 s antes de 0:29.0 (bloco \"b4\")",
+  "marcadores sem uso: cinquenta",
+  "animação \"nao-existe\" (0:45 a 0:48) não existe no motor (o registro está vazio): nesse trecho aparece só o mapa"
+ ],
+ "compilado": {
+  "doc": "mapa",
+  "lingua": "pt",
+  "titulo": "Piloto do mapa (teste)",
+  "tema": "canal",
+  "total": 53.384,
+  "camera": [
+   {
+    "t": 0,
+    "lon": -46.63,
+    "lat": -23.55,
+    "z": 6
+   },
+   {
+    "t": 9.724,
+    "lon": -46.63,
+    "lat": -23.55,
+    "z": 6.097,
+    "e": "linear"
+   },
+   {
+    "t": 11.724,
+    "lon": -43.2,
+    "lat": -22.91,
+    "z": 7,
+    "e": "suave"
+   },
+   {
+    "t": 29.013,
+    "lon": -43.2,
+    "lat": -22.91,
+    "z": 7.173,
+    "e": "linear"
+   },
+   {
+    "t": 33.013,
+    "lon": -45.2,
+    "lat": -21.6,
+    "z": 5.6,
+    "e": "linear"
+   },
+   {
+    "t": 48.294,
+    "lon": -45.2,
+    "lat": -21.6,
+    "z": 5.753,
+    "e": "linear"
+   },
+   {
+    "t": 50.294,
+    "lon": -43.94,
+    "lat": -19.92,
+    "z": 5.5,
+    "e": "suave"
+   },
+   {
+    "t": 53.384,
+    "lon": -43.94,
+    "lat": -19.92,
+    "z": 5.531,
+    "e": "linear"
+   }
+  ],
+  "fx": [
+   {
+    "tipo": "forma",
+    "de": 8.545,
+    "ate": 18.392,
+    "entra": 1.4,
+    "sai": 0.45,
+    "forma": "triangulo",
+    "estilo": "destaque",
+    "preencher": "acento",
+    "opac": 0.3,
+    "desenhar": 1.4,
+    "camada": 1
+   },
+   {
+    "tipo": "forma",
+    "de": 19.392,
+    "ate": 28.339,
+    "entra": 1.6,
+    "sai": 0.45,
+    "forma": "via",
+    "estilo": "brilho",
+    "desenhar": 1.6,
+    "camada": 1
+   },
+   {
+    "tipo": "seta",
+    "de": 18.392,
+    "ate": 28.339,
+    "entra": 0.9,
+    "sai": 0.3,
+    "pos": [
+     -46.63,
+     -23.55
+    ],
+    "para": [
+     -43.2,
+     -22.91
+    ],
+    "camada": 2
+   },
+   {
+    "tipo": "ponto",
+    "de": 29.013,
+    "ate": 42.047,
+    "entra": 0.4,
+    "sai": 0.3,
+    "pos": [
+     -46.63,
+     -23.55
+    ],
+    "camada": 3
+   },
+   {
+    "tipo": "ponto",
+    "de": 29.163,
+    "ate": 42.047,
+    "entra": 0.4,
+    "sai": 0.3,
+    "pos": [
+     -43.2,
+     -22.91
+    ],
+    "camada": 3
+   },
+   {
+    "tipo": "ponto",
+    "de": 29.313000000000002,
+    "ate": 42.047,
+    "entra": 0.4,
+    "sai": 0.3,
+    "pos": [
+     -43.94,
+     -19.92
+    ],
+    "camada": 3
+   },
+   {
+    "tipo": "etiqueta",
+    "de": 1.1,
+    "ate": 8.545,
+    "entra": 0.45,
+    "sai": 0.3,
+    "pos": [
+     -46.63,
+     -23.55
+    ],
+    "texto": "São Paulo",
+    "lado": "dir",
+    "variante": "normal",
+    "ponto": true,
+    "camada": 5
+   },
+   {
+    "tipo": "numero",
+    "de": 44.725,
+    "ate": 48.294,
+    "entra": 0.45,
+    "sai": 0.3,
+    "texto": "R$ 400",
+    "sub": "POR MÊS",
+    "camada": 5
+   },
+   {
+    "tipo": "animacao",
+    "de": 45.725,
+    "ate": 48.294,
+    "entra": 0.7,
+    "sai": 0.7,
+    "nome": "nao-existe",
+    "itens": [],
+    "camada": 5.5
+   },
+   {
+    "tipo": "legenda",
+    "de": 38.41,
+    "ate": 42.047,
+    "entra": 0.5,
+    "sai": 0.3,
+    "texto": "A casa *no tempo*",
+    "camada": 6
+   },
+   {
+    "tipo": "canto",
+    "de": 48.294,
+    "ate": 53.384,
+    "entra": 0.5,
+    "sai": 0.35,
+    "texto": "FIM",
+    "sub": "TESTE",
+    "camada": 6
+   },
+   {
+    "tipo": "capitulo",
+    "de": 8.545,
+    "ate": 11.945,
+    "entra": 0.6,
+    "sai": 0.5,
+    "num": "1",
+    "texto": "O segredo",
+    "camada": 7
+   }
+  ],
+  "sons": [
+   {
+    "t": 1.1,
+    "arq": "sons/pop.wav",
+    "vol": 0.1
+   },
+   {
+    "t": 8.545,
+    "arq": "sons/boom.wav",
+    "vol": 0.13
+   },
+   {
+    "t": 9.744,
+    "arq": "sons/whoosh.wav",
+    "vol": 0.12333248,
+    "dur": 2
+   },
+   {
+    "t": 29.013,
+    "arq": "sons/pop.wav",
+    "vol": 0.09
+   },
+   {
+    "t": 44.725,
+    "arq": "sons/ping.wav",
+    "vol": 0.15
+   },
+   {
+    "t": 48.294,
+    "arq": "sons/carimbo.wav",
+    "vol": 0.2
+   }
+  ],
+  "narracao": [
+   {
+    "id": "b1",
+    "arquivo": "narracao/01-b1.mp3",
+    "inicio": 0.6,
+    "duracao": 7.595
+   },
+   {
+    "id": "b2",
+    "arquivo": "narracao/02-b2.mp3",
+    "inicio": 8.545,
+    "duracao": 9.497
+   },
+   {
+    "id": "b3",
+    "arquivo": "narracao/03-b3.mp3",
+    "inicio": 18.392,
+    "duracao": 9.597
+   },
+   {
+    "id": "b4",
+    "arquivo": "narracao/04-b4.mp3",
+    "inicio": 28.339,
+    "duracao": 13.358
+   },
+   {
+    "id": "b5",
+    "arquivo": "narracao/05-b5.mp3",
+    "inicio": 42.047,
+    "duracao": 5.897
+   },
+   {
+    "id": "b6",
+    "arquivo": "narracao/06-b6.mp3",
+    "inicio": 48.294,
+    "duracao": 2.99
+   }
+  ],
+  "musica": "trilha.wav",
+  "volMusica": 0.045
+ }
+}

@@ -43,6 +43,7 @@ export const publicoDoVideo = (video) => {
   por(video.midia, 'midia');
   por(path.join(video.gerado, 'narracao'), 'narracao');
   por(SONS, 'sons');
+  por(path.join(video.gerado, 'mapas'), 'mapas'); // vídeo de mapa: as imagens de satélite e os realces (motor/py/mapa_*.py)
   const trilha = path.join(video.gerado, 'trilha.wav');
   if (fs.existsSync(trilha)) {
     ligar(trilha, path.join(dir, 'trilha.wav'));
