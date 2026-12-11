@@ -4,12 +4,15 @@
 // Uso:  node bin/motor.mjs <pasta do vídeo> [etapas...]
 //   etapas: narrar [sem-teto], trilha, compilar, contato [segundos...], render [celular] [manter-partes], studio (prévia ao vivo)
 //   sem etapas: narrar trilha compilar (deixa tudo pronto para a folha de quadros e o render)
+//   vídeo de mapa ("tipo": "mapa" no roteiro): etapas geo (lugares e contornos) e mapas (imagens de satélite) a mais;
+//     sem etapas: narrar geo compilar mapas trilha
 //   "rapido": só compilar (depois de mexer nas cenas)
 //   capa [<imagem> "<linha 1>" ["<linha 2>"] …]: capas do YouTube em saida/ (lê capa.json; docs/CAPA.md). Não pede roteiro.
 // Exemplo: node bin/motor.mjs C:\projetos\meu-canal\videos\primeiro-video render
 import path from 'node:path';
 import {abrirVideo, MOTOR, python, rodar} from '../motor/lib/caminhos.mjs';
 import {compilar} from '../motor/lib/compilar.mjs';
+import {compilarMapa, ehMapa} from '../motor/lib/mapa.mjs';
 
 const [alvo, ...resto] = process.argv.slice(2);
 if (!alvo) {
@@ -28,12 +31,14 @@ if (resto[0] === 'capa') {
 const video = abrirVideo(alvo);
 const OPCOES = ['celular', 'manter-partes', 'sem-teto']; // render: celular.mp4 também; não apagar gerado/partes. narrar: sem o teto do modo automático
 if (resto.includes('sem-teto')) process.env.MOTOR_SEM_TETO = '1'; // o narrar.py lê (canal.json › autonomia.tetoCaracteres)
-const etapas = resto.length === 0 ? ['narrar', 'trilha', 'compilar'] : resto[0] === 'rapido' ? ['compilar'] : resto.filter((e) => Number.isNaN(Number(e)) && !OPCOES.includes(e));
+const mapa = ehMapa(video);
+const padrao = mapa ? ['narrar', 'geo', 'compilar', 'mapas', 'trilha'] : ['narrar', 'trilha', 'compilar'];
+const etapas = resto.length === 0 ? padrao : resto[0] === 'rapido' ? ['compilar'] : resto.filter((e) => Number.isNaN(Number(e)) && !OPCOES.includes(e));
 const segundos = resto.map(Number).filter((n) => !Number.isNaN(n));
 const py = (script, ...args) => rodar(python(), ['-I', path.join(MOTOR, 'motor', 'py', script), ...args]);
 
 const inicio = Date.now();
-console.log(`vídeo: ${video.id}${video.canalDir ? ` (canal ${video.canal.nome ?? path.basename(video.canalDir)})` : ' (sem canal.json)'}`);
+console.log(`vídeo: ${video.id}${mapa ? ' (mapa)' : ''}${video.canalDir ? ` (canal ${video.canal.nome ?? path.basename(video.canalDir)})` : ' (sem canal.json)'}`);
 // um programa que falha já mostrou o motivo: aqui só diz qual etapa parou, sem a pilha do Node
 process.on('uncaughtException', (e) => {
   console.error(e.status !== undefined ? `\na etapa parou (código ${e.status}): veja a mensagem acima.` : `\nerro: ${e.message}`);
@@ -43,7 +48,17 @@ for (const etapa of etapas) {
   console.log(`\n== ${etapa}`);
   if (etapa === 'narrar') py('narrar.py', video.dir);
   else if (etapa === 'trilha') py('trilha.py', video.dir);
-  else if (etapa === 'compilar') {
+  else if (etapa === 'geo' && mapa) py('mapa_geo.py', video.dir);
+  else if (etapa === 'mapas' && mapa) py('mapa_imagens.py', video.dir);
+  else if (etapa === 'compilar' && mapa) {
+    const {compilado, avisos} = await compilarMapa(video);
+    const min = Math.floor(compilado.total / 60);
+    console.log(`compilado: ${min}:${String(Math.round(compilado.total % 60)).padStart(2, '0')}, ${compilado.camera.length} pontos de câmera, ${compilado.fx.length} efeitos, ${compilado.sons.length} sons`);
+    if (avisos.length) {
+      console.log(`\n${avisos.length} aviso(s):`);
+      for (const a of avisos) console.log(`  - ${a}`);
+    } else console.log('nenhum aviso');
+  } else if (etapa === 'compilar') {
     const {compilado, avisos, erros, resumoCta, resumoEstilo, resumoAnimacao} = compilar(video);
     const min = Math.floor(compilado.total / 60);
     console.log(`compilado: ${min}:${String(Math.round(compilado.total % 60)).padStart(2, '0')}, ${compilado.fundo.length} planos de fundo, ${compilado.fx.length} peças, ${compilado.sons.length} sons`);

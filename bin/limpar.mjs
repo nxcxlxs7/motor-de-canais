@@ -10,6 +10,8 @@
 //   - em cada vídeo do canal: gerado/partes quando saida/final.mp4 já existe e é mais novo que as partes, e as pastas
 //     temporárias (gerado/tmp-<pid>, gerado/.publico-<pid>) de processos que já terminaram.
 // O que está em saida/ (o vídeo pronto, as versões antigas, celular.mp4) nunca é apagado aqui: só aparece na lista.
+// O cache do vídeo de mapa (~/.motor/cache/mapa: tiles de satélite e buscas, para todos os vídeos) também só aparece:
+// baixar de novo custa tempo e consultas aos serviços gratuitos. Para tirar, apague a pasta à mão.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -63,7 +65,11 @@ console.log(`  com mais de 1 dia (ou de processo que já terminou): ${velhos.len
 if (restos.length > velhos.length) console.log(`  recentes, ficam (podem ser de um render rodando agora): ${restos.length - velhos.length}`);
 for (const r of velhos) tirar(r.p, r.b);
 
-// 2. Vídeos dos canais
+// 2. Cache do vídeo de mapa (docs/MAPA.md): só mostra
+const cacheMapa = process.env.MOTOR_CACHE_MAPA || path.join(os.homedir(), '.motor', 'cache', 'mapa');
+if (fs.existsSync(cacheMapa)) console.log(`\nCache do mapa (${cacheMapa}): ${fmt(tamanho(cacheMapa))}, comum a todos os vídeos de mapa (não apago)`);
+
+// 3. Vídeos dos canais
 for (const canal of pastas) {
   const videos = path.join(canal, 'videos');
   if (!fs.existsSync(videos)) {

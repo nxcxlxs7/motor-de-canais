@@ -4,6 +4,22 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.12 (10/12/2026)
+
+**Para o dono do canal**
+- **Vídeo de mapa no motor** (etapa 1 do plano do canal de mapa, aprovado pelo dono: "Aprovo, pode começar"). Um `roteiro.json` com `"tipo": "mapa"` vira imagem de satélite viva, com a câmera indo de um lugar a outro no ritmo da narração e efeitos presos ao mapa: contornos, etiquetas, setas, rotas, números, cartões e capítulos. Ele usa a mesma narração, trilha, folha de quadros e render em partes dos outros vídeos, com duas etapas a mais: `geo` (acha os lugares e busca os contornos) e `mapas` (monta só as imagens de satélite que a câmera vai mostrar). O formato está em `docs/MAPA.md`. Veio do motor de mapa de um canal de geografia, sem o que era só de lá: o nome do canal, o Brasil fixo nas buscas (agora `"mapa": {"pais": …}`), as animações de cada episódio e a tabela periódica.
+- **Disco:**
+  - o cache dos pedaços de mapa fica em `~/.motor/cache/mapa` e serve para todos os vídeos. Ele cresce com a área coberta, não com o número de vídeos, e tem limite de 8 GB: passando disso, saem os pedaços usados há mais tempo. O `limpar` mostra o tamanho;
+  - as imagens montadas de um vídeo ficam em `gerado/mapas/` e saem no `apagar-sobras`. Medido no vídeo de prova (11:30): 38 imagens, 34 MB, montadas em 11 minutos.
+- **Crédito obrigatório na descrição** (a linha pronta está em `docs/MAPA.md`): satélite Sentinel-2 cloudless **2016** (EOX, CC BY 4.0; os anos seguintes não permitem uso comercial), OpenStreetMap, Terrain Tiles, IBGE e Natural Earth.
+- **Prova:** um longo já publicado (11:30) refeito pelo motor com a mesma entrada. Os lugares, os contornos e o compilado saíram iguais aos do motor antigo, fora o caminho dos sons. Dos 12 quadros comparados com o vídeo publicado, 11 ficaram iguais (35 a 39 dB de PSNR, só o ruído da compressão). O outro era uma animação de corte feita em código só para aquele episódio, que ficou de fora.
+- **Ainda não:** o vídeo em pé (etapa 2), as animações de corte como peças do kit (etapa 3) e a capa de satélite (por enquanto, a capa sai pelo `capa.py`). Roteiro que pede uma animação que o motor não tem recebe um aviso do compilar, com o trecho, e ali aparece só o mapa.
+
+**Para quem mexe no motor**
+- `motor/py/mapa_geo.py`, `mapa_sat.py` e `mapa_imagens.py`; `motor/lib/mapa.mjs` (o `compilar.ts` empacotado pelo esbuild na memória); `motor/remotion/mapa/` (composições `Mapa` e `SomMapa`, com `{compilado, geo, mapas}` por inputProps); `gerado/mapas` entra na pasta pública do vídeo. O registro das animações de tela cheia (`mapa/animacoes.ts`) começa vazio.
+- Python: `mapbox-vector-tile` e `shapely` no `requirements.txt` (rode `node bin/instalar.mjs` de novo ou `pip install -r requirements.txt` no `.venv`). O GitHub instala o `requirements.txt` antes do `npm test`.
+- Teste novo, sem rede: `testes/mapa.test.mjs` (geo de coordenadas fixas, compilar contra `testes/esperado/mapa.json`, o plano das imagens com imagens prontas e a poda do cache). A montagem das imagens a partir dos tiles precisa de rede e não está no `npm test`: foi conferida na prova.
+
 ## 0.2.11 (10/12/2026)
 
 **Para o dono do canal**
@@ -51,7 +67,7 @@ Nada muda nos canais: vale depois do `git pull` no motor.
 
 **Para o dono do canal**
 - **Variedade: o canal não pode parecer fábrica.** Pedido do dono, depois de ver canais perderem a monetização por "conteúdo genérico ou repetitivo" (num deles, 13 de 30 vídeos fechavam com a mesma frase). Medidas as legendas dos canais do motor, o corpo e as aberturas variavam, mas as frases fixas do narrador (o slogan do pedido de inscrição, o aviso "não é conselho", o convite para comentar) se repetiam em boa parte dos vídeos, e a mesma foto voltava no mesmo vídeo.
-- **A memória do canal:** `variedade.json`, na pasta do canal, guarda de cada vídeo o texto narrado, o pedido e o fechamento, as peças e a mídia (fonte e página de origem). O render grava; o `apagar-sobras` grava se faltar e não apaga (é do canal, não do vídeo). O que já está no ar entra com `node motor.mjs variedade semear` (pelas legendas do YouTube e o `handle` do `canal.json`).
+- **A memória do canal:** `variedade.json`, na pasta do canal, guarda de cada vídeo o texto narrado, o pedido e o fechamento, as peças e a mídia (fonte e página de origem). O render grava; o `apagar-sobras` grava se faltar e não apaga (é do canal, não do vídeo). O que já está no ar entra com `node motor.mjs variedade semear` (pelas legendas do YouTube e o `handle` do `canal.json`). **Não guarda as imagens nem os vídeos:** é um arquivo de texto, e de cada imagem fica só uma linha (nome do arquivo, site e link da página). Medido em 10/12/2026: de 11 a 12 KB por vídeo, quase tudo o texto narrado (um canal com 300 vídeos dá uns 3,5 MB). As imagens continuam saindo no `apagar-sobras`.
 - **O `conferir` ganhou o item "variedade"** (para o modo automático antes da voz): frase de 6 palavras já dita em 3 vídeos, expressão que está em metade dos vídeos, pedido ou fechamento com trecho de um dos 10 últimos, abertura ou fecho parecidos com um dos 10 últimos, mídia já usada em 2 vídeos. Avisos (não param): frase em 2 vídeos, trecho de 12 palavras colado, trecho que volta 3 vezes no roteiro, a mesma sequência de peças de um dos 5 últimos, o terceiro vídeo recente do mesmo assunto. Ver um vídeo: `node motor.mjs <vídeo> variedade`. Termo do nicho que precisa repetir: `canal.json` › `"variedade": {"permitidas": ["…"]}`.
 - **`node motor.mjs variedade`:** o placar do canal (frases que se repetem, parecença das aberturas e dos fechos, mídia em mais de um vídeo, assuntos). **`variedade auditar @canal`** faz o mesmo para qualquer canal, pelas legendas: serve para quem perdeu a monetização ver o que repete antes de pedir a revisão.
 - **Mídia:** o `compilar` avisa a mesma imagem ou clipe em duas cenas do vídeo (`"repetir": true` no fundo, se a volta é de propósito), e a folha do `midia` marca com faixa vermelha o que já saiu em outro vídeo do canal.

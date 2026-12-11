@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {duracao, ffmpeg, MOTOR, rodar} from './caminhos.mjs';
+import {ehMapa, propsDoMapa} from './mapa.mjs';
 import {abasPelaRam, apagarPacote, apagarPasta, cacheDeVideo, isolarTemp, publicoDoVideo, ramLivre, varrerTemp} from './leve.mjs';
 
 const ENTRADA = path.join(MOTOR, 'motor', 'remotion', 'index.ts');
@@ -25,6 +26,10 @@ const lerCompilado = (video) => {
   if (!fs.existsSync(arq)) throw new Error('falta gerado/compilado.json: rode a etapa compilar antes');
   return JSON.parse(fs.readFileSync(arq, 'utf-8'));
 };
+
+/** Composições e dados do vídeo: o geral (Video e Som, com o compilado) ou o de mapa (Mapa e SomMapa, com geo e mapas). */
+const entrada = (video) =>
+  ehMapa(video) ? {id: 'Mapa', idSom: 'SomMapa', inputProps: propsDoMapa(video)} : {id: 'Video', idSom: 'Som', inputProps: {compilado: lerCompilado(video)}};
 
 /** Bundle com a pasta pública só deste vídeo; a cópia temporária some no fim. */
 const abrir = async (video) => {
@@ -72,7 +77,7 @@ export const renderizar = async (video, opcoes = {}) => {
 
 const renderizarIsolado = async (video, opcoes, tempDir) => {
   const inicio = Date.now();
-  const inputProps = {compilado: lerCompilado(video)};
+  const {id, idSom, inputProps} = entrada(video);
   const partes = path.join(video.gerado, 'partes');
   fs.mkdirSync(partes, {recursive: true});
   const arq = (nome, ext = 'mp4') => path.join(video.saida, `${nome}.${ext}`);
@@ -80,7 +85,7 @@ const renderizarIsolado = async (video, opcoes, tempDir) => {
   const TIMEOUT = Number(process.env.RENDER_TIMEOUT ?? 180000);
 
   const serveUrl = await abrir(video);
-  const composition = await selectComposition({serveUrl, id: 'Video', inputProps, chromiumOptions});
+  const composition = await selectComposition({serveUrl, id, inputProps, chromiumOptions});
   const total = composition.durationInFrames;
   // se o vídeo mudou (duração ou conteúdo), as partes antigas não servem
   const assinatura = `${total}:${fs.statSync(path.join(video.gerado, 'compilado.json')).mtimeMs}`;
@@ -144,7 +149,7 @@ const renderizarIsolado = async (video, opcoes, tempDir) => {
   const txt = path.join(partes, 'lista.txt');
   fs.writeFileSync(txt, lista.map((f) => `file '${f.replace(/\\/g, '/')}'`).join('\n'));
   ffmpeg('-f', 'concat', '-safe', '0', '-i', txt, '-c', 'copy', arq('bruto'));
-  const compSom = await selectComposition({serveUrl, id: 'Som', inputProps, chromiumOptions});
+  const compSom = await selectComposition({serveUrl, id: idSom, inputProps, chromiumOptions});
   await renderMedia({composition: compSom, serveUrl, inputProps, codec: 'wav', outputLocation: arq('audio', 'wav'), chromiumOptions, timeoutInMilliseconds: TIMEOUT});
   apagarPacote(serveUrl);
   ffmpeg('-i', arq('bruto'), '-i', arq('audio', 'wav'), '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', arq('final'));
@@ -173,8 +178,13 @@ const renderizarIsolado = async (video, opcoes, tempDir) => {
  * roteiro.json, rode "compilar" e recarregue a página.
  */
 export const studio = (video) => {
-  const arq = path.join(video.gerado, 'compilado.json');
+  let arq = path.join(video.gerado, 'compilado.json');
   if (!fs.existsSync(arq)) throw new Error('falta gerado/compilado.json: rode a etapa compilar antes');
+  if (ehMapa(video)) {
+    // a composição Mapa recebe {compilado, geo, mapas}: um arquivo só com os três (abra a composição "Mapa" no Studio)
+    arq = path.join(video.gerado, 'studio-mapa.json');
+    fs.writeFileSync(arq, JSON.stringify(propsDoMapa(video)));
+  }
   const publico = publicoDoVideo(video); // fica enquanto o Studio estiver aberto (o process.on('exit') apaga)
   rodar(process.execPath, [path.join(MOTOR, 'node_modules', '@remotion', 'cli', 'remotion-cli.js'), 'studio', ENTRADA, `--props=${arq}`, `--public-dir=${publico.dir}`]);
 };
@@ -193,13 +203,13 @@ export const contato = async (video, segundos) => {
 };
 
 const contatoIsolado = async (video, segundos) => {
-  const inputProps = {compilado: lerCompilado(video)};
+  const {id, inputProps} = entrada(video);
   const pasta = path.join(video.saida, 'quadros');
   fs.rmSync(pasta, {recursive: true, force: true});
   fs.mkdirSync(pasta, {recursive: true});
   const serveUrl = await abrir(video);
   const browser = await openBrowser('chrome', {chromiumOptions});
-  const composition = await selectComposition({serveUrl, id: 'Video', inputProps, puppeteerInstance: browser, chromiumOptions});
+  const composition = await selectComposition({serveUrl, id, inputProps, puppeteerInstance: browser, chromiumOptions});
   const total = composition.durationInFrames / composition.fps;
   const lista = segundos.length ? segundos : Array.from({length: 12}, (_, i) => ((i + 0.5) / 12) * total);
   for (const [i, s] of lista.entries()) {
