@@ -92,6 +92,7 @@ As peças do CTA (`inscricao`, `telafinal`) não contam na cobertura, e o trecho
 - **id:** nome curto do bloco, único.
 - **texto:** o que a voz diz. `{marcador}` logo antes da palavra marca o instante em que ela é dita (ids únicos no vídeo inteiro).
 - **pausa:** silêncio depois do bloco (s). 0,35 é o padrão; antes de capítulo, ~0,8. Sem `aparar`, soma-se ao silêncio que a voz já deixa no fim do bloco.
+- **ponto, abre, fecha:** a estrutura do vídeo modelado: que ponto do `estrutura.json` o bloco traz e que promessa ele abre ou paga (`docs/ESTRUTURA.md`). A narração e o compilar ignoram os três; o `conferir` cobra.
 - Blocos de 15 a 35 s. O ritmo depende da voz: meça na primeira narração (caracteres ÷ segundos) e use para estimar a duração.
 
 ## Tempos

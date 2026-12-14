@@ -11,6 +11,8 @@
 //   node motor.mjs midia <folha|baixar> <vídeo> ...
 //   node motor.mjs vozes <listar|amostra> ...
 //   node motor.mjs <vídeo> capa [<imagem> "LINHA 1" ["LINHA 2"]]  capas em saida/ (capa.json do vídeo; docs/CAPA.md do motor)
+//   node motor.mjs <vídeo> modelo [<link>]     o vídeo modelado: modelo.txt e modelo-dados.json (duração, trechos mais repetidos)
+//   node motor.mjs <vídeo> estrutura           o mapa do modelo (estrutura.json) ao lado do nosso roteiro: o que falta, o que saiu do lugar
 //   node motor.mjs <vídeo> fontes [--url <URL>] [--texto <URL> <arquivo.txt>]  cópias das fontes da pesquisa.md (fatos/fontes/)
 //   node motor.mjs <vídeo> fatos               confere a checagem de fatos (fatos/checagem.json) contra o roteiro e as cópias
 //   node motor.mjs <vídeo> conferir            as regras do canal que dá para medir, antes da voz (libera o modo automático)
@@ -68,7 +70,17 @@ else if (primeiro === 'vozes') rodar(py, ['-I', path.join(MOTOR, 'motor', 'py', 
 else if (resto[0] === 'fontes') rodar(py, ['-I', path.join(MOTOR, 'motor', 'py', 'fontes.py'), video(primeiro), ...resto.slice(1)]);
 else if (primeiro === 'variedade') rodarNoMotor([path.join(MOTOR, 'bin', 'variedade.mjs'), ...(resto[0] === 'auditar' ? resto : [AQUI, ...resto])]);
 else if (resto[0] === 'variedade') rodarNoMotor([path.join(MOTOR, 'bin', 'variedade.mjs'), video(primeiro), ...resto.slice(1)]);
-else if (resto[0] === 'conferir') rodarNoMotor([path.join(MOTOR, 'bin', 'conferir.mjs'), video(primeiro), ...resto.slice(1)]);
+else if (resto[0] === 'estrutura') rodarNoMotor([path.join(MOTOR, 'bin', 'estrutura.mjs'), video(primeiro), ...resto.slice(1)]);
+else if (resto[0] === 'modelo') {
+  // sem o link, o do pauta.json do vídeo
+  const pauta = path.join(video(primeiro), 'pauta.json');
+  const link = resto[1] ?? (fs.existsSync(pauta) ? JSON.parse(fs.readFileSync(pauta, 'utf-8')).modelo : null);
+  if (!link) {
+    console.error(`Qual é o modelo? node motor.mjs ${primeiro} modelo <link> (ou ponha "modelo" no pauta.json do vídeo)`);
+    process.exit(1);
+  }
+  rodar(py, ['-I', path.join(MOTOR, 'motor', 'py', 'garimpo.py'), 'modelo', link, '--pasta', video(primeiro)]);
+} else if (resto[0] === 'conferir') rodarNoMotor([path.join(MOTOR, 'bin', 'conferir.mjs'), video(primeiro), ...resto.slice(1)]);
 else if (resto[0] === 'fatos') rodarNoMotor([path.join(MOTOR, 'bin', 'fatos.mjs'), video(primeiro), ...resto.slice(1)]);
 else if (resto[0] === 'apagar-sobras' || resto[0] === 'fechar') rodarNoMotor([path.join(MOTOR, 'bin', 'apagar-sobras.mjs'), video(primeiro), ...resto.slice(1)]); // "fechar": o nome até 09/12/2026
 else rodarNoMotor([path.join(MOTOR, 'bin', 'motor.mjs'), video(primeiro), ...resto]);

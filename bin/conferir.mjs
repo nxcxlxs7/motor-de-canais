@@ -10,6 +10,8 @@
 //   proposta   proposta.md gravada (no automático, o dono lê depois)
 //   duração    caracteres ÷ ritmo da voz (canal.json › voz.ritmo) perto da do modelo ("duracaoModelo", em segundos): 60% a 150%
 //   modelo     o roteiro não repete o modelo.txt (sequências de 6 palavras iguais; só pega a mesma língua)
+//   estrutura  os pontos que seguram a pessoa no modelo estão no nosso, na ordem dele, com as promessas pagas
+//              (motor/lib/estrutura.mjs, docs/ESTRUTURA.md). Vídeo que já estava liberado ou narrado antes da 0.2.13 passa
 //   variedade  o roteiro não repete o canal (motor/lib/variedade.mjs): frase fixa em 3+ vídeos, vício, o CTA de um
 //              vídeo recente, abertura ou fecho parecidos, mídia já usada em 2+ vídeos
 //   fatos      a checagem de fatos sem pendência e na versão atual do roteiro (motor/lib/fatos.mjs)
@@ -24,6 +26,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {abrirVideo, lerRoteiro, MOTOR, python} from '../motor/lib/caminhos.mjs';
 import {compilar} from '../motor/lib/compilar.mjs';
+import {estruturaDaPasta, jaNarrado} from '../motor/lib/estrutura.mjs';
 import {blocosDoRoteiro, conferir as conferirFatos, normal} from '../motor/lib/fatos.mjs';
 import {conferirVariedade, entradaDaPasta, lerMemoria} from '../motor/lib/variedade.mjs';
 
@@ -98,6 +101,24 @@ if (arqModelo) {
   naoMedido.push('tradução do modelo para outra língua (a comparação só pega a mesma língua)');
 } else naoMedido.push('comparação com o modelo (sem modelo.txt)');
 
+// estrutura: o que o modelo faz para segurar a pessoa está no nosso? Vídeo que passou na conferência, ou que a voz do
+// canal já narrou, sem este item (antes da 0.2.13) não volta atrás: mudar a estrutura dele pediria narrar de novo.
+const anterior = lerJson(path.join(dir, 'conferencia.json'));
+const antesDaEstrutura = !fs.existsSync(path.join(dir, 'estrutura.json')) && !anterior?.itens?.some((i) => i.item === 'estrutura') && (anterior?.ok === true || jaNarrado(dir));
+if (antesDaEstrutura) naoMedido.push('a estrutura do modelo (o vídeo já estava liberado ou narrado quando a regra chegou, na 0.2.13)');
+else {
+  let r;
+  try {
+    r = estruturaDaPasta({dir, roteiro, canal});
+  } catch (e) {
+    r = {falta: e.message};
+  }
+  if (r.falta) pend('estrutura', r.falta);
+  else if (r.pendencias.length) for (const p of r.pendencias) pend('estrutura', p);
+  else ok('estrutura', `${r.tabela.filter((t) => t.blocos.length).length} de ${r.tabela.length} pontos do modelo no nosso, ${r.promessas.length} promessa(s) paga(s)${r.avisos.length ? ` (${r.avisos.length} aviso(s): node motor.mjs <vídeo> estrutura)` : ''}`);
+  if (!r.falta) naoMedido.push(...r.naoMedido.map((x) => `estrutura: ${x}`));
+}
+
 // variedade: o roteiro contra a memória do canal (as frases fixas, o CTA, a abertura e o fecho, a mídia repetida)
 if (video.canalDir) {
   const memoria = lerMemoria(video.canalDir);
@@ -166,7 +187,7 @@ else {
 
 naoMedido.push('se o título é a tradução fiel do modelo', 'pronúncia de nomes e números (só ouvindo)', 'o que a voz paga vai realmente dizer (a ElevenLabs devolve os tempos do texto enviado; comparar palavra por palavra pede transcrição, que custa crédito)');
 const pendencias = itens.filter((i) => !i.ok);
-const resultado = {ok: pendencias.length === 0, pendencias: pendencias.length, data: new Date().toISOString(), autonomia: canal.autonomia ?? null, itens, naoMedido};
+const resultado = {ok: pendencias.length === 0, pendencias: pendencias.length, data: new Date().toISOString(), autonomia: canal.autonomia ?? null, ...(antesDaEstrutura ? {antesDaEstrutura} : {}), itens, naoMedido};
 fs.writeFileSync(path.join(dir, 'conferencia.json'), JSON.stringify(resultado, null, 2));
 if (comoJson) console.log(JSON.stringify(resultado, null, 2));
 else {
