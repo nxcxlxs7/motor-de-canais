@@ -1,0 +1,83 @@
+{
+  "_leia": "As músicas do motor (0.2.14). O canal escolhe uma em canal.json › musica: \"varanda\" ou {\"nome\": \"varanda\", \"tom\": \"A\", \"andamento\": 80}. Sem a chave, sai a \"documentario\", a mesma de sempre. Quem toca: motor/py/musica.py. acordes: graus em semitons a partir do tom, com o tipo (maior, menor, ...). voz.desenhos: notas do acorde por passo (0 = a mais grave; -1 = pausa; +10 = uma oitava acima). baixo.desenho e bateria: um número ou letra por passo. Formato em docs/CARA.md.",
+  "documentario": {
+    "descricao": "acorde longo de ré menor, harpa espaçada; sério e neutro",
+    "combina": "qualquer assunto; é a música dos canais criados até a 0.2.13",
+    "familia": "grave", "tom": "D", "andamento": 64, "antiga": true
+  },
+  "varanda": {
+    "descricao": "violão dedilhado em tom maior, baixo macio, vassourinha; acolhedor",
+    "combina": "público mais velho, casa, dinheiro do dia a dia, histórias de gente",
+    "familia": "acustica", "tom": "G", "andamento": 76, "passos": 8,
+    "acordes": [["0", "maior"], ["9", "menor7"], ["5", "nona"], ["7", "quarta"], ["0", "maior"], ["4", "menor7"], ["5", "nona"], ["7", "maior"]],
+    "cama": {"timbre": "orgao", "ganho": 0.22, "centro": 55},
+    "baixo": {"timbre": "dedo", "ganho": 0.62, "desenho": "0.....0."},
+    "voz": {"timbre": "violao", "ganho": 0.8, "centro": 62, "desenhos": [[0, 2, 1, 3, 2, 1, 3, 1], [0, 1, 3, 2, 1, 2, 3, -1], [0, 2, 3, 1, 2, 3, 1, 2], [0, -1, 2, 3, 1, 3, 2, 1]]},
+    "bateria": {"vassoura": "..x...x.", "ganho": 0.16},
+    "eco": [[0.21, 0.14], [0.39, 0.08]]
+  },
+  "abismo": {
+    "descricao": "acordes abertos muito lentos, sino distante, sem batida; fundo do mar, espaço",
+    "combina": "oceano, espaço, natureza, mistério calmo",
+    "familia": "ambiente", "tom": "E", "andamento": 46, "passos": 8,
+    "acordes": [["0", "quinta"], ["2", "quarta"], ["9", "menor7"], ["7", "quinta"], ["5", "maior7"], ["2", "segunda"]],
+    "cama": {"timbre": "ar", "ganho": 0.85, "centro": 52},
+    "baixo": {"timbre": "seno", "ganho": 0.5, "desenho": "0......."},
+    "voz": {"timbre": "sino", "ganho": 0.3, "centro": 74, "desenhos": [[0, -1, -1, 2, -1, -1, 1, -1], [-1, -1, 3, -1, -1, 0, -1, -1], [1, -1, -1, -1, 3, -1, -1, 2], [-1, 2, -1, -1, 0, -1, -1, -1]]},
+    "eco": [[0.47, 0.4], [0.93, 0.28], [1.41, 0.18]]
+  },
+  "painel": {
+    "descricao": "sintetizador em semicolcheias, chimbal leve; moderno, andando para a frente",
+    "combina": "aviação, carros, tecnologia, como funciona, investigação de empresa",
+    "familia": "eletronica", "tom": "A", "andamento": 100, "passos": 16,
+    "acordes": [["0", "menor7"], ["0", "menor7"], ["8", "maior7"], ["8", "maior7"], ["3", "maior"], ["3", "maior"], ["10", "segunda"], ["10", "quarta"]],
+    "cama": {"timbre": "orgao", "ganho": 0.28, "centro": 57},
+    "baixo": {"timbre": "sint", "ganho": 0.5, "desenho": "0..0..0...0.0..."},
+    "voz": {"timbre": "sint", "ganho": 0.34, "centro": 64, "desenhos": [[0, 2, 1, 3, 0, 2, 1, 3, 10, 2, 1, 3, 0, 2, 11, 3], [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 10, 3, 2, 1, 0, 1], [0, -1, 2, 3, -1, 2, 1, -1, 0, -1, 2, 10, -1, 3, 1, -1]]},
+    "bateria": {"bumbo": "x.......x.......", "chimbal": "..x...x...x...x.", "ganho": 0.2},
+    "eco": [[0.3, 0.2], [0.6, 0.09]]
+  },
+  "cordas": {
+    "descricao": "cordas em dó menor com um ostinato que insiste; tensão de documentário histórico",
+    "combina": "história, guerra, crime, escândalo, biografia",
+    "familia": "orquestra", "tom": "C", "andamento": 84, "passos": 8,
+    "acordes": [["0", "menor"], ["0", "menor"], ["8", "maior"], ["8", "maior"], ["3", "maior"], ["3", "maior"], ["7", "quarta"], ["7", "maior"]],
+    "cama": {"timbre": "cordas", "ganho": 0.5, "centro": 56},
+    "baixo": {"timbre": "cordas", "ganho": 0.42, "desenho": "0......."},
+    "voz": {"timbre": "pizz", "ganho": 0.62, "centro": 63, "desenhos": [[0, 1, 2, 1, 3, 1, 2, 1], [0, 2, 1, 2, 3, 2, 1, 2], [0, 0, 2, 1, 0, 0, 3, 1]]},
+    "eco": [[0.26, 0.24], [0.49, 0.16], [0.83, 0.1]]
+  },
+  "curiosa": {
+    "descricao": "marimba em três tempos, leve e saltitante; faz pergunta",
+    "combina": "ciência, animais, curiosidades, comida, objetos do dia a dia",
+    "familia": "leve", "tom": "F", "andamento": 104, "passos": 6,
+    "acordes": [["0", "maior"], ["2", "menor7"], ["7", "quarta"], ["0", "sexta"], ["5", "maior"], ["2", "menor7"], ["10", "maior"], ["7", "quarta"]],
+    "cama": {"timbre": "orgao", "ganho": 0.16, "centro": 57},
+    "baixo": {"timbre": "dedo", "ganho": 0.55, "desenho": "0...2."},
+    "voz": {"timbre": "marimba", "ganho": 0.62, "centro": 67, "desenhos": [[0, -1, 2, 1, 3, -1], [0, 2, -1, 3, 1, 2], [-1, 1, 2, 3, -1, 1], [0, 1, 3, -1, 2, -1]]},
+    "bateria": {"tique": "..x..x", "ganho": 0.12},
+    "eco": [[0.19, 0.16], [0.37, 0.07]]
+  },
+  "noturna": {
+    "descricao": "piano elétrico e baixo em si menor, tique de relógio; madrugada, suspense baixo",
+    "combina": "mistério, casos reais, golpes, letras miúdas",
+    "familia": "noturna", "tom": "B", "andamento": 70, "passos": 8,
+    "acordes": [["0", "menor9"], ["5", "menor7"], ["8", "maior7"], ["7", "setima"], ["0", "menor9"], ["3", "maior7"], ["8", "maior7"], ["7", "quarta"]],
+    "cama": {"timbre": "ar", "ganho": 0.38, "centro": 54},
+    "baixo": {"timbre": "dedo", "ganho": 0.66, "desenho": "0..0...."},
+    "voz": {"timbre": "piano", "ganho": 0.52, "centro": 62, "desenhos": [[0, -1, 2, -1, 1, 3, -1, -1], [-1, 3, -1, 2, -1, -1, 1, -1], [0, -1, -1, 3, 2, -1, -1, 1], [-1, -1, 1, 2, -1, 3, -1, -1]]},
+    "bateria": {"tique": "x.x.x.x.", "ganho": 0.07},
+    "eco": [[0.34, 0.26], [0.68, 0.15], [1.02, 0.08]]
+  },
+  "estrada": {
+    "descricao": "guitarra aberta com tremolo, batida de caminhada; horizonte largo",
+    "combina": "lugares, mapas, viagens, obras, terra, casas pelo mundo",
+    "familia": "estrada", "tom": "E", "andamento": 90, "passos": 8,
+    "acordes": [["0", "maior"], ["0", "segunda"], ["10", "maior"], ["5", "nona"], ["0", "maior"], ["9", "menor7"], ["10", "maior"], ["5", "segunda"]],
+    "cama": {"timbre": "orgao", "ganho": 0.3, "centro": 52},
+    "baixo": {"timbre": "dedo", "ganho": 0.6, "desenho": "0..00..."},
+    "voz": {"timbre": "tremolo", "ganho": 0.6, "centro": 59, "desenhos": [[0, -1, 3, -1, 2, -1, 1, -1], [0, -1, -1, 2, 3, -1, 2, -1], [-1, -1, 1, 2, -1, 3, -1, 2]]},
+    "bateria": {"bumbo": "x...x...", "vassoura": "..x...x.", "ganho": 0.17},
+    "eco": [[0.33, 0.24], [0.66, 0.12]]
+  }
+}

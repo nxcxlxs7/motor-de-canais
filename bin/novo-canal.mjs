@@ -2,7 +2,7 @@
 // Cria a pasta de um canal, pronta para abrir no Claude Code.
 //
 // Uso: node bin/novo-canal.mjs <pasta do canal> --nome "Nome do Canal" --idioma fr-FR [--nicho "…"] [--pais "França"]
-//                              [--origem <link do canal ou vídeo modelo>] [--marca <marca.json>] [--fuso Europe/Paris] [--hora 19:30] [--sem-git]
+//                              [--origem <link do canal ou vídeo modelo>] [--marca <marca.json>] [--fuso Europe/Paris] [--hora 19:30] [--sem-git] [--mesmo-assim]
 // Exemplo: node bin/novo-canal.mjs C:\projetos\meu-canal --nome "Meu Canal" --idioma fr-FR --marca cache/marca/marca.json
 //
 // Cria: canal.json, CLAUDE.md do canal, motor.mjs (atalho para este motor), marca/, referencias/, pautas/, videos/
@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {MOTOR} from '../motor/lib/caminhos.mjs';
+import {conferirCara, EDICOES, vizinhos} from '../motor/lib/cara.mjs';
 import {copiarMolde} from '../motor/lib/molde.mjs';
 
 const args = process.argv.slice(2);
@@ -42,6 +43,15 @@ for (const d of ['desktop', 'área de trabalho', 'documents', 'documentos']) if 
 if (baixo.startsWith(MOTOR.toLowerCase())) recusar('fica dentro da pasta do motor (o canal tem a pasta dele).');
 if (fs.existsSync(pasta) && fs.readdirSync(pasta).length) recusar('a pasta já existe e não está vazia.');
 
+// a marca não pode sair igual à de um canal que já existe nesta máquina (0.2.14; docs/CARA.md)
+if (op('marca')) {
+  const {linhas, parecida} = conferirCara(JSON.parse(fs.readFileSync(path.resolve(op('marca')), 'utf-8')), vizinhos({menos: pasta}));
+  if (parecida && !args.includes('--mesmo-assim')) {
+    console.error(`Não criei o canal: a marca está parecida com a de outro canal seu.\n${linhas.join('\n')}\nTroque o que se repete no marca.json ("node bin/cara.mjs sugerir" mostra combinações distantes) ou use --mesmo-assim.`);
+    process.exit(1);
+  }
+}
+
 // 2. pastas e canal.json
 const linguas = JSON.parse(fs.readFileSync(path.join(MOTOR, 'motor', 'garimpo', 'linguas.json'), 'utf-8')).ordem;
 const idioma = op('idioma');
@@ -50,12 +60,18 @@ for (const d of ['marca', 'referencias', 'pautas/garimpo', 'videos', '.claude/sk
 let marca = null;
 let cta = null; // CTA do canal (etiqueta, pedido do narrador, tela final): vem do marca.json, escolhido na criação
 let estilo = null; // estilo de sobreposição (docs/ROTEIRO.md, "Estilo"): vem do marca.json; sem ele, as peças de sempre
+let musica = null; // a música e a edição do canal (docs/CARA.md): vêm do marca.json; sem elas, as de sempre
+let edicao = null;
+let print = null; // o jeito e a cor do print com marca-texto (docs/PRINT.md); false: o canal não usa
 let tema = {local: idioma};
 if (op('marca')) {
   const arq = path.resolve(op('marca'));
   const m = JSON.parse(fs.readFileSync(arq, 'utf-8'));
   tema = {...(m.tema ?? {}), local: m.tema?.local ?? idioma};
-  marca = {nome: m.nome ?? op('nome'), slogan: m.slogan, simbolo: m.simbolo};
+  marca = {nome: m.nome ?? op('nome'), slogan: m.slogan, simbolo: m.simbolo, ...(m.molde ? {molde: m.molde} : {})};
+  musica = m.musica ?? null;
+  edicao = m.edicao ? Object.fromEntries(Object.entries(m.edicao).filter(([k]) => EDICOES[k])) : null;
+  print = m.print ?? null;
   cta = m.cta ?? null;
   estilo = m.estilo ?? null;
   if (m.simbolo?.tipo === 'svg') {
@@ -75,6 +91,9 @@ const canal = {
   voz: null,
   cta,
   ...(estilo ? {estilo} : {}),
+  ...(musica ? {musica} : {}),
+  ...(edicao ? {edicao} : {}),
+  ...(print !== null ? {print} : {}),
   volMusica: 0.045,
   marca: marca ?? {nome: op('nome'), slogan: null, simbolo: null},
   tema,

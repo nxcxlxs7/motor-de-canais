@@ -60,7 +60,7 @@ export const E = {
 const E_PADRAO = {...E};
 
 /** Luminância relativa de uma cor #rgb ou #rrggbb (WCAG); null se não for hex. */
-const luminancia = (cor: string) => {
+export const luminancia = (cor: string) => {
   const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(cor.trim());
   if (!m) return null;
   const h = m[1].length === 3 ? m[1].replace(/./g, (c) => c + c) : m[1];
@@ -70,7 +70,7 @@ const luminancia = (cor: string) => {
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
-const contraste = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+export const contraste = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
 /**
  * O texto que vai sobre o destaque do canal (paleta "canal", 08/12/2026). O do estilo fica se tiver contraste de 3:1

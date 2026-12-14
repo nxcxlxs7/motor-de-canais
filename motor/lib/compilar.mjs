@@ -11,11 +11,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {duracao, lerRoteiro} from './caminhos.mjs';
+import {edicaoDoVideo, marcarTrocas, moldeDaMarca} from './cara.mjs';
 import {conferirEstilo, estiloDoVideo, PECAS_ESTILO} from './estilo.mjs';
+import {conferirPrints, propsDoPrint} from './print.mjs';
 import {midiaRepetidaNoVideo} from './variedade.mjs';
 
 /** Peças que o kit desenha (motor/remotion/Video.tsx, PECAS). */
-export const PECAS = ['etiqueta', 'numero', 'barras', 'lista', 'carimbo', 'titulo', 'carta', 'registro', 'calendario', 'final', 'hodometro', 'duascolunas', 'medidor', 'bordkarte', 'sitzplan', 'zitat', 'inscricao', 'telafinal', 'mapa', 'diagrama', 'cena', ...PECAS_ESTILO];
+export const PECAS = ['etiqueta', 'numero', 'barras', 'lista', 'carimbo', 'titulo', 'carta', 'registro', 'calendario', 'final', 'hodometro', 'duascolunas', 'medidor', 'bordkarte', 'sitzplan', 'zitat', 'inscricao', 'telafinal', 'mapa', 'diagrama', 'cena', 'print', ...PECAS_ESTILO];
 /** Instantes da etiqueta de inscrição depois do `em` (os mesmos de ETIQUETA_T em motor/remotion/kit/cta.tsx). */
 const ETIQUETA_T = {clique: 1.4, like: 2.4};
 const DUR_ETIQUETA = 6;
@@ -111,6 +113,8 @@ export const compilar = (video) => {
     if (fs.existsSync(arq)) marcaVideo.simbolo = {tipo: 'svg', svg: fs.readFileSync(arq, 'utf-8')};
     else avisos.push(`cta: sumiu o símbolo da marca (${marcaCanal.simbolo.arquivo}); a etiqueta sai com as iniciais`);
   } else if (marcaCanal.simbolo?.tipo === 'iniciais') marcaVideo.simbolo = marcaCanal.simbolo;
+  const molde = moldeDaMarca(marcaCanal, avisos);
+  if (molde) marcaVideo.molde = molde;
 
   // peças
   const fx = (rot.fx ?? []).map((f, i) => {
@@ -118,11 +122,14 @@ export const compilar = (video) => {
     if (!PECAS.includes(f.tipo)) avisos.push(`${onde}: peça desconhecida (as do kit: ${PECAS.join(', ')})`);
     const r = resolverTempos(f, onde);
     if ((f.tipo === 'inscricao' || f.tipo === 'telafinal') && !r.marca) r.marca = marcaVideo;
+    if (f.tipo === 'print') Object.assign(r, propsDoPrint(video, f, onde, avisos));
     const ini = r.em ?? r.de;
     if (typeof ini === 'number' && typeof r.ate === 'number' && r.ate <= ini) avisos.push(`${onde}: termina antes de começar`);
     if (typeof ini === 'number' && (ini < 0 || ini > total)) avisos.push(`${onde}: começa fora do vídeo (${ini.toFixed(2)} s de ${total.toFixed(2)} s)`);
     return r;
   });
+
+  conferirPrints(fx, total, avisos);
 
   // efeitos sonoros: {"som": "ping", "em": tempo ou [tempos], "vol", "dur"} → motor/assets/sons/<som>.wav
   const sonsDir = path.join(import.meta.dirname, '..', 'assets', 'sons');
@@ -248,6 +255,10 @@ export const compilar = (video) => {
     resumoAnimacao = `${trechos.length} trecho(s) animado(s), ${Math.round((100 * coberto) / Math.max(fimC, 1))}% do conteúdo; ${buracos.length ? `${buracos.length} trecho(s) de mais de ${pedidoAnim.cadaMinutos} min sem animação` : `nenhum trecho de mais de ${pedidoAnim.cadaMinutos} min sem animação`}`;
   }
 
+  // a edição do canal (0.2.14; motor/lib/cara.mjs): legenda, caixas, transição, cor, câmera, etiqueta e tela final
+  const edicao = edicaoDoVideo(video.canal, rot, avisos);
+  if (edicao) marcarTrocas(fundo, beats);
+
   const compilado = {
     versao: 1,
     total,
@@ -262,6 +273,7 @@ export const compilar = (video) => {
     trilha,
     tema: {...(video.canal.tema ?? {}), ...(rot.tema ?? {}), cores: {...(video.canal.tema?.cores ?? {}), ...(rot.tema?.cores ?? {})}},
     ...(estilo ? {estilo} : {}),
+    ...(edicao ? {edicao} : {}),
   };
   const erros = avisos.filter((a) => a.includes('não sei') || a.includes('não existe') || a.includes('não está') || a.includes('vazio'));
   fs.writeFileSync(path.join(video.gerado, 'compilado.json'), JSON.stringify(compilado));

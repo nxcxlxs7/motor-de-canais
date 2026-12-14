@@ -2,6 +2,7 @@
 // números (CONF) vêm do tema do canal: motor/remotion/Video.tsx troca os valores antes de desenhar cada quadro.
 import {AbsoluteFill, Img, OffthreadVideo, staticFile} from 'remotion';
 import {clamp01, elastico, janela, lerp, prog, saida, suave} from './anim';
+import {comFio, corDoVeu, emCaixa, emCaixaAlta, tintas, tratamento, vivaNaCaixa} from './edicao';
 import {FPS} from './tempo';
 import {F} from './tela';
 
@@ -407,24 +408,29 @@ export const Immeuble: React.FC<{t: number; cam: Cam; luz: number[]; cabine: num
 
 /* ------------------------------------------------------------------ fundos (vídeo) */
 
-export const Fundo: React.FC<{t: number; de: number; ate: number; src: string; desde?: number; durClipe?: number; zoom?: [number, number]; veu?: number}> = ({
-  t, de, ate, src, desde = 0, durClipe, zoom = [1.04, 1.12], veu = 0.35,
+export const Fundo: React.FC<{t: number; de: number; ate: number; src: string; desde?: number; durClipe?: number; zoom?: [number, number]; veu?: number; lado?: [number, number]}> = ({
+  t, de, ate, src, desde = 0, durClipe, zoom = [1.04, 1.12], veu = 0.35, lado,
 }) => {
   const k = suave(prog(t, de, ate));
   const z = lerp(zoom[0], zoom[1], k);
   const seg = ate - de + 1;
   const taxa = durClipe ? Math.max(0.5, Math.min(1, (durClipe - desde) / seg)) : 1;
   const ehVideo = src.endsWith('.mp4');
+  const cor = tratamento();
+  const v = corDoVeu();
   return (
     <AbsoluteFill style={{overflow: 'hidden', backgroundColor: '#000'}}>
-      <AbsoluteFill style={{transform: `scale(${z})`}}>
+      <AbsoluteFill style={{transform: lado ? `translateX(${lerp(lado[0], lado[1], k)}%) scale(${z})` : `scale(${z})`, ...(cor.filtro ? {filter: cor.filtro} : {})}}>
         {ehVideo ? (
           <OffthreadVideo src={staticFile(src)} muted startFrom={Math.round(desde * FPS)} playbackRate={taxa} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
         ) : (
           <Img src={staticFile(src)} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
         )}
       </AbsoluteFill>
-      <AbsoluteFill style={{background: `linear-gradient(180deg, rgba(8,14,26,${veu * 0.6}) 0%, rgba(8,14,26,${veu}) 55%, rgba(8,14,26,${Math.min(0.85, veu + 0.35)}) 100%)`}} />
+      {cor.camadas.map((c, i) => (
+        <AbsoluteFill key={i} style={{backgroundColor: c.cor, mixBlendMode: c.modo, opacity: c.a}} />
+      ))}
+      <AbsoluteFill style={{background: `linear-gradient(180deg, rgba(${v},${veu * 0.6}) 0%, rgba(${v},${veu}) 55%, rgba(${v},${Math.min(0.85, veu + 0.35)}) 100%)`}} />
     </AbsoluteFill>
   );
 };
@@ -440,12 +446,13 @@ export const Etiqueta: React.FC<{t: number; em: number; ate: number; texto: stri
   if (t < em - 0.1 || t > ate + 0.1) return null;
   const a = janela(t, em, ate, 0.3);
   const dx = (1 - saida(prog(t, em, em + 0.45))) * -40;
+  const L = tintas('titulo');
   return (
     <div style={{position: 'absolute', left: x, top: y, opacity: a, transform: `translateX(${dx}px)`, display: 'flex'}}>
-      <div style={{width: 10, backgroundColor: K.destaque}} />
-      <div style={{backgroundColor: CAIXA, padding: '14px 26px 14px 22px'}}>
-        <div style={{fontFamily: F.titulo, fontWeight: 700, fontSize: 42, color: K.branco, letterSpacing: 1.5, textTransform: 'uppercase'}}>{texto}</div>
-        {sub && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 26, color: K.cinza, marginTop: 4}}>{sub}</div>}
+      {comFio() && <div style={{width: 10, backgroundColor: K.destaque}} />}
+      <div style={emCaixa('titulo', {backgroundColor: CAIXA, padding: '14px 26px 14px 22px'})}>
+        <div style={{fontFamily: F.titulo, fontWeight: 700, fontSize: 42, color: L.forte, letterSpacing: 1.5, textTransform: emCaixaAlta()}}>{texto}</div>
+        {sub && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 26, color: L.fraca, marginTop: 4}}>{sub}</div>}
       </div>
     </div>
   );
@@ -459,15 +466,17 @@ export const Numero: React.FC<{t: number; em: number; ate: number; valor: number
   const a = janela(t, em, ate, 0.25);
   const s = 0.8 + 0.2 * elastico(clamp01((t - em) / 0.45));
   const v = valor * saida(prog(t, em, em + conta));
+  const L = caixa ? tintas('painel') : {forte: K.branco, fraca: K.cinza, clara: true};
+  const sombra = L.clara ? SOMBRA_TXT : 'none';
   return (
-    <div style={{position: 'absolute', left: x, top: y, transform: `translate(-50%, -50%) scale(${s})`, opacity: a, textAlign: 'center', whiteSpace: 'nowrap', ...(caixa ? {backgroundColor: CAIXA, padding: '22px 48px 24px', borderRadius: 14, boxShadow: '0 24px 60px rgba(0,0,0,0.5)'} : {})}}>
-      {rotulo && <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: 36, color: K.branco, letterSpacing: 2, textTransform: 'uppercase', textShadow: SOMBRA_TXT}}>{rotulo}</div>}
-      <div style={{fontFamily: F.titulo, fontWeight: 700, fontSize: tam, color: cor, lineHeight: 1.05, textShadow: SOMBRA_TXT}}>
+    <div style={{position: 'absolute', left: x, top: y, transform: `translate(-50%, -50%) scale(${s})`, opacity: a, textAlign: 'center', whiteSpace: 'nowrap', ...(caixa ? emCaixa('painel', {backgroundColor: CAIXA, padding: '22px 48px 24px', borderRadius: 14, boxShadow: '0 24px 60px rgba(0,0,0,0.5)'}) : {})}}>
+      {rotulo && <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: 36, color: L.forte, letterSpacing: 2, textTransform: 'uppercase', textShadow: sombra}}>{rotulo}</div>}
+      <div style={{fontFamily: F.titulo, fontWeight: 700, fontSize: tam, color: caixa ? vivaNaCaixa(cor) : cor, lineHeight: 1.05, textShadow: sombra}}>
         {prefixo}
         {fmt(v)}
         {sufixo}
       </div>
-      {nota && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 28, color: K.cinza, textShadow: SOMBRA_TXT}}>{nota}</div>}
+      {nota && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 28, color: L.fraca, textShadow: sombra}}>{nota}</div>}
     </div>
   );
 };
@@ -479,26 +488,34 @@ export const Barras: React.FC<{t: number; em: number; ate: number; titulo?: stri
   if (t < em - 0.1 || t > ate + 0.1) return null;
   const a = janela(t, em, ate, 0.3);
   const m = max ?? Math.max(...itens.map((i) => i.valor));
+  const L = tintas('painel');
   return (
-    <div style={{position: 'absolute', left: x, top: y, opacity: a, backgroundColor: CAIXA, padding: '28px 40px 14px', borderLeft: `8px solid ${K.destaque}`, boxShadow: '0 24px 60px rgba(0,0,0,0.5)'}}>
-      {titulo && <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: 40, color: K.branco, marginBottom: 26}}>{titulo}</div>}
+    <div style={emCaixa('painel', {position: 'absolute', left: x, top: y, opacity: a, backgroundColor: CAIXA, padding: '28px 40px 14px', borderLeft: `8px solid ${K.destaque}`, boxShadow: '0 24px 60px rgba(0,0,0,0.5)'})}>
+      {titulo && <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: 40, color: L.forte, marginBottom: 26}}>{titulo}</div>}
       {itens.map((it, i) => {
         const e = it.em ?? em + 0.3 + i * 0.4;
         const k = saida(prog(t, e, e + 0.8));
         const w = (larg * it.valor * k) / Math.max(1, m);
         return (
           <div key={i} style={{marginBottom: 18, opacity: prog(t, e - 0.1, e + 0.2)}}>
-            <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: 26, color: K.cinza, marginBottom: 6, letterSpacing: 1}}>{it.rotulo}</div>
+            <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: 26, color: L.fraca, marginBottom: 6, letterSpacing: 1}}>{it.rotulo}</div>
             <div style={{display: 'flex', alignItems: 'center', width: larg + 260}}>
               <div style={{height: 52, width: Math.max(8, w), backgroundColor: it.cor ?? K.destaque, borderRadius: 4}} />
-              <div style={{fontFamily: F.titulo, fontWeight: 700, fontSize: 48, color: K.branco, marginLeft: 22, opacity: prog(t, e + 0.4, e + 0.8), whiteSpace: 'nowrap'}}>{it.texto}</div>
+              <div style={{fontFamily: F.titulo, fontWeight: 700, fontSize: 48, color: L.forte, marginLeft: 22, opacity: prog(t, e + 0.4, e + 0.8), whiteSpace: 'nowrap'}}>{it.texto}</div>
             </div>
           </div>
         );
       })}
-      {nota && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 22, color: K.cinza, marginTop: 4, marginBottom: 8}}>{nota}</div>}
+      {nota && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 22, color: L.fraca, marginTop: 4, marginBottom: 8}}>{nota}</div>}
     </div>
   );
+};
+
+/** O quadradinho da marca na lista, na edição do canal (na de sempre, nada muda). */
+const marcaDaLista = (cor: string): React.CSSProperties => {
+  if (comFio()) return {};
+  const {padding: _p, paddingLeft: _l, paddingRight: _r, ...c} = emCaixa('rotulo', {}, K.creme);
+  return {...c, border: `4px solid ${cor}`, borderBottom: `4px solid ${cor}`};
 };
 
 /** Lista que entra item por item (número, ✕, ✓ ou bolinha). */
@@ -512,10 +529,11 @@ export const Lista: React.FC<{t: number; em: number; ate: number; titulo?: strin
         const k = prog(t, it.em, it.em + 0.35);
         const cor = it.marca === 'x' ? K.vermelho : it.marca === 'ok' ? K.verde : K.destaque;
         const simb = it.marca === 'x' ? '✕' : it.marca === 'ok' ? '✓' : it.marca === 'ponto' || !it.marca ? '●' : it.marca;
+        const L = tintas('rotulo', K.creme);
         return (
           <div key={i} style={{display: 'flex', alignItems: 'center', marginBottom: 20, opacity: k, transform: `translateX(${(1 - saida(k)) * -30}px)`}}>
-            <div style={{width: 62, height: 62, borderRadius: 8, backgroundColor: CAIXA, border: `3px solid ${cor}`, color: cor, fontSize: simb === '●' ? 24 : 36, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: F.titulo}}>{simb}</div>
-            <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: tam, color: K.branco, marginLeft: 22, backgroundColor: 'rgba(12,20,34,0.78)', padding: '6px 18px', borderRadius: 6}}>{it.texto}</div>
+            <div style={{width: 62, height: 62, flexShrink: 0, borderRadius: comFio() ? 8 : 0, backgroundColor: CAIXA, border: `3px solid ${cor}`, ...marcaDaLista(cor), color: cor, fontSize: simb === '●' ? 24 : 36, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: F.titulo}}>{simb}</div>
+            <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: tam, color: L.forte, marginLeft: 22, ...emCaixa('rotulo', {backgroundColor: 'rgba(12,20,34,0.78)', padding: '6px 18px', borderRadius: 6}, K.creme)}}>{it.texto}</div>
           </div>
         );
       })}
@@ -612,21 +630,22 @@ export const Calendrier: React.FC<{
   if (t < em - 0.1 || t > ate + 0.1) return null;
   const a = janela(t, em, ate, 0.3);
   const kl = saida(prog(t, em, em + 1.2));
+  const L = tintas('painel');
   // 3 marcos ficam em 140, 700 e 1260 (como na régua do DPE); com outro número, espalhados no mesmo trecho
   const posicao = (i: number) => (marcos.length === 1 ? 750 : 140 + (i * 1120) / (marcos.length - 1));
   return (
     <div style={{position: 'absolute', left: x, top: y, width: 1600, opacity: a}}>
-      <div style={{backgroundColor: CAIXA, padding: '28px 44px 34px', borderLeft: `8px solid ${K.destaque}`}}>
-        {titulo && <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: 38, color: K.branco, marginBottom: 40}}>{titulo}</div>}
+      <div style={emCaixa('painel', {backgroundColor: CAIXA, padding: '28px 44px 34px', borderLeft: `8px solid ${K.destaque}`})}>
+        {titulo && <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: 38, color: L.forte, marginBottom: 40}}>{titulo}</div>}
         <div style={{position: 'relative', height: 150}}>
-          <div style={{position: 'absolute', left: 0, top: 60, height: 8, width: 1500 * kl, backgroundColor: K.cinza, borderRadius: 4}} />
+          <div style={{position: 'absolute', left: 0, top: 60, height: 8, width: 1500 * kl, backgroundColor: L.fraca, borderRadius: 4}} />
           {marcos.map((m, i) => {
             const mEm = m.em ?? em + 0.4 + i * 1.1;
             const k = prog(t, mEm, mEm + 0.4);
             return (
               <div key={i} style={{position: 'absolute', left: posicao(i), top: 0, opacity: k, transform: `translateY(${(1 - saida(k)) * 20}px)`, textAlign: 'center', width: 160, marginLeft: -80}}>
                 <div style={{width: 110, height: 110, margin: '0 auto', borderRadius: 12, backgroundColor: m.cor ?? K.destaque, color: '#FFFFFF', fontFamily: F.titulo, fontWeight: 700, fontSize: 80, lineHeight: '110px'}}>{m.letra}</div>
-                <div style={{fontFamily: F.titulo, fontWeight: 700, fontSize: 40, color: K.branco, marginTop: 6}}>{m.rotulo}</div>
+                <div style={{fontFamily: F.titulo, fontWeight: 700, fontSize: 40, color: L.forte, marginTop: 6}}>{m.rotulo}</div>
               </div>
             );
           })}
@@ -646,11 +665,12 @@ export const Final: React.FC<{t: number; em: number; ate: number; texto: string;
   if (t < em - 0.1 || t > ate + 0.1) return null;
   const a = janela(t, em, ate, 0.4);
   const k = saida(prog(t, em, em + 0.7));
+  const L = tintas('painel');
   return (
     <AbsoluteFill style={{opacity: a, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(8,14,26,0.5)'}}>
-      <div style={{backgroundColor: 'rgba(12,20,34,0.94)', borderLeft: `12px solid ${K.destaque}`, padding: '44px 60px', maxWidth: 1400, transform: `translateY(${(1 - k) * 30}px)`}}>
-        <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: 60, color: K.branco, lineHeight: 1.2}}>{texto}</div>
-        {sub && <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: 46, color: K.destaque, marginTop: 22}}>{sub}</div>}
+      <div style={emCaixa('painel', {backgroundColor: 'rgba(12,20,34,0.94)', borderLeft: `12px solid ${K.destaque}`, padding: '44px 60px', maxWidth: 1400, transform: `translateY(${(1 - k) * 30}px)`})}>
+        <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: 60, color: L.forte, lineHeight: 1.2}}>{texto}</div>
+        {sub && <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: 46, color: L.viva, marginTop: 22}}>{sub}</div>}
       </div>
     </AbsoluteFill>
   );

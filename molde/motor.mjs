@@ -3,6 +3,7 @@
 //
 //   node motor.mjs <vídeo> [etapas]            o vídeo em videos/<vídeo>: narrar, trilha, compilar, contato, render, studio
 //   node motor.mjs marca [logo banner prancha] logo, banner e prancha em marca/ (a partir de canal.json)
+//   node motor.mjs cara [sugerir | versoes | ouvir <pasta> [música…]]  a música, a edição e a marca deste canal perto das dos outros canais da máquina
 //   node motor.mjs garimpo rodar               garimpo da semana com a config deste canal (pautas/garimpo)
 //   node motor.mjs garimpo novos ["<busca>"...] canais gringos novos com estouros, com as buscas deste canal
 //   node motor.mjs garimpo paises <hit> [--linguas fr]  países do hit com o agente paises (em pautas/garimpo/paises/<id>/)
@@ -14,6 +15,8 @@
 //   node motor.mjs <vídeo> modelo [<link>]     o vídeo modelado: modelo.txt e modelo-dados.json (duração, trechos mais repetidos)
 //   node motor.mjs <vídeo> estrutura           o mapa do modelo (estrutura.json) ao lado do nosso roteiro: o que falta, o que saiu do lugar
 //   node motor.mjs <vídeo> fontes [--url <URL>] [--texto <URL> <arquivo.txt>]  cópias das fontes da pesquisa.md (fatos/fontes/)
+//   node motor.mjs <vídeo> print [<nome> <link> "<trecho>" [--pdf <arquivo>]]  print da fonte com marca-texto (docs/PRINT.md do motor); sem nome, lista
+//   node motor.mjs print fonte <link>          o site pode aparecer em print? (governo, ciência, jornalismo sério)
 //   node motor.mjs <vídeo> fatos               confere a checagem de fatos (fatos/checagem.json) contra o roteiro e as cópias
 //   node motor.mjs <vídeo> conferir            as regras do canal que dá para medir, antes da voz (libera o modo automático)
 //   node motor.mjs <vídeo> variedade           o roteiro contra a memória do canal: frase fixa, CTA, abertura, fecho, mídia repetida
@@ -55,6 +58,7 @@ if (!primeiro) {
   process.exit(1);
 }
 if (primeiro === 'marca') rodarNoMotor([path.join(MOTOR, 'bin', 'marca.mjs'), AQUI, ...resto.map((r) => (/^(logo|banner|prancha|etiqueta|telafinal|cta|contraste)$/.test(r) ? r : path.resolve(AQUI, r)))]);
+else if (primeiro === 'cara') rodarNoMotor([path.join(MOTOR, 'bin', 'cara.mjs'), ...(resto[0] === 'ouvir' && resto[1] ? ['ouvir', path.resolve(AQUI, resto[1]), ...resto.slice(2)] : resto.length ? resto : [AQUI])]);
 else if (primeiro === 'garimpo') {
   const [cmd, ...r] = resto;
   rodar(py, ['-I', path.join(MOTOR, 'motor', 'py', 'garimpo.py'), cmd, ...r, ...(['rodar', 'novos', 'paises', 'vigia'].includes(cmd) ? ['--pasta', path.join(AQUI, 'pautas', 'garimpo')] : [])]);
@@ -70,6 +74,8 @@ else if (primeiro === 'vozes') rodar(py, ['-I', path.join(MOTOR, 'motor', 'py', 
 else if (resto[0] === 'fontes') rodar(py, ['-I', path.join(MOTOR, 'motor', 'py', 'fontes.py'), video(primeiro), ...resto.slice(1)]);
 else if (primeiro === 'variedade') rodarNoMotor([path.join(MOTOR, 'bin', 'variedade.mjs'), ...(resto[0] === 'auditar' ? resto : [AQUI, ...resto])]);
 else if (resto[0] === 'variedade') rodarNoMotor([path.join(MOTOR, 'bin', 'variedade.mjs'), video(primeiro), ...resto.slice(1)]);
+else if (resto[0] === 'print') rodarNoMotor([path.join(MOTOR, 'bin', 'print.mjs'), video(primeiro), ...resto.slice(1).map((r, i, a) => (a[i - 1] === '--pdf' ? path.resolve(AQUI, r) : r))]);
+else if (primeiro === 'print') rodarNoMotor([path.join(MOTOR, 'bin', 'print.mjs'), ...resto, AQUI]);
 else if (resto[0] === 'estrutura') rodarNoMotor([path.join(MOTOR, 'bin', 'estrutura.mjs'), video(primeiro), ...resto.slice(1)]);
 else if (resto[0] === 'modelo') {
   // sem o link, o do pauta.json do vídeo

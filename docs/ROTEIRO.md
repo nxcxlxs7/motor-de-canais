@@ -50,6 +50,8 @@ node bin/apagar-sobras.mjs <vídeo> [publicado] [--apagar]   apaga as sobras: s�
 - **inicio / cauda:** segundos de silêncio antes da 1ª fala e depois da última.
 - **aparar** (opcional, no roteiro ou no `canal.json`; 07/12/2026): corta o silêncio que a voz sintética deixa nas pontas de cada bloco (medido: a ElevenLabs deixa ~0,4 s no fim; o Edge, ~0,2 s no começo e ~0,9 s no fim). Aí a `pausa` vira o silêncio de verdade entre as falas e o ritmo fica mais firme (num vídeo de 44 blocos, uns 18 s a menos). O áudio no cache não muda: a etapa narrar só mede as pontas (ffmpeg, -45 dB) e o render corta. Sem ele, nada muda.
 - **trilha:** entre quais blocos entram o pulso grave e os tambores (o trecho tenso). Sem isso, a música fica calma.
+- **musica** (no `canal.json`; num vídeo só, `"trilha": {"musica": …}`): qual das músicas do motor toca. Sem ela, a de sempre. `docs/CARA.md`.
+- **edicao** (opcional, no `canal.json` ou no roteiro; 14/12/2026): legenda, caixas, transição, cor dos clipes, câmera, etiqueta e tela final do canal. Sem ela, nada muda. `docs/CARA.md`.
 - **volMusica:** volume da trilha (0,045 fica baixo, embaixo da voz).
 - **legenda:** a legenda sai da própria fala, palavra por palavra. Em francês, `"pontuar": true` (no roteiro ou no `canal.json` › `legenda`) devolve à palavra anterior o "?", o "!", o ":" e o ";" que vêm separados por espaço. `oculta` lista trechos sem legenda (o título, o cartão final); `"legenda": false` tira toda.
 - **escurecer** (opcional): `{"entra": 0.6, "sai": [2.4, 0.2]}` é o padrão (sai do preto no começo e volta no fim).
@@ -66,9 +68,10 @@ Gráficos por cima do vídeo de banco, no jeito "VidRush": véu e grade que entr
 "estilo": {"nome": "grade", "paleta": "amarelo", "cobertura": "media"}
 ```
 
-- **nome:** `grade` (Anton, azul, grade quadriculada, entrada seca), `editorial` (Playfair, ouro, entrada lenta) ou `arquivo` (máquina de escrever, tarja vermelha, sépia e grão). Só o nome também vale: `"estilo": "grade"`.
+- **nome:** `grade` (Anton, azul, grade quadriculada, entrada seca), `editorial` (Playfair, ouro, entrada lenta), `arquivo` (máquina de escrever, tarja vermelha, sépia e grão), `revista` (serifa grossa, coral, tarja cheia), `prancheta` (papel quadriculado azul, letra de projeto) ou `caloroso` (letra redonda, mel, cápsulas). Só o nome também vale: `"estilo": "grade"`.
 - **paleta** (opcional): uma das paletas do estilo; `"canal"` usa o destaque do tema do canal, e o texto por cima dele sai claro ou escuro conforme o contraste com essa cor. Sem ela, a primeira.
 - **cobertura** (opcional): quantas peças por minuto o vídeo pede. `baixa` = uma a cada ~2 min, `media` = uma por minuto, `alta` = duas por minuto. Ponha a peça onde a fala explica algo: o objeto (conceito), a data (linha do tempo), o número (cifra), a conclusão (impacto), o lugar ou a hora (tarja).
+- **fontes** (opcional): `"canal"` usa as fontes do tema do canal no lugar das do estilo (14/12/2026); `false`, num roteiro, volta às do estilo.
 - **grade** (opcional): `"sempre"` deixa a grade do estilo no vídeo inteiro, não só com as peças.
 - **veu** (opcional): troca a força do véu do estilo (0 a 0,85).
 - **Onde vai:** no `canal.json`, vale para todos os vídeos do canal; no roteiro, troca só o que disser (`"estilo": {"paleta": "verde"}` muda só a paleta); `"estilo": false` no roteiro desliga.
@@ -135,6 +138,7 @@ Clipes ou fotos de `midia/`, um depois do outro, com fusão entre eles e zoom le
 - **Cores:** `"cor": "destaque"` usa a cor do tema do canal com esse nome (`destaque`, `vermelho`, `verde`, `cinza`, `branco`, `creme`, `base`); hex também vale.
 - **Valor que troca no meio:** `{"troca": <tempo>, "antes": "…", "depois": "…"}` em qualquer propriedade (ex.: o subtítulo de uma etiqueta que muda no meio da fala).
 - Itens de listas, barras e cartas têm o próprio `em` (entram um por um, na fala).
+- **Print da fonte (14/12/2026):** `print` mostra a página de onde saiu a informação, com um marca-texto passando no trecho. Só de governo, ciência e jornalismo sério. `docs/PRINT.md`.
 - **Animação (10/12/2026):** `cena`, `diagrama` e `mapa` contam como trecho animado. Com `canal.json` › `"animacao": {"cadaMinutos": 2}`, o compilar avisa cada trecho do conteúdo (até a tela final) de mais de 2 minutos sem nenhuma delas e mostra quanto do vídeo é animado. O roteiro troca com `"animacao": {"cadaMinutos": 3}` ou desliga com `"animacao": false`. Canal sem a chave: nada muda.
 
 ## Efeitos sonoros (`sons`)

@@ -17,6 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {MOTOR} from '../motor/lib/caminhos.mjs';
+import {pastaDosCanais} from '../motor/lib/cara.mjs';
 
 const args = process.argv.slice(2);
 const intervalo = args.includes('--tudo') ? ['--all'] : [args.find((a) => !a.startsWith('--')) ?? 'origin/main..HEAD'];
@@ -39,8 +40,9 @@ const arqNomes = path.join(casa, 'nomes.txt');
 if (fs.existsSync(arqNomes)) {
   for (const l of fs.readFileSync(arqNomes, 'utf-8').split(/\r?\n/)) if (l.trim() && !l.trim().startsWith('#')) nomes.add(l.trim().toLowerCase());
 }
-for (const pasta of fs.readdirSync(path.dirname(MOTOR), {withFileTypes: true})) {
-  const cj = path.join(path.dirname(MOTOR), pasta.name, 'canal.json');
+const raiz = pastaDosCanais(); // numa worktree, a pasta ao lado do repositório principal
+for (const pasta of fs.readdirSync(raiz, {withFileTypes: true})) {
+  const cj = path.join(raiz, pasta.name, 'canal.json');
   if (!pasta.isDirectory() || !fs.existsSync(cj)) continue;
   nomes.add(pasta.name.toLowerCase());
   try {

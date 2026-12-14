@@ -3,7 +3,8 @@
 // Tudo nas cores, fontes e símbolo do canal. Movimentos suaves, sem tremor.
 import {AbsoluteFill, Img, staticFile} from 'remotion';
 import {clamp01, janela, lerp, prog, saida, suave} from './anim';
-import {iniciais, Selo, type Simbolo} from './marca';
+import {comAlfa, ED, letraSobre} from './edicao';
+import {fundoDaMarca, iniciais, Selo, type MoldeMarca, type Simbolo} from './marca';
 import {CONF, K} from './pecas';
 import {F} from './tela';
 
@@ -22,7 +23,7 @@ const rotulos = (t?: Partial<TextosCta>): TextosCta => ({...(TEXTOS_CTA[CONF.loc
 /** Instantes da etiqueta, em segundos depois do `em`. O compilar põe os sons nesses mesmos instantes (ETIQUETA_T lá). */
 export const ETIQUETA_T = {entra: 0.5, clique: 1.4, like: 2.4, cursorSai: 3.1};
 
-export type MarcaVideo = {nome: string; simbolo?: Simbolo};
+export type MarcaVideo = {nome: string; simbolo?: Simbolo; molde?: MoldeMarca};
 export type Canto = 'superior-direito' | 'superior-esquerdo' | 'inferior-direito' | 'inferior-esquerdo';
 
 // Ícone "thumb_up" do Material Icons (Google, licença Apache 2.0).
@@ -64,41 +65,61 @@ export const Inscricao: React.FC<{t: number; em: number; ate: number; marca?: Ma
   const escCursor = Math.min(aperto(r, ETIQUETA_T.clique, 0.16), aperto(r, ETIQUETA_T.like, 0.16));
   const aCursor = janela(r, 0.6, ETIQUETA_T.cursorSai + 0.35, 0.25);
   const nome = marca?.nome ?? '';
+  // a etiqueta na edição do canal (kit/edicoes.json); "pilula" é a de sempre
+  const tipo = ED.etiqueta;
+  const sobre = letraSobre(K.destaque);
+  const cor =
+    tipo === 'cartao' ? {botao: K.base, letra: K.creme, calmo: 'transparent', calmoLetra: K.base, fio: comAlfa(K.base, 0.55), icone: K.base, curtido: K.destaque, curtidoIcone: sobre}
+    : tipo === 'barra' ? {botao: K.base, letra: K.branco, calmo: 'transparent', calmoLetra: sobre, fio: sobre, icone: sobre, curtido: K.base, curtidoIcone: K.destaque}
+    : tipo === 'minima' ? {botao: K.destaque, letra: sobre, calmo: comAlfa(K.base, 0.8), calmoLetra: K.branco, fio: K.branco, icone: K.branco, curtido: K.destaque, curtidoIcone: sobre}
+    : {botao: K.destaque, letra: K.base, calmo: K.base2, calmoLetra: K.cinza, fio: K.cinza, icone: K.branco, curtido: K.destaque, curtidoIcone: K.base};
+  const raio = tipo === 'pilula' || tipo === 'minima' ? 32 : 6;
+  const ancora: React.CSSProperties = {
+    position: 'absolute', ...(cima ? {top: 46} : {bottom: 196}), ...(direita ? {right: tipo === 'barra' ? 0 : 56} : {left: tipo === 'barra' ? 0 : 56}),
+    opacity: a, transform: `translateX(${dx}px) scale(${escala})`, transformOrigin: `${cima ? 'top' : 'bottom'} ${direita ? 'right' : 'left'}`, display: 'flex', alignItems: 'center',
+  };
+  const moldura: Record<typeof tipo, React.CSSProperties> = {
+    pilula: {gap: 20, padding: '12px 22px 12px 12px', borderRadius: 60, backgroundColor: `${K.base}F2`, border: `2px solid ${K.destaque}66`, boxShadow: '0 10px 30px rgba(0,0,0,0.45)'},
+    cartao: {flexDirection: 'column', alignItems: 'flex-start', gap: 16, padding: '20px 26px 22px', borderRadius: 8, backgroundColor: K.creme, borderTop: `8px solid ${K.destaque}`, boxShadow: '0 14px 40px rgba(0,0,0,0.4)'},
+    barra: {gap: 24, padding: direita ? '14px 56px 14px 26px' : '14px 26px 14px 56px', backgroundColor: K.destaque, boxShadow: '0 10px 30px rgba(0,0,0,0.35)'},
+    minima: {filter: 'drop-shadow(0 6px 16px rgba(0,0,0,0.55))'},
+  };
+  const letreiro = nome && <div style={{fontFamily: F.titulo, fontWeight: 800, fontSize: tipo === 'barra' ? 36 : 32, color: tipo === 'cartao' ? K.base : tipo === 'barra' ? sobre : K.branco, maxWidth: 380, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>{nome}</div>;
+  const selo = (tam: number) => <Selo simbolo={marca?.simbolo ?? iniciais(nome || '?')} tam={tam} molde={marca?.molde} />;
   return (
-    <div
-      style={{
-        position: 'absolute', ...(cima ? {top: 46} : {bottom: 196}), ...(direita ? {right: 56} : {left: 56}),
-        opacity: a, transform: `translateX(${dx}px) scale(${escala})`, transformOrigin: `${cima ? 'top' : 'bottom'} ${direita ? 'right' : 'left'}`,
-        display: 'flex', alignItems: 'center', gap: 20, padding: '12px 22px 12px 12px', borderRadius: 60,
-        backgroundColor: `${K.base}F2`, border: `2px solid ${K.destaque}66`, boxShadow: '0 10px 30px rgba(0,0,0,0.45)',
-      }}
-    >
-      <Selo simbolo={marca?.simbolo ?? iniciais(nome || '?')} tam={80} />
-      {nome && <div style={{fontFamily: F.titulo, fontWeight: 800, fontSize: 32, color: K.branco, maxWidth: 380, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>{nome}</div>}
+    <div style={{...ancora, ...moldura[tipo]}}>
+      {tipo === 'pilula' && selo(80)}
+      {tipo === 'pilula' || tipo === 'barra' ? letreiro : null}
+      {tipo === 'cartao' && (
+        <div style={{display: 'flex', alignItems: 'center', gap: 16}}>
+          {selo(60)}
+          {letreiro}
+        </div>
+      )}
       <div style={{position: 'relative', width: 332, height: 64, flexShrink: 0}}>
         <div
           style={{
-            position: 'absolute', left: 0, top: 0, width: 254, height: 64, borderRadius: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            backgroundColor: clicado ? K.base2 : K.destaque, color: clicado ? K.cinza : K.base, border: `2px solid ${clicado ? K.cinza : K.destaque}`, boxSizing: 'border-box',
+            position: 'absolute', left: 0, top: 0, width: 254, height: 64, borderRadius: raio, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+            backgroundColor: clicado ? cor.calmo : cor.botao, color: clicado ? cor.calmoLetra : cor.letra, border: `2px solid ${clicado ? cor.fio : cor.botao}`, boxSizing: 'border-box',
             fontFamily: F.texto, fontWeight: 800, fontSize: 27, transform: `scale(${aperto(r, ETIQUETA_T.clique)})`,
           }}
         >
           {clicado && (
             <svg viewBox="0 0 24 24" width={30} height={30}>
-              <path d={CERTO} fill={K.cinza} />
+              <path d={CERTO} fill={cor.calmoLetra} />
             </svg>
           )}
           {clicado ? T.inscrito : T.inscrever}
         </div>
         <div
           style={{
-            position: 'absolute', left: 268, top: 0, width: 64, height: 64, borderRadius: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
-            backgroundColor: curtido ? K.destaque : 'transparent', border: `2px solid ${curtido ? K.destaque : K.cinza}`, boxSizing: 'border-box',
+            position: 'absolute', left: 268, top: 0, width: 64, height: 64, borderRadius: raio, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            backgroundColor: curtido ? cor.curtido : tipo === 'minima' ? cor.calmo : 'transparent', border: `2px solid ${curtido ? cor.curtido : cor.fio}`, boxSizing: 'border-box',
             transform: `scale(${aperto(r, ETIQUETA_T.like, 0.1)})`,
           }}
         >
           <svg viewBox="0 0 24 24" width={32} height={32}>
-            <path d={JOINHA} fill={curtido ? K.base : K.branco} />
+            <path d={JOINHA} fill={curtido ? cor.curtidoIcone : cor.icone} />
           </svg>
         </div>
         {aCursor > 0 && <Cursor x={cx} y={cy} esc={escCursor} a={aCursor} />}
@@ -122,47 +143,95 @@ export const TelaFinal: React.FC<{t: number; em: number; ate: number; marca?: Ma
   const a = janela(t, em, ate + 1, 0.5);
   const sobe = (atraso: number) => (1 - saida(prog(r, 0.2 + atraso, 0.9 + atraso))) * 40;
   const nome = marca?.nome ?? '';
-  const Moldura: React.FC<{x: number; atraso: number; capa?: string}> = ({x, atraso, capa}) => (
+  const C = fundoDaMarca(marca?.molde);
+  const dupla = ED.telafinal === 'dupla';
+  const raio = dupla ? 16 : 4;
+  const Moldura: React.FC<{x: number; atraso: number; capa?: string; y?: number; larg?: number}> = ({x, atraso, capa, y = 250, larg = 720}) => (
     <div
       style={{
-        position: 'absolute', left: x, top: 250, width: 720, height: 405, borderRadius: 16, border: `4px solid ${K.destaque}`, boxSizing: 'border-box',
-        backgroundColor: `${K.base}B0`, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        position: 'absolute', left: x, top: y, width: larg, height: (larg * 9) / 16, borderRadius: raio, border: `4px solid ${C.fio}`, boxSizing: 'border-box',
+        backgroundColor: marca?.molde?.fundo && marca.molde.fundo !== 'escuro' ? C.vazio : `${K.base}B0`, display: 'flex', alignItems: 'center', justifyContent: 'center',
         transform: `translateY(${sobe(atraso)}px)`, opacity: saida(prog(r, 0.2 + atraso, 0.8 + atraso)),
       }}
     >
       {capa ? (
         <>
-          <Img src={staticFile(capa)} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', borderRadius: 12}} />
+          <Img src={staticFile(capa)} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', borderRadius: raio - 4}} />
           <div style={{position: 'absolute', left: 14, top: 14, padding: '8px 18px', borderRadius: 10, backgroundColor: K.destaque, color: K.base, fontFamily: F.texto, fontWeight: 800, fontSize: 28}}>
             {T.proximo}
           </div>
         </>
       ) : (
         <svg viewBox="0 0 24 24" width={120} height={120} style={{opacity: 0.22}}>
-          <path d="M8 5v14l11-7z" fill={K.cinza} />
+          <path d="M8 5v14l11-7z" fill={C.fraca} />
         </svg>
       )}
     </div>
   );
+  const selo = (tam: number) => <Selo simbolo={marca?.simbolo ?? iniciais(nome || '?')} tam={tam} molde={marca?.molde} />;
+  const botao = (
+    <div style={{height: 84, padding: '0 46px', borderRadius: dupla ? 42 : 6, backgroundColor: C.fio, color: dupla && C.fio === K.destaque ? K.base : letraSobre(C.fio), display: 'flex', alignItems: 'center', fontFamily: F.texto, fontWeight: 800, fontSize: 40, whiteSpace: 'nowrap'}}>{T.inscrever}</div>
+  );
+  // a pergunta do próximo vídeo ou o slogan, nas versões em que a marca fica de um lado
+  const recado = (tam: number) =>
+    proximo?.pergunta ? (
+      <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: tam, lineHeight: 1.2, color: C.letra}}>
+        <span style={{color: C.viva}}>{T.proximo}: </span>
+        {proximo.pergunta}
+      </div>
+    ) : (
+      slogan && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: tam, lineHeight: 1.25, color: C.fraca}}>{slogan}</div>
+    );
+  const titulo = (larg: number, max: number) => <div style={{fontFamily: F.titulo, fontWeight: 800, fontSize: Math.min(max, Math.round(larg / (Math.max(nome.length, 1) * 0.54))), color: C.letra, lineHeight: 1.05, whiteSpace: 'nowrap', fontSynthesis: 'none'}}>{nome}</div>;
+  if (ED.telafinal === 'coluna') {
+    return (
+      <AbsoluteFill style={{opacity: a, background: C.fundo}}>
+        <div style={{position: 'absolute', left: 130, top: 0, bottom: 0, width: 800, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 30, transform: `translateY(${sobe(0)}px)`}}>
+          {selo(250)}
+          {titulo(780, 110)}
+          {recado(40)}
+          <div style={{marginTop: 14}}>{botao}</div>
+        </div>
+        <Moldura x={1060} y={100} atraso={0.1} capa={proximo?.capa} />
+        <Moldura x={1060} y={565} atraso={0.25} />
+      </AbsoluteFill>
+    );
+  }
+  if (ED.telafinal === 'palco') {
+    return (
+      <AbsoluteFill style={{opacity: a, background: C.fundo}}>
+        <div style={{position: 'absolute', left: 110, top: 96, width: 900, transform: `translateY(${sobe(0)}px)`}}>
+          {titulo(860, 104)}
+          <div style={{marginTop: 16, width: 860}}>{recado(38)}</div>
+        </div>
+        <Moldura x={110} y={380} larg={860} atraso={0.1} capa={proximo?.capa} />
+        <div style={{position: 'absolute', left: 1130, top: 96, width: 660, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 28, transform: `translateY(${sobe(0.3)}px)`, opacity: saida(prog(r, 0.5, 1.1))}}>
+          {selo(220)}
+          {botao}
+        </div>
+        <Moldura x={1130} y={492} larg={660} atraso={0.25} />
+      </AbsoluteFill>
+    );
+  }
   return (
-    <AbsoluteFill style={{opacity: a, background: `linear-gradient(135deg, ${K.base} 0%, ${K.base2} 55%, ${K.base} 100%)`}}>
+    <AbsoluteFill style={{opacity: a, background: C.fundo}}>
       <AbsoluteFill style={{backgroundImage: 'repeating-linear-gradient(-45deg, transparent 0 46px, rgba(255,255,255,0.025) 46px 48px)'}} />
       <div style={{position: 'absolute', top: 64, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', transform: `translateY(${sobe(0) * 0.5}px)`}}>
-        <div style={{fontFamily: F.titulo, fontWeight: 800, fontSize: 76, color: K.branco, lineHeight: 1}}>{nome}</div>
+        <div style={{fontFamily: F.titulo, fontWeight: 800, fontSize: 76, color: C.letra, lineHeight: 1}}>{nome}</div>
         {proximo?.pergunta ? (
-          <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 38, lineHeight: 1.15, color: K.branco, marginTop: 14, maxWidth: 1600, textAlign: 'center'}}>
-            <span style={{color: K.destaque}}>{T.proximo}: </span>
+          <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 38, lineHeight: 1.15, color: C.letra, marginTop: 14, maxWidth: 1600, textAlign: 'center'}}>
+            <span style={{color: C.viva}}>{T.proximo}: </span>
             {proximo.pergunta}
           </div>
         ) : (
-          slogan && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 34, color: K.cinza, marginTop: 14}}>{slogan}</div>
+          slogan && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 34, color: C.fraca, marginTop: 14}}>{slogan}</div>
         )}
       </div>
       <Moldura x={150} atraso={0.1} capa={proximo?.capa} />
       <Moldura x={1050} atraso={0.25} />
       <div style={{position: 'absolute', top: 712, left: 0, right: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 40, transform: `translateY(${sobe(0.4)}px)`, opacity: saida(prog(r, 0.6, 1.2))}}>
-        <Selo simbolo={marca?.simbolo ?? iniciais(nome || '?')} tam={200} />
-        <div style={{height: 84, padding: '0 46px', borderRadius: 42, backgroundColor: K.destaque, color: K.base, display: 'flex', alignItems: 'center', fontFamily: F.texto, fontWeight: 800, fontSize: 40}}>{T.inscrever}</div>
+        {selo(200)}
+        {botao}
       </div>
     </AbsoluteFill>
   );

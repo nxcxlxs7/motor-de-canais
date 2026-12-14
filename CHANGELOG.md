@@ -4,6 +4,35 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.14 (14/12/2026)
+
+**Para o dono do canal**
+- **Cada canal com a cara dele.** Pedido do dono: "para que os canais do motor não fiquem todos com a mesma cara, estilo de edição super igual, branding tudo no mesmo padrão". Três canais feitos aqui tinham de 94% a 100% da edição igual. Agora cada um escolhe (`docs/CARA.md`):
+  - **a música**, entre 8 (violão, ambiente, sintetizador, cordas, marimba, piano elétrico, guitarra e a de sempre), todas feitas na própria máquina, sem direitos de terceiros;
+  - **a edição**: legenda, caixas, transição, cor dos clipes, câmera, etiqueta de inscrição e tela final, cada uma com 3 a 6 versões;
+  - **o molde da marca**: 5 selos, 5 banners e fundo escuro, claro ou na cor viva.
+- **Marca parecida não passa.** Na criação, o motor compara a marca nova com a dos canais que já estão na máquina e recusa a parecida. `node motor.mjs cara` mostra o placar do seu canal.
+- **Nada muda sozinho.** Canal sem essas escolhas sai como antes: a mesma música, byte a byte, e os mesmos quadros (conferido nos 3 casos de teste). Trocar a cara de um canal que existe é decisão do dono, a partir de um vídeo novo. O vídeo que já está em andamento termina com a cara antiga (`docs/CARA.md` diz como).
+- **Print da fonte com marca-texto.** Pedido do dono: "mostra o print da informação passando por um marca-texto, fica bem legal e mostra que a gente tirou a informação de uma fonte". O motor fotografa a página real, recorta o título e o parágrafo, e o marca-texto passa no trecho no ritmo da fala, com o nome do site na tela (`docs/PRINT.md`).
+  - **Só site confiável:** governo, justiça, universidade, organismos, ciência e jornalismo sério. Blog, wiki, rede social e loja são recusados. O trecho tem de estar na página, palavra por palavra.
+  - **Opcional:** cada vídeo decide se usa e quantas vezes (até 1 a cada 2 minutos); cada canal tem o jeito (folha, tela cheia ou recorte) e a cor dele.
+  - **O que fica gravado:** até duas imagens e um arquivo de dados por print, em `midia/` do vídeo, de 10 a 160 KB cada. Saem no `apagar-sobras`, com o resto do vídeo.
+  - **Alguns sites não deixam fotografar** (pedem verificação ou assinatura). O motor não dribla: use outra fonte, ou salve a página em PDF e use `--pdf`.
+  - **Direitos:** é citação, com trecho curto e a fonte na tela. Isso reduz o risco, não zera (`docs/DIRETRIZES.md` §4).
+- **3 estilos novos** de sobreposição: `revista`, `prancheta` e `caloroso`. E `"estilo": {"fontes": "canal"}` usa as fontes do canal no estilo.
+- **Ainda não:** o vídeo de mapa segue com a edição de sempre e sem o print.
+
+**No molde (o que o `atualizar` traz)**
+- Atalho `motor.mjs`: `cara`, `<vídeo> print` e `print fonte <link>`.
+- Skill `produzir`: o print da fonte, depois da checagem de fatos.
+- `CLAUDE.md` do canal: as regras "Cara do canal" e "Print da fonte" e os comandos (o `atualizar` lista o que falta; o arquivo do canal não é sobrescrito).
+
+**Para quem mexe no motor**
+- **Dependência nova no Python:** `pypdfium2` (desenha a página do PDF). Rode `node bin/instalar.mjs` de novo.
+- `motor/lib/cara.mjs`, `motor/lib/caras.json`, `bin/cara.mjs`, `motor/py/musica.py`, `motor/assets/musicas.json`, `motor/remotion/kit/edicao.ts`, `edicoes.json` e `marcas.json`. Peça nova com caixa usa `emCaixa` e `tintas`, não cor fixa.
+- `bin/print.mjs`, `motor/lib/print.mjs`, `motor/lib/fontes-confiaveis.json`, `motor/py/print_pdf.py` e `motor/remotion/kit/pecas_print.tsx`.
+- Testes: `testes/cara.test.mjs` e `testes/print.test.mjs`, sem rede; a captura de página, com o Chrome, em `testes/print.lento.mjs` (`npm run test:quadros`).
+
 ## 0.2.13 (14/12/2026)
 
 **Para o dono do canal**
