@@ -75,7 +75,8 @@ node bin/novo-canal.mjs <pasta> --nome "<nome>" --idioma <xx-XX> --pais "<país>
 
 - Pasta: `C:\projetos\<slug>` no Windows, `~/projetos/<slug>` no Mac e Linux. O comando recusa Drive, OneDrive, Dropbox, iCloud, Área de Trabalho e Documentos.
 - O `cta` e o `estilo` do `marca.json` vão para o `canal.json` do canal; sem eles, o canal nasce sem CTA e sem estilo.
-- Depois, na pasta do canal: `canal.json` › `voz` (a escolhida) e `horario` (pergunte; o fim de tarde do país do canal costuma ser o ponto de partida); `node motor.mjs marca`; a análise da oportunidade em `referencias/analise.md`; as pautas livres em `pautas/fila.md`; nome, descrição e palavras-chave em `referencias/canal-youtube.md`; e as buscas do nicho em `pautas/garimpo/config.json`.
+- Depois, na pasta do canal: `canal.json` › `voz` (a escolhida) e `horario` (pergunte; o fim de tarde do país do canal costuma ser o ponto de partida); `node motor.mjs marca`; a análise da oportunidade em `referencias/analise.md`; a fórmula de roteiro do canal modelado em `referencias/estrutura.md` (abaixo); as pautas livres em `pautas/fila.md`; nome, descrição e palavras-chave em `referencias/canal-youtube.md`; e as buscas do nicho em `pautas/garimpo/config.json`.
+- **A fórmula do canal modelado** (regra do dono, 14/12/2026: trazer a estrutura de roteiro do canal que se modela): leia os 2 ou 3 maiores estouros dele (`.venv/Scripts/python -I motor/py/garimpo.py modelo <id> --pasta ~/.motor/garimpo/<nicho>/modelos/<id>`: a fala e os trechos que o público mais repetiu) e escreva `referencias/estrutura.md`, curto e com as suas palavras: como abre, o que promete e quando paga, o que renova o interesse no meio, como fala com quem assiste, quantos números diz, como fecha; e o que se repete nos 2 ou 3. Cada vídeo do canal ainda faz o mapa do seu modelo (`docs/ESTRUTURA.md`); este arquivo é o ponto de partida.
 
 ## 4. O canal no YouTube ✋
 

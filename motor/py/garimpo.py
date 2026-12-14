@@ -36,6 +36,9 @@ Uso (de qualquer pasta; o python é o do .venv do motor):
       junta as capas dos vídeos numa folha (para olhar as capas antes de usar um formato)
   garimpo.py legenda <vídeo> [--saida <arq.txt>]
       o texto falado do vídeo (a legenda do autor ou a automática da língua original), com o minuto a cada ~30 s
+  garimpo.py modelo <vídeo> --pasta <pasta do vídeo>
+      o vídeo modelado, para o estudo da estrutura (docs/ESTRUTURA.md): modelo.txt (a legenda) e modelo-dados.json
+      (duração, língua, capítulos e os trechos mais repetidos, que o YouTube só mostra em vídeo com muitas views)
   garimpo.py comentarios <vídeo> [--n 300] [--saida <arq.txt>]
       os comentários mais curtidos (sem respostas); [?] marca os que perguntam: o que o público ficou querendo
   garimpo.py mecanismos <canal> [<canal> ...] [--n 200] [--min 3] [--top 30]
@@ -1102,11 +1105,8 @@ def escrever(texto: str, ops: dict) -> None:
         print(texto)
 
 
-def legenda(args: list[str]) -> None:
-    """O texto falado de um vídeo: a legenda do autor na língua do vídeo ou, sem ela, a automática original."""
-    soltos, ops = opcoes(args, ("--saida",))
-    vid = id_video(soltos[0])
-    d = info_video(vid)
+def achar_legenda(d: dict, vid: str) -> tuple[str, str, str]:
+    """(fonte, chave, VTT) da legenda do autor na língua do vídeo ou, sem ela, da automática original."""
     lingua = (d.get("language") or "").split("-")[0].lower()
     manuais, autos = d.get("subtitles") or {}, d.get("automatic_captions") or {}
     escolha = None
@@ -1123,9 +1123,58 @@ def legenda(args: list[str]) -> None:
     url = next((f["url"] for f in formatos if f.get("ext") == "vtt"), None)
     if not url:
         sys.exit(f"A legenda {chave_leg} do vídeo {vid} não vem em VTT.")
-    cab = (f"# {d.get('title')}\n{d.get('channel')} · {k(d.get('view_count'))} views · {mmss(d.get('duration'))} · "
-           f"publicado em {d.get('upload_date') or '?'} · https://www.youtube.com/watch?v={vid}\nLegenda {fonte} ({chave_leg}).\n\n")
-    escrever(cab + vtt_para_texto(baixar_texto(url)), ops)
+    return fonte, chave_leg, baixar_texto(url)
+
+
+def cabecalho_legenda(d: dict, vid: str, fonte: str, chave: str) -> str:
+    return (f"# {d.get('title')}\n{d.get('channel')} · {k(d.get('view_count'))} views · {mmss(d.get('duration'))} · "
+            f"publicado em {d.get('upload_date') or '?'} · https://www.youtube.com/watch?v={vid}\nLegenda {fonte} ({chave}).\n\n")
+
+
+def legenda(args: list[str]) -> None:
+    """O texto falado de um vídeo: a legenda do autor na língua do vídeo ou, sem ela, a automática original."""
+    soltos, ops = opcoes(args, ("--saida",))
+    vid = id_video(soltos[0])
+    d = info_video(vid)
+    fonte, chave, vtt = achar_legenda(d, vid)
+    escrever(cabecalho_legenda(d, vid, fonte, chave) + vtt_para_texto(vtt), ops)
+
+
+def picos_repetidos(mapa: list[dict] | None, n: int = 5, longe: float = 45.0) -> list[dict]:
+    """Os trechos mais repetidos (o gráfico que o YouTube mostra na barra, só em vídeo com muitas views): os n maiores
+    picos, longe um do outro. O começo sai: todo mundo passa por ele, e o pico ali não diz nada."""
+    if not mapa:
+        return []
+    fim = mapa[-1]["end_time"]
+    picos: list[dict] = []
+    for x in sorted((x for x in mapa if x["start_time"] > max(20.0, fim * 0.04)), key=lambda x: -x["value"]):
+        if len(picos) < n and all(abs(x["start_time"] - p["em"]) > longe for p in picos):
+            picos.append({"em": round(x["start_time"]), "forca": round(x["value"], 2)})
+    return sorted(picos, key=lambda p: p["em"])
+
+
+def trecho_em(vtt: str, em: float, antes: int = 25, depois: int = 15) -> str:
+    """O que se fala em volta de um instante (o pico vem logo depois do que fez a pessoa voltar)."""
+    partes = re.findall(r"\[(\d+):(\d\d)\] (.*)", vtt_para_texto(vtt, 5))
+    return " ".join(t.strip() for m, s, t in partes if em - antes <= int(m) * 60 + int(s) <= em + depois)
+
+
+def modelo(args: list[str]) -> None:
+    """O vídeo modelado, para o estudo da estrutura (docs/ESTRUTURA.md): grava na pasta do vídeo o modelo.txt (a
+    legenda, a mesma do comando legenda) e o modelo-dados.json (duração, língua, capítulos e os trechos mais repetidos)."""
+    soltos, ops = opcoes(args, ("--pasta",))
+    vid = id_video(soltos[0])
+    pasta = Path(ops.get("--pasta") or ".")
+    d = info_video(vid)
+    fonte, chave, vtt = achar_legenda(d, vid)
+    pasta.mkdir(parents=True, exist_ok=True)
+    (pasta / "modelo.txt").write_text(cabecalho_legenda(d, vid, fonte, chave) + vtt_para_texto(vtt), encoding="utf-8")
+    dados = {"id": vid, "titulo": d.get("title"), "canal": d.get("channel"), "views": d.get("view_count"), "duracao": d.get("duration"),
+             "lingua": (d.get("language") or chave).split("-")[0].lower(), "legenda": f"{fonte} ({chave})",
+             "capitulos": [{"em": round(c["start_time"]), "titulo": c.get("title")} for c in d.get("chapters") or []],
+             "repetidos": [{**p, "trecho": trecho_em(vtt, p["em"])} for p in picos_repetidos(d.get("heatmap"))]}
+    (pasta / "modelo-dados.json").write_text(json.dumps(dados, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"{dados['titulo']} ({dados['canal']}, {k(dados['views'])} views, {mmss(dados['duracao'])})")
 
 
 def comentarios(args: list[str]) -> None:
@@ -1591,7 +1640,7 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
     comandos = {"rodar": rodar, "novos": novos, "checar": checar, "idiomas": idiomas, "canal": ler_canal, "capas": capas,
-                "legenda": legenda, "comentarios": comentarios, "mecanismos": mecanismos, "paises": paises, "vigia": vigia_cmd}
+                "legenda": legenda, "modelo": modelo, "comentarios": comentarios, "mecanismos": mecanismos, "paises": paises, "vigia": vigia_cmd}
     if len(sys.argv) > 1 and sys.argv[1] in comandos:
         comandos[sys.argv[1]](sys.argv[2:])
     else:

@@ -97,7 +97,7 @@ export const mesmoVideo = (a, b) =>
   (a.youtube && b.youtube && a.youtube === b.youtube) || (a.id === b.id) || jaccard(new Set(palavras(a.titulo)), new Set(palavras(b.titulo))) >= 0.7;
 
 /** O que um vídeo deixa na memória, a partir do roteiro (e do pauta.json e do midia/creditos.json, se houver). */
-export const entradaDoRoteiro = ({id, roteiro, pauta = null, creditos = {}, data, youtube = null}) => {
+export const entradaDoRoteiro = ({id, roteiro, pauta = null, creditos = {}, data, youtube = null, inicios = {}}) => {
   const beats = roteiro.beats ?? [];
   const texto = (b) => semMarcadores(b.texto).replace(/\s+/g, ' ').trim();
   const usados = new Set((roteiro.fundo ?? []).map((f) => f.midia).filter(Boolean));
@@ -109,6 +109,9 @@ export const entradaDoRoteiro = ({id, roteiro, pauta = null, creditos = {}, data
     ...(youtube ? {youtube} : {}),
     texto: beats.map(texto).join(' '),
     cta: beats.filter((b) => b.cta || b.telaFinal).map(texto),
+    // a estrutura (docs/ESTRUTURA.md): o ponto do modelo em cada bloco e o segundo em que começa. Fica aqui porque o
+    // apagar-sobras tira o roteiro, e é com isto que a curva de retenção do YouTube se lê depois
+    ...(beats.some((b) => b.ponto) ? {blocos: beats.map((b) => ({id: b.id, ponto: b.ponto ?? null, ...(inicios[b.id] !== undefined ? {em: Math.round(inicios[b.id])} : {})}))} : {}),
     pecas: (roteiro.fx ?? []).map((f) => f.tipo).filter((t) => t && t !== 'inscricao' && t !== 'telafinal'),
     midia: Object.entries(creditos)
       .filter(([arq, c]) => usados.has(arq) && c && c.fonte !== 'própria' && c.pagina)
@@ -354,7 +357,8 @@ export const entradaDaPasta = (dir, data = new Date().toISOString().slice(0, 10)
   // o link do vídeo no ar, se o dono já programou (a linha "Programado para…" do publicacao.md, a mesma do estado)
   const pub = path.join(dir, 'publicacao.md');
   const youtube = fs.existsSync(pub) ? /(?:youtu\.be\/|[?&]v=|\/shorts\/)([\w-]{11})/.exec(fs.readFileSync(pub, 'utf-8'))?.[1] ?? null : null;
-  return entradaDoRoteiro({id: path.basename(dir), roteiro, pauta: ler('pauta.json'), creditos: ler('midia', 'creditos.json') ?? {}, data, youtube});
+  const inicios = Object.fromEntries((ler('gerado', 'timeline.json')?.beats ?? []).map((b) => [b.id, b.inicio]));
+  return entradaDoRoteiro({id: path.basename(dir), roteiro, pauta: ler('pauta.json'), creditos: ler('midia', 'creditos.json') ?? {}, data, youtube, inicios});
 };
 
 /** A pasta do canal de um vídeo (<canal>/videos/<vídeo>), ou null. */

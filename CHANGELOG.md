@@ -4,6 +4,25 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.13 (14/12/2026)
+
+**Para o dono do canal**
+- **A estrutura do vídeo modelado vem para o nosso.** Pedido do dono, sobre um canal com a retenção fraca: "pegar a estrutura de roteiro que o canal/vídeo que ele está modelando fez e trazer para o nosso, focar nos pontos chaves, o que ele usou para prender o público". Cada vídeo ganha um mapa do modelo (`estrutura.json`): o gancho, as promessas, as viradas e as chamadas do meio, com o segundo de cada um e o motivo de a pessoa ficar. O roteiro segue esse mapa com texto, contas e casos nossos, nunca com as frases do modelo. O formato está em `docs/ESTRUTURA.md`.
+- **A conferência cobra antes da voz.** O `conferir` não libera a narração se falta um ponto do modelo sem motivo escrito, se a ordem mudou sem motivo, se nenhuma promessa abre nos primeiros 90 segundos, se uma promessa fica sem resposta ou se um trecho longo passa sem nada novo.
+- **O jeito de falar, ao lado do modelo:** números por minuto, "você" por minuto, ressalvas e fontes ditas em voz alta. Isso só avisa. É uma contagem de palavras em seis línguas (português, inglês, espanhol, francês, alemão e italiano); nas outras sai como "não medido".
+- **O que mostrou em vídeos reais:** em nove vídeos de um canal em francês comparados com os modelos, o nosso falava com quem assiste 1,9 vez por minuto, contra 4,9, e tinha 3 ressalvas por vídeo, contra 0,6. Num deles, o modelo chamava para o próximo motivo duas vezes no meio e o nosso, nenhuma.
+- **Vídeo em andamento:** o que já passou no `conferir` ou já foi narrado segue sem a regra. O que está no roteiro ou no ensaio precisa do mapa: `node motor.mjs <vídeo> modelo`, o `estrutura.json` e `"ponto"` em cada bloco.
+- **Ainda não:** ler a curva de retenção do YouTube Studio. O render já grava na memória do canal (`variedade.json` › `blocos`) o ponto e o segundo de cada bloco, para comparar depois.
+
+**No molde (o que o `atualizar` traz)**
+- Atalho `motor.mjs`: `<vídeo> modelo` (a fala do modelo e os trechos que o público mais repetiu, quando o YouTube mostra o gráfico) e `<vídeo> estrutura` (a tabela modelo × nosso).
+- Skill `produzir`: o estudo do modelo, a pesquisa, a proposta e o roteiro seguem o mapa.
+- `CLAUDE.md` do canal: a regra "Estrutura do modelo" e os dois comandos (o `atualizar` lista o que falta; o arquivo do canal não é sobrescrito).
+
+**Para quem mexe no motor**
+- `motor/lib/estrutura.mjs` (a regra), `motor/lib/fala.mjs` (as listas de palavras), `bin/estrutura.mjs` e `garimpo.py modelo`. Testes em `testes/estrutura.test.mjs`, sem rede.
+- A skill `criar-canal` lê os 2 ou 3 maiores estouros do canal modelado e deixa a fórmula dele em `referencias/estrutura.md`.
+
 ## 0.2.12 (10/12/2026)
 
 **Para o dono do canal**

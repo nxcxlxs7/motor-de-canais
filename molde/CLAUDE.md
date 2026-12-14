@@ -30,6 +30,8 @@ node motor.mjs atualizar [--aplicar]      o que o molde novo do motor muda neste
 node motor.mjs consumo [--dias 7]         tokens do Claude Code gastos nesta pasta, por dia e por modelo
 node motor.mjs agendar [--instalar]       garimpo da semana sozinho, toda segunda às 07:30 (--dia, --hora; --remover tira)
 node motor.mjs limpar [--apagar]          o que ocupa disco (só mostra; --apagar apaga o seguro, com o OK do dono)
+node motor.mjs <vídeo> modelo             o vídeo modelado: a fala (modelo.txt) e os trechos que o público mais repetiu
+node motor.mjs <vídeo> estrutura          o mapa do modelo (estrutura.json) ao lado do nosso roteiro: o que falta, o que saiu do lugar
 node motor.mjs <vídeo> fontes [--url <URL>]   cópias das fontes da pesquisa.md em fatos/fontes/ (para a checagem de fatos)
 node motor.mjs <vídeo> fatos              confere a checagem de fatos (fatos/checagem.json, do agente checador-de-fatos)
 node motor.mjs <vídeo> conferir           as regras que dá para medir, antes da voz (libera o modo automático)
@@ -45,6 +47,7 @@ O formato do `roteiro.json` está em `{{motor}}/docs/ROTEIRO.md`, e as peças do
 O dono decide as regras; cada regra nova entra aqui, com a data. As de partida:
 - **Título:** o do vídeo modelado, só traduzido. O título é o que mais pesa. Exceção (07/12/2026): a pauta de sequência (a lacuna que o hit deixou; skill `pautas`) tem título nosso, numa fórmula de título já provada no nicho.
 - **Idioma livre só com título inédito:** se alguém já publicou o título traduzido (com quaisquer views), a pauta está tomada. Tema igual com título bem diferente não tira. Quem confere é o agente `paises`, e `node motor.mjs garimpo paises <id>` confere o trabalho dele por código (10/12/2026).
+- **Estrutura do modelo (14/12/2026):** cada vídeo traz a estrutura do vídeo que ele modela (o gancho, as promessas, as viradas, as chamadas do meio, na ordem), com texto, fatos e casos nossos. O mapa fica em `estrutura.json`, cada bloco do roteiro diz que ponto traz, e o `conferir` cobra (`{{motor}}/docs/ESTRUTURA.md`). Nunca a frase do modelo.
 - **Propor antes de narrar:** título, gancho e estrutura vão para o dono antes de gastar voz, salvo o que ele deixou automático em `canal.json` › `autonomia` (`{{motor}}/docs/AUTONOMIA.md`): aí a proposta fica em `proposta.md` e a voz sai quando `node motor.mjs <vídeo> conferir` passa sem pendência.
 - **Link do modelado:** toda pauta ou proposta vai no chat com o link do vídeo gringo de origem, por extenso.
 - **Capa:** sai das capas dos concorrentes do tema (baixar as de mais views, mostrar a folha referência × nossa). Se os concorrentes usam uma capa só, subir uma só, a mais parecida com a deles.
