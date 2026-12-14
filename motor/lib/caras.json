@@ -1,0 +1,59 @@
+{
+  "_leia": "Combinações prontas de cara (0.2.14): música, edição e molde da marca que combinam entre si. São ponto de partida: a criar-canal pega as mais distantes dos canais que a pessoa já tem (node bin/cara.mjs sugerir) e troca o que for preciso. As cores, as fontes e o símbolo são de cada canal. Os nomes das versões moram em motor/remotion/kit/edicoes.json, motor/remotion/kit/marcas.json e motor/assets/musicas.json. Formato em docs/CARA.md.",
+  "classica": {
+    "descricao": "a de sempre do motor: fundo escuro, caixa com fio, fusão",
+    "combina": "qualquer assunto; só para o 1º canal",
+    "musica": "documentario",
+    "edicao": {"legenda": "contorno", "caixa": "filete", "transicao": "fusao", "cor": "natural", "camera": "aproxima", "etiqueta": "pilula", "telafinal": "dupla"},
+    "molde": {"selo": "anel", "banner": "selo", "fundo": "escuro"}
+  },
+  "varanda": {
+    "descricao": "papel claro, luz de fim de tarde, violão; calma e fácil de ler",
+    "combina": "aposentados, casa, cozinha, jardim, família, saúde",
+    "musica": "varanda",
+    "edicao": {"legenda": "caixa", "caixa": "papel", "transicao": "fusao", "cor": "quente", "camera": "alterna", "etiqueta": "cartao", "telafinal": "coluna"},
+    "molde": {"selo": "claro", "banner": "cartaz", "fundo": "claro"}
+  },
+  "abismo": {
+    "descricao": "vidro fosco, azul frio, a tela que mergulha na troca de assunto",
+    "combina": "oceano, natureza, espaço, mistério",
+    "musica": "abismo",
+    "edicao": {"legenda": "limpa", "caixa": "vidro", "transicao": "mergulho", "cor": "fria", "camera": "lateral", "etiqueta": "minima", "telafinal": "palco"},
+    "molde": {"selo": "horizonte", "banner": "padrao", "fundo": "escuro"}
+  },
+  "painel": {
+    "descricao": "blocos cheios na cor do canal, corte que empurra, sintetizador",
+    "combina": "aviação, máquinas, obras, tecnologia",
+    "musica": "painel",
+    "edicao": {"legenda": "realce", "caixa": "bloco", "transicao": "desliza", "cor": "natural", "camera": "aproxima", "etiqueta": "barra", "telafinal": "dupla"},
+    "molde": {"selo": "cheio", "banner": "faixa", "fundo": "escuro"}
+  },
+  "arquivo": {
+    "descricao": "filme antigo, molduras brancas, corte seco, cordas",
+    "combina": "história, crimes, guerras, biografias",
+    "musica": "cordas",
+    "edicao": {"legenda": "marcador", "caixa": "contorno", "transicao": "corte", "cor": "filme", "camera": "parada", "etiqueta": "minima", "telafinal": "coluna"},
+    "molde": {"selo": "quadro", "banner": "dividido", "fundo": "claro"}
+  },
+  "feira": {
+    "descricao": "cápsulas, cor forte, câmera que entra na imagem, marimba",
+    "combina": "curiosidades, ciência leve, animais, comida",
+    "musica": "curiosa",
+    "edicao": {"legenda": "realce", "caixa": "redondo", "transicao": "zoom", "cor": "viva", "camera": "alterna", "etiqueta": "pilula", "telafinal": "palco"},
+    "molde": {"selo": "cheio", "banner": "padrao", "fundo": "destaque"}
+  },
+  "noturna": {
+    "descricao": "quase sem cor, fio do canal abrindo a imagem, piano elétrico",
+    "combina": "dinheiro, casos reais, psicologia, cidade",
+    "musica": "noturna",
+    "edicao": {"legenda": "lateral", "caixa": "contorno", "transicao": "cortina", "cor": "cinza", "camera": "lateral", "etiqueta": "barra", "telafinal": "coluna"},
+    "molde": {"selo": "quadro", "banner": "cartaz", "fundo": "escuro"}
+  },
+  "estrada": {
+    "descricao": "marca-texto, papel, imagem que corre de lado, guitarra",
+    "combina": "carros, viagem, geografia, engenharia",
+    "musica": "estrada",
+    "edicao": {"legenda": "marcador", "caixa": "papel", "transicao": "cortina", "cor": "filme", "camera": "lateral", "etiqueta": "barra", "telafinal": "palco"},
+    "molde": {"selo": "horizonte", "banner": "dividido", "fundo": "destaque"}
+  }
+}

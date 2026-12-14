@@ -25,6 +25,7 @@ node motor.mjs garimpo rodar | novos | vigia | paises <id> --linguas xx | checar
 node motor.mjs garimpo legenda <id> | comentarios <id> | mecanismos @canal [@outro…]   texto do hit, o que o público pergunta, palavras que puxam views
 node motor.mjs vozes listar edge|elevenlabs [--lingua xx] | amostra <pasta> <texto.txt> <voz.json>…
 node motor.mjs marca                      logo, banner e prancha em marca/ (antes, o contraste das cores; "marca contraste" só confere)
+node motor.mjs cara [sugerir | versoes | ouvir <pasta>]   a cara deste canal perto das dos outros canais da máquina; as versões e as músicas
 node motor.mjs estado                     em que etapa está cada vídeo e o que espera o dono (lido do disco)
 node motor.mjs atualizar [--aplicar]      o que o molde novo do motor muda neste canal (depois de "git pull" no motor)
 node motor.mjs consumo [--dias 7]         tokens do Claude Code gastos nesta pasta, por dia e por modelo
@@ -32,6 +33,7 @@ node motor.mjs agendar [--instalar]       garimpo da semana sozinho, toda segund
 node motor.mjs limpar [--apagar]          o que ocupa disco (só mostra; --apagar apaga o seguro, com o OK do dono)
 node motor.mjs <vídeo> modelo             o vídeo modelado: a fala (modelo.txt) e os trechos que o público mais repetiu
 node motor.mjs <vídeo> estrutura          o mapa do modelo (estrutura.json) ao lado do nosso roteiro: o que falta, o que saiu do lugar
+node motor.mjs <vídeo> print <nome> <link> "<trecho>"   print da fonte com marca-texto (governo, ciência ou jornalismo sério)
 node motor.mjs <vídeo> fontes [--url <URL>]   cópias das fontes da pesquisa.md em fatos/fontes/ (para a checagem de fatos)
 node motor.mjs <vídeo> fatos              confere a checagem de fatos (fatos/checagem.json, do agente checador-de-fatos)
 node motor.mjs <vídeo> conferir           as regras que dá para medir, antes da voz (libera o modo automático)
@@ -59,13 +61,15 @@ O dono decide as regras; cada regra nova entra aqui, com a data. As de partida:
 - **Animação no lugar do genérico (10/12/2026):** cena sem imagem do assunto, ou cuja fala explica o que a filmagem não mostra (rota, comportamento, tamanho), vira animação (`cena`, `diagrama` ou `mapa`, com desenhos do canal), não mar, céu ou cidade genéricos. Com `canal.json` › `animacao.cadaMinutos`, o compilar avisa o trecho longo sem animação.
 - **Variedade (10/12/2026):** o YouTube tira a monetização do canal inteiro por "conteúdo genérico ou repetitivo". O pedido de inscrição, o aviso, o convite para comentar e o fechamento são escritos de novo a cada vídeo (nada de slogan na fala), a abertura e a estrutura mudam de um vídeo para o outro, e a mesma imagem não volta no vídeo nem em outro vídeo do canal. A memória do canal (`variedade.json`, gravada no render) é do canal e o `apagar-sobras` não mexe nela; o `conferir` e `node motor.mjs <vídeo> variedade` comparam o roteiro com ela. Termo do nicho que precisa repetir (nome de órgão, de lei): `canal.json` › `variedade.permitidas`.
 - **Estilo:** o que está em `canal.json` › `estilo` (os gráficos por cima do vídeo: fonte, cor, movimento e quantas peças por minuto), escolhido pelo dono. Sem ele, o canal usa as peças de sempre, e a skill `produzir` propõe um estilo no ensaio do primeiro vídeo. Mudar só com ele.
+- **Print da fonte (14/12/2026, pedido do dono):** quando a fala traz um dado que está num site confiável (governo, ciência, jornalismo sério), o vídeo pode mostrar a página com um marca-texto passando no trecho (`{{motor}}/docs/PRINT.md`). Cada vídeo decide se usa e quantas vezes, sem repetir o padrão do anterior. Site fora da lista só com o OK do dono (`canal.json` › `fontesConfiaveis`). O jeito e a cor do canal ficam em `canal.json` › `print`.
+- **Cara do canal (14/12/2026):** o que está em `canal.json` › `musica`, `edicao` e `marca.molde` (música, legenda, caixas, transição, cor dos clipes, etiqueta, tela final, selo e banner), para o canal não sair igual aos outros do dono (`{{motor}}/docs/CARA.md`). Mudar só com ele, a partir de um vídeo novo e depois de ele ver o antes e o depois.
 - **Horário de postagem:** {{horario}}.
 - **Apagar as sobras (01/12/2026):** do vídeo só ficam o render final e a thumb. Logo depois do render, com a capa e a publicação prontas, `apagar-sobras --apagar` tira a mídia, a narração, o roteiro, a pesquisa, as transcrições e o cache; depois que o dono publica, `apagar-sobras publicado --apagar` tira o título, a descrição e os créditos.
 - **Postar:** só o dono publica. O motor entrega o vídeo pronto em `videos/<vídeo>/saida/`.
 
 ## Identidade
 
-`marca/` (logo.png, banner.png, prancha.jpg) e `canal.json` › `tema` (cores, fontes, idioma dos números), `estilo` (se houver) e `voz`.
+`marca/` (logo.png, banner.png, prancha.jpg) e `canal.json` › `tema` (cores, fontes, idioma dos números), `musica`, `edicao` e `estilo` (se houver) e `voz`.
 
 ## Aprendizados
 

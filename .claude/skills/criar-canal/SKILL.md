@@ -50,12 +50,14 @@ Trabalhe em `cache/marcas/<slug>/` (slug: minúsculas, sem acento, com hífen).
 
 1. **Nome:** 3 a 5 opções no idioma do canal, curtas, que digam a promessa, sem copiar o nome da origem. Confira cada uma: `garimpo.py checar "<nome>" --janela tudo` (canal com o mesmo nome?) e o @: `https://www.youtube.com/@<handle>` devolver 404 indica livre. ✋ a pessoa escolhe.
 2. **Voz:** `python -I motor/py/vozes.py listar elevenlabs --lingua <xx> --busca narrator` (ou `listar edge --lingua <xx-XX>` sem chave). Escolha 3 parecidas com o narrador da origem (gênero, idade, tom); escreva um `voz-<nome>.json` para cada e um `amostra.txt` com o primeiro parágrafo da primeira pauta; `vozes.py amostra cache/marcas/<slug>/vozes amostra.txt voz-*.json`. A saída dá o ritmo (caracteres por segundo): anote, ele estima a duração dos roteiros. ✋ a pessoa escolhe ouvindo.
-3. **Cores e fontes:** 2 ou 3 opções, cada uma num `opcao-N/marca.json` (formato no topo de `bin/marca.mjs`):
+3. **A cara: cores, fontes, molde, música e edição** (regra do dono, 14/12/2026: "para que os canais do motor não fiquem todos com a mesma cara"; `docs/CARA.md`). Rode `node bin/cara.mjs sugerir`: ele lê os canais que a pessoa já tem e põe as combinações prontas da mais distante para a mais próxima. Faça 2 ou 3 opções, cada uma a partir de uma combinação diferente que sirva ao assunto, num `opcao-N/marca.json` (formato no topo de `bin/marca.mjs`):
+   - `musica`, `edicao` e `molde` da combinação (dá para trocar qualquer parte; `node bin/cara.mjs versoes` lista todas);
+   - cor de fundo e cor viva longe das dos outros canais: o fundo não precisa ser azul-marinho (vinho, verde-garrafa, café e grafite também servem), e uma das opções usa `"fundo": "claro"` ou `"destaque"`;
    - cores do kit: `base` e `base2` (fundo das peças), `destaque` (a cor viva), `vermelho`, `verde`, `cinza`, `branco`, `creme`;
    - fontes do Google Fonts com os acentos do idioma: uma forte para títulos, uma legível para textos e legenda;
    - símbolo: `{"tipo": "iniciais", "texto": "EP"}` ou um SVG simples seu (`viewBox="0 0 100 100"`, só `currentColor`), num arquivo ao lado;
    - parta do clima das referências (o que o público do nicho já reconhece), sem copiar a marca de ninguém.
-   `node bin/marca.mjs cache/marcas/<slug>/opcao-N/marca.json` grava logo, banner e prancha e, antes, mostra o contraste das cores nos pares que o kit usa (texto sobre fundo e vermelho × verde para daltônicos). Opção com ⚠ não vai para a pessoa: troque a cor e rode de novo (`... marca.json contraste` só confere, sem renderizar). Olhe cada prancha (Read) antes de mostrar. ✋ a pessoa escolhe vendo.
+   `node bin/marca.mjs cache/marcas/<slug>/opcao-N/marca.json` grava logo, banner e prancha e, antes, mostra o contraste das cores nos pares que o kit usa (texto sobre fundo e vermelho × verde para daltônicos). Opção com ⚠ não vai para a pessoa: troque a cor e rode de novo (`... marca.json contraste` só confere, sem renderizar). Ele também compara com os canais que já existem na máquina e **não renderiza a opção parecida** (60% ou mais igual na marca ou na edição): troque o que o aviso aponta, não use `--mesmo-assim` sem a pessoa pedir. Olhe cada prancha (Read) antes de mostrar. Com as pranchas, mande a música de cada opção: `node bin/cara.mjs ouvir cache/marcas/<slug>/musicas <música de cada opção>`. ✋ a pessoa escolhe vendo e ouvindo.
 4. **Descrição do canal** no idioma, no molde das referências (o que o canal explica, para quem, a frequência), e **palavras-chave** = as das referências traduzidas.
 5. **CTA do canal** (sugestão do motor; quem decide é o criador). Ponha no `marca.json` da opção escolhida:
    `"cta": {"etiqueta": ["inicio", "meio", "fim"], "pedido": ["meio"], "telaFinal": 12, "canto": "superior-direito"}`
@@ -63,9 +65,12 @@ Trabalhe em `cache/marcas/<slug>/` (slug: minúsculas, sem acento, com hífen).
 6. **Estilo** (sugestão do motor; quem decide é o criador). Veja se a origem põe gráficos por cima do vídeo (título-conceito, linha do tempo, número grande, tarja) e quantos por minuto. Se põe, sugira o estilo mais parecido (`docs/ROTEIRO.md`, seção "Estilo"):
    - `grade`: explicativo moderno, azul, grade quadriculada;
    - `editorial`: história e cultura, serifa e ouro;
-   - `arquivo`: mistério e documentos, máquina de escrever e sépia.
+   - `arquivo`: mistério e documentos, máquina de escrever e sépia;
+   - `revista`: comportamento e consumo, serifa grossa e tarja cheia;
+   - `prancheta`: engenharia e ciência, papel quadriculado e letra de projeto;
+   - `caloroso`: casa, saúde e família, letra redonda e cores de mel.
 
-   Ponha no `marca.json` da opção escolhida: `"estilo": {"nome": "grade", "paleta": "canal", "cobertura": "media"}`. A paleta `canal` usa o destaque da marca. Quem vê e decide é o criador, no ensaio do primeiro vídeo (skill `produzir`, passo 6). Se a origem não usa gráficos, deixe sem.
+   Ponha no `marca.json` da opção escolhida: `"estilo": {"nome": "grade", "paleta": "canal", "cobertura": "media"}`. A paleta `canal` usa o destaque da marca, e `"fontes": "canal"`, as fontes dela (use quando outro canal da pessoa já está no mesmo estilo). Quem vê e decide é o criador, no ensaio do primeiro vídeo (skill `produzir`, passo 6). Se a origem não usa gráficos, deixe sem.
 
 ## 3. Pasta do canal
 
@@ -74,7 +79,7 @@ node bin/novo-canal.mjs <pasta> --nome "<nome>" --idioma <xx-XX> --pais "<país>
 ```
 
 - Pasta: `C:\projetos\<slug>` no Windows, `~/projetos/<slug>` no Mac e Linux. O comando recusa Drive, OneDrive, Dropbox, iCloud, Área de Trabalho e Documentos.
-- O `cta` e o `estilo` do `marca.json` vão para o `canal.json` do canal; sem eles, o canal nasce sem CTA e sem estilo.
+- O `cta`, o `estilo`, a `musica`, a `edicao` e o `molde` do `marca.json` vão para o `canal.json` do canal; sem eles, o canal nasce sem CTA, sem estilo e com a cara de sempre. O comando recusa a marca parecida com a de outro canal da máquina.
 - Depois, na pasta do canal: `canal.json` › `voz` (a escolhida) e `horario` (pergunte; o fim de tarde do país do canal costuma ser o ponto de partida); `node motor.mjs marca`; a análise da oportunidade em `referencias/analise.md`; a fórmula de roteiro do canal modelado em `referencias/estrutura.md` (abaixo); as pautas livres em `pautas/fila.md`; nome, descrição e palavras-chave em `referencias/canal-youtube.md`; e as buscas do nicho em `pautas/garimpo/config.json`.
 - **A fórmula do canal modelado** (regra do dono, 14/12/2026: trazer a estrutura de roteiro do canal que se modela): leia os 2 ou 3 maiores estouros dele (`.venv/Scripts/python -I motor/py/garimpo.py modelo <id> --pasta ~/.motor/garimpo/<nicho>/modelos/<id>`: a fala e os trechos que o público mais repetiu) e escreva `referencias/estrutura.md`, curto e com as suas palavras: como abre, o que promete e quando paga, o que renova o interesse no meio, como fala com quem assiste, quantos números diz, como fecha; e o que se repete nos 2 ou 3. Cada vídeo do canal ainda faz o mapa do seu modelo (`docs/ESTRUTURA.md`); este arquivo é o ponto de partida.
 

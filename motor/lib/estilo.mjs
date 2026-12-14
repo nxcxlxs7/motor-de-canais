@@ -23,7 +23,9 @@ const comoObjeto = (e) => (typeof e === 'string' ? {nome: e} : e && typeof e ===
 
 /**
  * O estilo do vídeo: "estilo" do canal.json, com o do roteiro por cima (o roteiro troca só o que disser; false desliga).
- * Aceita "grade" ou {"nome", "paleta", "cobertura", "grade": "sempre", "veu"}. Sem estilo: null.
+ * Aceita "grade" ou {"nome", "paleta", "cobertura", "grade": "sempre", "veu", "fontes": "canal"}. Com "fontes": "canal"
+ * (0.2.14), as peças de estilo usam as fontes do tema do canal, para dois canais no mesmo estilo não ficarem com a mesma letra.
+ * Sem estilo: null.
  */
 export const estiloDoVideo = (canal, rot, avisos) => {
   if (rot.estilo === false || (!canal.estilo && !rot.estilo)) return null;
@@ -39,6 +41,12 @@ export const estiloDoVideo = (canal, rot, avisos) => {
   if (paleta !== 'canal' && !paletas[paleta]) avisos.push(`estilo: não existe a paleta "${paleta}" no estilo ${pedido.nome} (${[...Object.keys(paletas), 'canal'].join(', ')})`);
   const p = paleta === 'canal' ? {cores: {destaque: null}} : (paletas[paleta] ?? {});
   const def = {...base, ...p, cores: {...base.cores, ...(p.cores ?? {})}};
+  if (pedido.fontes !== undefined && pedido.fontes !== false && pedido.fontes !== 'canal') avisos.push(`estilo.fontes: "${pedido.fontes}" não vale ("canal", as fontes do tema do canal, ou false, as do estilo)`);
+  if (pedido.fontes === 'canal') {
+    const f = {...(canal.tema?.fontes ?? {}), ...(rot.tema?.fontes ?? {})};
+    def.fontes = {titulo: f.titulo ?? def.fontes.titulo, texto: f.texto ?? def.fontes.texto};
+    def.peso = {...def.peso, ...(f.titulo ? {titulo: 700} : {}), ...(f.texto ? {texto: 700} : {})};
+  }
   if (typeof pedido.veu === 'number') def.veu = Math.max(0, Math.min(0.85, pedido.veu));
   if (pedido.cobertura !== undefined && !COBERTURA[pedido.cobertura]) avisos.push(`estilo: não existe a cobertura "${pedido.cobertura}" (baixa, media ou alta)`);
   if (pedido.grade !== undefined && !['sempre', 'peca'].includes(pedido.grade)) avisos.push(`estilo.grade: "${pedido.grade}" não vale (use "sempre" ou "peca")`);

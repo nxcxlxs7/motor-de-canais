@@ -1,0 +1,52 @@
+{
+  "_leia": "As versões de cada parte da edição (0.2.14). O canal escolhe em canal.json › edicao, por exemplo {\"legenda\": \"caixa\", \"caixa\": \"papel\"}; o que ele não disser fica na 1ª versão, a de sempre. Quem desenha: kit/edicao.ts (caixas, cor e câmera), kit/Legenda.tsx, kit/cta.tsx e Video.tsx (transição). Quem confere os nomes: motor/lib/cara.mjs. Formato em docs/CARA.md.",
+  "legenda": {
+    "contorno": "branca, grossa, com contorno preto (a de sempre)",
+    "caixa": "branca dentro de uma caixa escura; a mais fácil de ler",
+    "realce": "com contorno, e a palavra que está sendo dita na cor do canal",
+    "limpa": "mais fina, só com sombra macia; some na imagem",
+    "marcador": "escura sobre tarja clara, como marca-texto",
+    "lateral": "à esquerda, com um fio na cor do canal"
+  },
+  "caixa": {
+    "filete": "caixa azul-escura com um fio na cor do canal à esquerda (a de sempre)",
+    "papel": "papel claro com letra escura e um fio na cor do canal",
+    "vidro": "vidro fosco, cantos redondos; a imagem aparece por trás",
+    "bloco": "bloco cheio na cor do canal, cantos retos",
+    "contorno": "fundo leve com moldura branca, cantos retos",
+    "redondo": "cápsula na cor de fundo do canal, letra normal"
+  },
+  "transicao": {
+    "fusao": "uma imagem se desfaz na outra (a de sempre)",
+    "corte": "corte seco",
+    "desliza": "na troca de assunto, a imagem nova empurra a antiga",
+    "cortina": "na troca de assunto, a imagem nova abre da esquerda com um fio na cor do canal",
+    "mergulho": "na troca de assunto, a tela passa pela cor de fundo do canal",
+    "zoom": "na troca de assunto, a câmera entra na imagem nova"
+  },
+  "cor": {
+    "natural": "a cor do clipe, sem tratamento (a de sempre)",
+    "quente": "puxada para o dourado, como fim de tarde",
+    "fria": "puxada para o azul, menos saturada",
+    "filme": "pretos lavados e cor baixa, como filme antigo",
+    "viva": "mais saturada e contrastada",
+    "cinza": "quase sem cor, com o tom do canal por cima"
+  },
+  "camera": {
+    "aproxima": "toda imagem se aproxima devagar (a de sempre)",
+    "alterna": "uma aproxima, a outra afasta",
+    "lateral": "a imagem corre de lado, um lado de cada vez",
+    "parada": "sem movimento"
+  },
+  "etiqueta": {
+    "pilula": "cápsula escura com o selo, o nome e o botão (a de sempre)",
+    "cartao": "cartão claro, com o nome em cima e os botões embaixo",
+    "barra": "barra na cor do canal, colada na borda da tela",
+    "minima": "só os botões, sem caixa"
+  },
+  "telafinal": {
+    "dupla": "dois vídeos lado a lado e o selo embaixo (a de sempre)",
+    "coluna": "a marca à esquerda e os dois vídeos empilhados à direita",
+    "palco": "um vídeo grande à esquerda; a marca e um vídeo menor à direita"
+  }
+}

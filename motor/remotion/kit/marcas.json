@@ -1,0 +1,22 @@
+{
+  "_leia": "Os moldes da marca (0.2.14): canal.json › marca.molde, por exemplo {\"selo\": \"cheio\", \"banner\": \"cartaz\", \"fundo\": \"claro\"}. O que faltar fica no 1º, o de sempre. Quem desenha: kit/marca.tsx (selo e fundo) e Marca.tsx (banner). Formato em docs/CARA.md.",
+  "selo": {
+    "anel": "círculo escuro com aro na cor do canal (o de sempre)",
+    "cheio": "círculo cheio na cor do canal, símbolo escuro",
+    "claro": "círculo claro, símbolo escuro, aro grosso na cor do canal",
+    "horizonte": "símbolo branco sobre uma linha de horizonte na cor do canal",
+    "quadro": "losango vazado na cor do canal, símbolo branco"
+  },
+  "banner": {
+    "selo": "selo à esquerda, nome e slogan ao lado (o de sempre)",
+    "cartaz": "nome enorme, símbolo gigante cortado ao fundo",
+    "faixa": "nome dentro de uma faixa na cor do canal, de ponta a ponta",
+    "dividido": "metade na cor do canal com o símbolo, metade com o nome",
+    "padrao": "símbolo repetido ao fundo, nome no centro entre dois fios"
+  },
+  "fundo": {
+    "escuro": "a cor de fundo do canal (o de sempre)",
+    "claro": "papel claro, letra escura",
+    "destaque": "a cor viva do canal de ponta a ponta"
+  }
+}

@@ -3,6 +3,7 @@
 // cores vêm do tema (K). Tempos aninhados ("realce", "marca", "movimentos", "assentos") usam a chave "em", que o
 // compilador resolve em qualquer nível.
 import {clamp01, janela, lerp, prog, pulso, saida, suave} from './anim';
+import {emCaixa, tintas} from './edicao';
 import {K} from './pecas';
 import {F} from './tela';
 
@@ -255,24 +256,25 @@ export const Zitat: React.FC<{
     partes.push({s: qual, d: nd++});
     resto = resto.slice(melhor + qual.length);
   }
+  const L = tintas('painel');
   return (
     <div style={{position: 'absolute', left: x, top: y, opacity: a, transform: `translate(-50%, -50%) translateX(${(1 - k) * -50}px)`, width: larg}}>
-      <div style={{backgroundColor: CAIXA, borderLeft: `12px solid ${K.destaque}`, padding: '34px 54px 36px', boxShadow: SOMBRA, borderRadius: '0 10px 10px 0'}}>
-        {cabecalho && <div style={{fontFamily: F.titulo, fontWeight: 700, fontSize: 28, color: K.destaque, letterSpacing: 4, textTransform: 'uppercase', marginBottom: 18}}>{cabecalho}</div>}
-        <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: tam, color: K.branco, lineHeight: 1.32}}>
+      <div style={emCaixa('painel', {backgroundColor: CAIXA, borderLeft: `12px solid ${K.destaque}`, padding: '34px 54px 36px', boxShadow: SOMBRA, borderRadius: '0 10px 10px 0'})}>
+        {cabecalho && <div style={{fontFamily: F.titulo, fontWeight: 700, fontSize: 28, color: L.viva, letterSpacing: 4, textTransform: 'uppercase', marginBottom: 18}}>{cabecalho}</div>}
+        <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: tam, color: L.forte, lineHeight: 1.32}}>
           {aspas[0]}
           {partes.map((p, i) => {
             if (p.d < 0) return <span key={i}>{p.s}</span>;
             const kd = saida(prog(t, r0 + p.d * 0.5, r0 + p.d * 0.5 + 0.6));
             return (
-              <span key={i} style={{backgroundImage: `linear-gradient(${K.destaque}, ${K.destaque})`, backgroundRepeat: 'no-repeat', backgroundSize: `${kd * 100}% 100%`, color: kd > 0.97 ? K.base : K.branco, padding: '0 6px', margin: '0 -2px', borderRadius: 4, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone'}}>
+              <span key={i} style={{backgroundImage: `linear-gradient(${K.destaque}, ${K.destaque})`, backgroundRepeat: 'no-repeat', backgroundSize: `${kd * 100}% 100%`, color: kd > 0.97 ? K.base : L.forte, padding: '0 6px', margin: '0 -2px', borderRadius: 4, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone'}}>
                 {p.s}
               </span>
             );
           })}
           {aspas[1]}
         </div>
-        {fonte && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 24, color: K.cinza, marginTop: 20}}>{fonte}</div>}
+        {fonte && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 24, color: L.fraca, marginTop: 20}}>{fonte}</div>}
       </div>
     </div>
   );

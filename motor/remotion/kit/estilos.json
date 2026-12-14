@@ -64,5 +64,65 @@
       "necroterio": {"cores": {"destaque": "#5E9C98", "sobreDestaque": "#0D1414"}, "sepia": 0.25},
       "vidro": {"grade": {"cel": 48, "opac": 0.1}}
     }
+  },
+  "revista": {
+    "fontes": {"titulo": "DM Serif Display", "texto": "Work Sans"},
+    "peso": {"titulo": 400, "texto": 600},
+    "caixaAlta": false,
+    "italicoImpacto": false,
+    "tarjaTitulo": true,
+    "tarja": "faixa",
+    "mov": "lento",
+    "cores": {"destaque": "#E4572E", "sobreDestaque": "#FFFFFF", "texto": "#FFF8EF", "apagado": "#EADFD0", "trilho": "rgba(255,248,239,0.18)", "tela": "#1B1512"},
+    "veu": 0.46,
+    "grade": null,
+    "gradeTela": null,
+    "sepia": 0,
+    "grao": 0,
+    "paletas": {
+      "coral": {},
+      "vinho": {"cores": {"destaque": "#8E2A4A"}},
+      "oliva": {"cores": {"destaque": "#8A9A3B", "sobreDestaque": "#17190B"}}
+    }
+  },
+  "prancheta": {
+    "fontes": {"titulo": "Space Grotesk", "texto": "IBM Plex Mono"},
+    "peso": {"titulo": 700, "texto": 500},
+    "caixaAlta": false,
+    "italicoImpacto": false,
+    "tarjaTitulo": false,
+    "tarja": "filete",
+    "mov": "maquina",
+    "cores": {"destaque": "#7FD1FF", "sobreDestaque": "#06182A", "texto": "#F2F8FF", "apagado": "#BFD3E6", "trilho": "rgba(191,211,230,0.2)", "tela": "#0B2440"},
+    "veu": 0.5,
+    "grade": {"cel": 32, "opac": 0.13},
+    "gradeTela": {"cel": 32, "opac": 0.16},
+    "sepia": 0,
+    "grao": 0,
+    "paletas": {
+      "planta": {},
+      "giz": {"cores": {"destaque": "#F4F1DE", "sobreDestaque": "#1E2B26", "tela": "#1E2B26"}},
+      "ambar": {"cores": {"destaque": "#FFC247", "sobreDestaque": "#1A1204"}}
+    }
+  },
+  "caloroso": {
+    "fontes": {"titulo": "Baloo 2", "texto": "Nunito"},
+    "peso": {"titulo": 800, "texto": 800},
+    "caixaAlta": false,
+    "italicoImpacto": false,
+    "tarjaTitulo": false,
+    "tarja": "pilula",
+    "mov": "lento",
+    "cores": {"destaque": "#FFB454", "sobreDestaque": "#2B1A05", "texto": "#FFFDF8", "apagado": "#F0E4D2", "trilho": "rgba(255,253,248,0.2)", "tela": "#2A1C14"},
+    "veu": 0.36,
+    "grade": null,
+    "gradeTela": null,
+    "sepia": 0.12,
+    "grao": 0,
+    "paletas": {
+      "mel": {},
+      "tomate": {"cores": {"destaque": "#F0573D", "sobreDestaque": "#FFFFFF"}},
+      "menta": {"cores": {"destaque": "#7ED6B2", "sobreDestaque": "#0C2219"}}
+    }
   }
 }

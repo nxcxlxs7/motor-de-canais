@@ -6,6 +6,7 @@ import {AbsoluteFill, Img, staticFile} from 'remotion';
 import {aleatorio, janela, lerp, prog, saida, suave} from './anim';
 import {F} from './tela';
 import {K} from './pecas';
+import {comFio, emCaixa, emCaixaAlta, tintas} from './edicao';
 
 const CAIXA = 'rgba(6,16,28,0.88)';
 type P = [number, number];
@@ -260,19 +261,19 @@ export const Cena: React.FC<{
           const ap = Math.min(saida(prog(t, e0 + 0.2, e0 + 0.7)), 1 - prog(t, e1 - 0.3, e1));
           const p = posAtor(at, t, em, ate);
           return (
-            <div key={`r${j}`} style={{position: 'absolute', left: p.x, top: p.y - (at.larg * 0.22 + 28) * (at.escala ?? 1), opacity: ap, transform: `translate(-50%, -100%) scale(${inv})`, transformOrigin: 'center bottom', backgroundColor: CAIXA, padding: '8px 18px', borderRadius: 4, borderBottom: `5px solid ${at.cor ?? K.destaque}`, whiteSpace: 'nowrap', textAlign: 'center'}}>
-              <div style={{fontFamily: F.titulo, fontSize: 38, color: K.branco, letterSpacing: 1, textTransform: 'uppercase'}}>{at.rotulo}</div>
-              {at.sub && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 24, color: K.cinza}}>{at.sub}</div>}
+            <div key={`r${j}`} style={{position: 'absolute', left: p.x, top: p.y - (at.larg * 0.22 + 28) * (at.escala ?? 1), opacity: ap, transform: `translate(-50%, -100%) scale(${inv})`, transformOrigin: 'center bottom', whiteSpace: 'nowrap', textAlign: 'center', ...emCaixa('rotulo', {backgroundColor: CAIXA, padding: '8px 18px', borderRadius: 4, borderBottom: `5px solid ${at.cor ?? K.destaque}`}, at.cor ?? K.destaque)}}>
+              <div style={{fontFamily: F.titulo, fontSize: 38, color: tintas('rotulo', at.cor ?? K.destaque).forte, letterSpacing: 1, textTransform: emCaixaAlta()}}>{at.rotulo}</div>
+              {at.sub && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 24, color: tintas('rotulo', at.cor ?? K.destaque).fraca}}>{at.sub}</div>}
             </div>
           );
         })}
       </div>
       {titulo && (
         <div style={{position: 'absolute', left: 80, top: 70, display: 'flex', opacity: saida(prog(t, em + 0.2, em + 0.7))}}>
-          <div style={{width: 10, backgroundColor: K.destaque}} />
-          <div style={{backgroundColor: CAIXA, padding: '12px 24px 12px 20px'}}>
-            <div style={{fontFamily: F.titulo, fontSize: 44, color: K.branco, letterSpacing: 1.5, textTransform: 'uppercase'}}>{titulo}</div>
-            {sub && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 24, color: K.cinza, marginTop: 2}}>{sub}</div>}
+          {comFio() && <div style={{width: 10, backgroundColor: K.destaque}} />}
+          <div style={emCaixa('titulo', {backgroundColor: CAIXA, padding: '12px 24px 12px 20px'})}>
+            <div style={{fontFamily: F.titulo, fontSize: 44, color: tintas('titulo').forte, letterSpacing: 1.5, textTransform: emCaixaAlta()}}>{titulo}</div>
+            {sub && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 24, color: tintas('titulo').fraca, marginTop: 2}}>{sub}</div>}
           </div>
         </div>
       )}

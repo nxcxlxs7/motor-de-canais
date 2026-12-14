@@ -1,6 +1,7 @@
 // Peças de um vídeo sobre carro, em francês (hodômetro, duas colunas, medidor), agora no kit do motor (26/11/2026).
 import {clamp01, janela, prog, saida, suave} from './anim';
 import {F} from './tela';
+import {emCaixa, tintas} from './edicao';
 import {fmt, K} from './pecas';
 
 // Peças próprias desse vídeo.
@@ -145,13 +146,13 @@ export const Jauge: React.FC<{t: number; de: number; ate: number; passos: Passo[
   const flash = i > 0 ? 1 - prog(t, p.em + 1.0, p.em + 2.2) : 0;
   return (
     <div style={{position: 'absolute', left: x, top: y, width: larg, opacity: a, transform: `translateY(${(1 - saida(prog(t, de, de + 0.45))) * 30}px)`}}>
-      <div style={{backgroundColor: CAIXA, padding: '18px 26px 22px', borderRadius: 14, borderLeft: `8px solid ${cor}`, boxShadow: '0 24px 60px rgba(0,0,0,0.5)'}}>
-        <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: 22, color: K.cinza, letterSpacing: 1.5}}>{titulo}</div>
+      <div style={emCaixa('painel', {backgroundColor: CAIXA, padding: '18px 26px 22px', borderRadius: 14, borderLeft: `8px solid ${cor}`, boxShadow: '0 24px 60px rgba(0,0,0,0.5)'})}>
+        <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: 22, color: tintas('painel').fraca, letterSpacing: 1.5}}>{titulo}</div>
         <div style={{display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4}}>
-          <div style={{fontFamily: F.titulo, fontWeight: 700, fontSize: 76, color: K.branco, lineHeight: 1.05, whiteSpace: 'nowrap', flexShrink: 0}}>{fmt(v)} €</div>
+          <div style={{fontFamily: F.titulo, fontWeight: 700, fontSize: 76, color: tintas('painel').forte, lineHeight: 1.05, whiteSpace: 'nowrap', flexShrink: 0}}>{fmt(v)} €</div>
           {p.nota && <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: 26, color: cor, opacity: i > 0 ? prog(t, p.em + 0.8, p.em + 1.2) : 1, textAlign: 'right', marginLeft: 16}}>{p.nota}</div>}
         </div>
-        <div style={{height: 22, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 11, marginTop: 10, overflow: 'hidden'}}>
+        <div style={{height: 22, backgroundColor: tintas('painel').clara ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)', borderRadius: 11, marginTop: 10, overflow: 'hidden'}}>
           <div style={{height: '100%', width: `${frac * 100}%`, backgroundColor: cor, borderRadius: 11, boxShadow: `0 0 ${18 * flash}px ${cor}`}} />
         </div>
       </div>

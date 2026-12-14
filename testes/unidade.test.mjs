@@ -31,6 +31,12 @@ test('estilo: o roteiro troca só o que disser', () => {
 
 test('estilo: paleta "canal" deixa o destaque para o tema; nome errado avisa', () => {
   assert.equal(estiloDoVideo({estilo: 'grade'}, {estilo: {paleta: 'canal'}}, []).def.cores.destaque, null);
+  // "fontes": "canal" usa as letras da marca; false num roteiro volta às do estilo (vídeo que termina com a cara antiga)
+  const canal = {estilo: {nome: 'grade', fontes: 'canal'}, tema: {fontes: {titulo: 'Barlow', texto: 'Lora'}}};
+  const avF = [];
+  assert.deepEqual(estiloDoVideo(canal, {}, avF).def.fontes, {titulo: 'Barlow', texto: 'Lora'});
+  assert.deepEqual(estiloDoVideo(canal, {estilo: {fontes: false}}, avF).def, estiloDoVideo({estilo: 'grade'}, {}, avF).def);
+  assert.deepEqual(avF, []);
   const av = [];
   assert.equal(estiloDoVideo({estilo: 'neon'}, {}, av), null);
   assert.match(av[0], /não existe o estilo "neon"/);

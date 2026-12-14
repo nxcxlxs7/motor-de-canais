@@ -2,6 +2,9 @@
 
 Uso:  python motor/py/trilha.py <pasta do vídeo>     grava <vídeo>/gerado/trilha.wav (o bin/motor.mjs chama assim)
       python motor/py/trilha.py --sons <pasta>       refaz os efeitos (selva, apito, carimbo, boom...) nessa pasta
+      python motor/py/trilha.py --amostras <pasta> [música…]   45 s de cada música do motor, para escolher ouvindo
+A música é a do canal (canal.json › musica; "trilha": {"musica": …} no roteiro troca num vídeo só), tocada pelo
+motor/py/musica.py. Canal sem a chave: a de sempre, feita aqui, igual byte a byte.
 Lê gerado/timeline.json para saber a duração e onde a música cresce; "trilha": {"pulso": [blocoA, blocoB],
 "tambores": [blocoA, blocoB]} no roteiro.json diz onde entra o trecho tenso.
 Os efeitos do motor ficam prontos em motor/assets/sons (não mudam de um vídeo para outro).
@@ -13,9 +16,12 @@ import sys
 import wave
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # o motor chama com -I, que tira a pasta do script
+
 # A OpenBLAS do numpy reserva memória para cada núcleo ao carregar (~500 MB nesta máquina, com 16 núcleos), e a trilha
 # não usa contas de matriz: com 1 núcleo, o pico de um vídeo de 3:49 caiu de 923 para 449 MB, com o mesmo som (26/11/2026).
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+import musica  # noqa: E402
 import numpy as np  # noqa: E402 (depois da variável acima, de propósito)
 
 SR = 44100
@@ -27,15 +33,17 @@ rng = np.random.default_rng(7)
 TRECHO = SR * 10
 
 
-def salvar(nome: str, x: np.ndarray, pico: float = 0.9) -> None:
-    x = np.asarray(x, dtype=np.float64)
-    m = max((float(np.max(np.abs(x[i : i + TRECHO]))) for i in range(0, len(x), TRECHO)), default=0.0) or 1.0
+def salvar(nome: str, x: np.ndarray, pico: float | None = 0.9) -> None:
+    """Grava em 16 bits, com o maior pico em `pico`; None grava como está (a música do canal já vem no volume certo)."""
+    if pico is not None:
+        x = np.asarray(x, dtype=np.float64)
+    m = 1.0 if pico is None else max((float(np.max(np.abs(x[i : i + TRECHO]))) for i in range(0, len(x), TRECHO)), default=0.0) or 1.0
     with wave.open(str(PASTA / nome), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(SR)
         for i in range(0, len(x), TRECHO):
-            w.writeframes(((x[i : i + TRECHO] / m * pico) * 32767).astype("<i2").tobytes())
+            w.writeframes(((x[i : i + TRECHO] / m * (pico or 1.0)) * 32767).astype("<i2").tobytes())
 
 
 def tempo(dur: float) -> np.ndarray:
@@ -377,6 +385,7 @@ def efeitos() -> None:
 
 def main() -> None:
     global PASTA
+    sys.stdout.reconfigure(encoding="utf-8")
     if len(sys.argv) < 2:
         sys.exit("Uso: python motor/py/trilha.py <pasta do vídeo>   |   python motor/py/trilha.py --sons <pasta>")
     if sys.argv[1] == "--sons":
@@ -384,6 +393,19 @@ def main() -> None:
         PASTA.mkdir(parents=True, exist_ok=True)
         efeitos()
         print("efeitos em", PASTA)
+        return
+    if sys.argv[1] == "--amostras":
+        PASTA = Path(sys.argv[2])
+        PASTA.mkdir(parents=True, exist_ok=True)
+        for pedido in sys.argv[3:] or list(musica.tabela()):
+            try:
+                m = musica.escolher(json.loads(pedido) if pedido.startswith("{") else pedido)
+            except ValueError as e:
+                sys.exit(str(e))
+            x = trilha(45.0, {"titulo": 12.0}) if m.get("antiga") else musica.tocar(m, 45.0, {"titulo": 12.0}, "amostra")
+            salvar(f"{m['nome']}.wav", x, 0.9 if m.get("antiga") else None)
+            print(f"{m['nome']}: {m['descricao']} (combina com: {m['combina']})")
+        print("amostras em", PASTA)
         return
     video = Path(sys.argv[1]).resolve()
     PASTA = video / "gerado"
@@ -397,13 +419,22 @@ def main() -> None:
         marcos["epilogo"] = ini["hoje"]
     # o roteiro pode dizer onde entram o pulso e os tambores: "trilha": {"pulso": [bloco, bloco], "tambores": [bloco, bloco]}
     conf = json.loads((video / "roteiro.json").read_text(encoding="utf-8")).get("trilha", {})
+    canal_json = video.parent.parent / "canal.json"
+    canal = json.loads(canal_json.read_text(encoding="utf-8")) if video.parent.name == "videos" and canal_json.exists() else {}
+    try:
+        m = musica.escolher(conf.get("musica") or canal.get("musica"))
+    except ValueError as e:
+        sys.exit(f"musica: {e}")
     for chave in ("pulso", "tambores"):
         if chave in conf:
             marcos[chave] = (ini[conf[chave][0]], ini[conf[chave][1]])
     if "veredito" in ini:
         marcos["epilogo"] = ini["veredito"]
-    salvar("trilha.wav", trilha(dados["total"] + 1.0, marcos), 0.9)
-    print(f"trilha: {PASTA / 'trilha.wav'} ({dados['total'] / 60:.1f} min)")
+    if m.get("antiga"):
+        salvar("trilha.wav", trilha(dados["total"] + 1.0, marcos), 0.9)
+    else:
+        salvar("trilha.wav", musica.tocar(m, dados["total"] + 1.0, marcos, video.name), None)
+    print(f"trilha: {PASTA / 'trilha.wav'} ({dados['total'] / 60:.1f} min, música {m['nome']}, {m['tom']}, {m['andamento']:g} bpm)")
 
 
 if __name__ == "__main__":
