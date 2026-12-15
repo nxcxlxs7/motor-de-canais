@@ -51,7 +51,7 @@ const tamanho = (p) => {
 const fmt = (b) => (b >= 2 ** 30 ? `${(b / 2 ** 30).toFixed(1)} GB` : b >= 2 ** 20 ? `${Math.round(b / 2 ** 20)} MB` : `${Math.round(b / 1024)} KB`);
 
 // o que fica
-const fica = new Set([final]);
+const fica = new Set([final, path.join(saida, 'entrega')]); // entrega: o final com o título no nome (link, não ocupa disco)
 for (const n of fs.readdirSync(saida)) if (ehThumb(n)) fica.add(path.join(saida, n));
 if (!publicado) {
   fica.add(path.join(dir, 'publicacao.md'));
