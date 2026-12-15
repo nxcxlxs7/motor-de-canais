@@ -4,6 +4,17 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.17 (15/12/2026)
+
+**Para o dono do canal**
+- **O vídeo entregue leva o título na língua do canal.** Pedido do dono: "se é em italiano salva em italiano". Um canal em italiano mandava `ancestrale-final.mp4` e `ictiotitano-completo.mp4`, com palavra em português no nome. Agora `node motor.mjs <vídeo> entregar` faz `saida/entrega/<título>.mp4` (ex.: `Diventi ciò che ti mangia nell'oceano preistorico più letale.mp4`), com o título do `pauta.json` sem os caracteres que o Windows recusa (`?`, `:`, `"`, `/`). É esse arquivo que vai para o PC de casa e para o YouTube. A regra nasceu num canal em alemão (08/12/2026) e agora vale para todos.
+- **Não ocupa disco a mais:** é um link para o `saida/final.mp4`, refeito a cada `entregar` (render novo ou título trocado). No disco o render continua `final.mp4`. O `apagar-sobras` mantém a `saida/entrega/`.
+- **Como pegar:** `node motor.mjs atualizar --aplicar` troca a `produzir` e o `motor.mjs` (se o canal não mexeu neles). O `CLAUDE.md` do canal nunca é sobrescrito: o `atualizar` lista a regra nova ("Nome do arquivo entregue"), para colar na seção "Regras do canal".
+- **Nada muda no vídeo.**
+
+**Para quem mexe no motor**
+- `motor/lib/entrega.mjs` (`nomeDeEntrega`, `entregar`) e a etapa `entregar` do `bin/motor.mjs`, que roda antes de abrir o vídeo (como a `capa`: o roteiro pode já ter saído). Teste: `testes/entrega.test.mjs`.
+
 ## 0.2.16 (15/12/2026)
 
 **Para o dono do canal**

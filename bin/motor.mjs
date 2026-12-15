@@ -8,6 +8,8 @@
 //     sem etapas: narrar geo compilar mapas trilha
 //   "rapido": só compilar (depois de mexer nas cenas)
 //   capa [<imagem> "<linha 1>" ["<linha 2>"] …]: capas do YouTube em saida/ (lê capa.json; docs/CAPA.md). Não pede roteiro.
+//   entregar ["<título>"]: saida/entrega/<título na língua do canal>.mp4, um link para o final.mp4 (é o que vai para o
+//     dono; motor/lib/entrega.mjs). O título vem do pauta.json. Não pede roteiro.
 // Exemplo: node bin/motor.mjs C:\projetos\meu-canal\videos\primeiro-video render
 import path from 'node:path';
 import {abrirVideo, MOTOR, python, rodar} from '../motor/lib/caminhos.mjs';
@@ -26,6 +28,18 @@ if (resto[0] === 'capa') {
     process.exit(0);
   } catch (e) {
     process.exit(e.status ?? 1);
+  }
+}
+// A entrega também: o roteiro pode já ter saído no apagar-sobras
+if (resto[0] === 'entregar') {
+  const {entregar} = await import('../motor/lib/entrega.mjs');
+  try {
+    const arq = entregar(path.resolve(alvo), resto[1]);
+    console.log(`para o dono: ${arq}\n(um link para o saida/final.mp4, sem ocupar disco a mais; o nome é o título na língua do canal)`);
+    process.exit(0);
+  } catch (e) {
+    console.error(e.message);
+    process.exit(1);
   }
 }
 const video = abrirVideo(alvo);

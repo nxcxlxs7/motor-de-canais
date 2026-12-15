@@ -22,6 +22,7 @@
 //   node motor.mjs <vídeo> variedade           o roteiro contra a memória do canal: frase fixa, CTA, abertura, fecho, mídia repetida
 //   node motor.mjs variedade [semear]          o placar do canal (o que se repete); semear: o que já está no ar entra na memória
 //   node motor.mjs variedade auditar @canal    o placar de outro canal, pelas legendas
+//   node motor.mjs <vídeo> entregar ["<título>"]  o arquivo que vai para o dono, com o título na língua do canal (saida/entrega/)
 //   node motor.mjs <vídeo> apagar-sobras [publicado] [--apagar]  só o final e a thumb ficam (depois do render; publicado: depois de publicar)
 //   node motor.mjs limpar [--apagar]           o que ocupa disco por causa do motor (só mostra; --apagar apaga o seguro)
 //   node motor.mjs estado [--json]             em que etapa está cada vídeo e o que espera o dono (lido do disco)
