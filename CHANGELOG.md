@@ -4,6 +4,13 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.16 (15/12/2026)
+
+**Para o dono do canal**
+- **A aba do navegador é fechada depois de ler.** Uma sessão abriu o vídeo modelado no navegador do app para ler os dados dele e deixou a aba aberta: a reprodução automática do YouTube passou a tocar outros vídeos sozinha, por horas. Regra nova no `CLAUDE.md` do canal ("Navegador"): toda aba aberta para ler algo é fechada assim que termina de ler. A skill `produzir` lembra no passo que lê a transcrição pelo navegador.
+- **Como pegar:** `node motor.mjs atualizar --aplicar` troca a `produzir` (se o canal não mexeu nela). O `CLAUDE.md` do canal nunca é sobrescrito: o `atualizar` lista a regra nova, para colar na seção "Regras do canal".
+- **Nada muda no vídeo.**
+
 ## 0.2.15 (14/12/2026)
 
 **Para o dono do canal**
