@@ -168,6 +168,6 @@ export const esperarVez = async (video, opcoes = {}) => {
   renovador.postMessage(arqVez);
   fs.rmSync(arqFicha, {force: true});
   const esperou = Date.now() - inicio;
-  if (dito) log(`fila do render: chegou a vez, depois de ${Math.max(1, Math.round(esperou / 60_000))} min de espera.`);
+  if (dito) log(`fila do render: chegou a vez, depois de ${esperou < 60_000 ? `${Math.round(esperou / 1000)} s` : `${Math.round(esperou / 60_000)} min`} de espera.`);
   return {sair, esperou};
 };
