@@ -4,6 +4,20 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.15 (14/12/2026)
+
+**Para o dono do canal**
+- **Fila do render.** Pedido do dono: "as vezes eu esqueço de avisar e os canais começam os renders juntos, que muitas vezes bugam o pc ou travam todos os renders e nada renderiza". Agora só um render roda por vez no PC, de qualquer canal. Quem chega com outro rodando espera e começa sozinho quando chegar a vez, na ordem de chegada. Enquanto espera, diz a posição e quem está renderizando (`fila do render: 2º na fila; renderizando agora: <canal>/<vídeo> (desde 14:10)`).
+- **Render que cai não segura a fila.** Fechado à força, com erro ou com Ctrl+C: o próximo começa em até 10 s. Se o processo morreu sem que o Windows avisasse, em até 3 min.
+- **`node motor.mjs estado`** mostra o vídeo que está renderizando ou na fila, e a fila inteira, de todos os canais.
+- **O que fica gravado:** um arquivo de menos de 1 KB por render, em `~/.motor/fila-render/`, apagado no fim do render.
+- **A folha de quadros (`contato`) não entra na fila:** leva 1 a 2 minutos e não pode esperar um render de uma hora.
+- **Nada muda no vídeo**, nem no molde: não precisa de `atualizar`.
+
+**Para quem mexe no motor**
+- `motor/lib/fila.mjs` (`esperarVez`, `lerFila`), chamado no começo do `renderizar` (`motor/lib/render.mjs`). Script novo que renderize um vídeo inteiro passa pela mesma fila.
+- Teste: `testes/fila.test.mjs`, com processos de mentira (fila vazia, espera, três chegando juntos, relógio atrasado, render morto).
+
 ## 0.2.14 (14/12/2026)
 
 **Para o dono do canal**

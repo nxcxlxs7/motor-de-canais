@@ -79,7 +79,7 @@ export const apagarPacote = (serveUrl) => {
   }
 };
 
-const vivo = (pid) => {
+export const vivo = (pid) => {
   try {
     process.kill(pid, 0);
     return true;

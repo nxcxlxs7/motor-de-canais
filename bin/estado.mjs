@@ -9,6 +9,7 @@
 // Serve para o CLAUDE.md do canal não precisar guardar o estado de cada vídeo à mão.
 import fs from 'node:fs';
 import path from 'node:path';
+import {hora, lerFila} from '../motor/lib/fila.mjs';
 
 const args = process.argv.slice(2);
 const pasta = path.resolve(args.find((a) => !a.startsWith('--')) ?? '.');
@@ -88,8 +89,16 @@ const videos = fs.existsSync(dirVideos) ? fs.readdirSync(dirVideos, {withFileTyp
 const total = videos.reduce((t, v) => t + v.tamanho, 0);
 const naoMedido = ['o que está programado no YouTube, quando o publicacao.md não diz', 'a fila de pautas (pautas/fila.md é texto livre)', 'views e inscritos'];
 
+// a fila do render é uma só no PC, para todos os canais (motor/lib/fila.mjs): o vídeo deste canal que está nela diz onde
+const fila = lerFila().map((f, i) => ({...f, posicao: i + 1}));
+const mesmo = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+for (const v of videos) {
+  const f = fila.find((x) => x.dir && mesmo(x.dir, path.join(dirVideos, v.id)));
+  if (f) v.etapa = f.rodando ? `renderizando${f.comecou ? ` desde ${hora(f.comecou)}` : ''}` : `na fila do render (${f.posicao}º${f.chegou ? `, chegou ${hora(f.chegou)}` : ''})`;
+}
+
 if (comoJson) {
-  console.log(JSON.stringify({canal: canal.nome, versao: canal.motor?.versao, total, videos, naoMedido}, null, 2));
+  console.log(JSON.stringify({canal: canal.nome, versao: canal.motor?.versao, total, videos, fila, naoMedido}, null, 2));
   process.exit(0);
 }
 console.log(`${canal.nome} · motor ${canal.motor?.versao ?? '?'} · ${videos.length} vídeo(s) em videos/ (${mb(total)})\n`);
@@ -107,5 +116,9 @@ const doMotor = videos.filter((v) => v.esperando.some((e) => e.startsWith('(moto
 if (doMotor.length) {
   console.log('\nFalta o motor fazer:');
   for (const v of doMotor) console.log(`  - ${v.id}: ${v.esperando.filter((e) => e.startsWith('(motor)')).map((e) => e.slice(8)).join('; ')}`);
+}
+if (fila.length) {
+  console.log('\nFila do render (todos os canais, um por vez):');
+  for (const f of fila) console.log(`  ${f.posicao}. ${f.canal ? `${f.canal}/` : ''}${f.video}: ${f.rodando ? `renderizando${f.comecou ? ` desde ${hora(f.comecou)}` : ''}` : `esperando desde ${f.chegou ? hora(f.chegou) : '?'}`}`);
 }
 console.log(`\nNão medido: ${naoMedido.join('; ')}.`);

@@ -5,6 +5,7 @@
 //   temp     tudo o que é bruto (pacote, cópias dos clipes, áudio, perfil do Chrome) vai para <vídeo>/gerado/tmp-<pid>,
 //            que some no fim, no erro e no Ctrl+C (leve.mjs, isolarTemp); com o final conferido, as partes também somem
 //            (opção "manter-partes" guarda)
+//   fila     um render por vez no PC, de qualquer canal: quem chega com outro rodando espera a vez (fila.mjs)
 // Ajustes: PARTE (quadros por parte, 2500), RENDER_CONCORRENCIA, SUB, RENDER_TIMEOUT (ms), RENDER_CACHE_VIDEO_MB.
 import {bundle} from '@remotion/bundler';
 import {openBrowser, renderMedia, renderStill, selectComposition} from '@remotion/renderer';
@@ -12,6 +13,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {duracao, ffmpeg, MOTOR, rodar} from './caminhos.mjs';
+import {esperarVez} from './fila.mjs';
 import {ehMapa, propsDoMapa} from './mapa.mjs';
 import {abasPelaRam, apagarPacote, apagarPasta, cacheDeVideo, isolarTemp, publicoDoVideo, ramLivre, varrerTemp} from './leve.mjs';
 
@@ -66,12 +68,17 @@ const avisarRam = () => {
  * Roda como um contêiner descartável: pasta temporária só dele, apagada no fim (deu certo ou não).
  */
 export const renderizar = async (video, opcoes = {}) => {
-  const temp = isolarTemp(path.join(video.gerado, 'tmp'));
-  avisarRam();
+  const vez = await esperarVez(video); // um render por vez no PC, de qualquer canal (fila.mjs)
   try {
-    await renderizarIsolado(video, opcoes, temp.dir);
+    const temp = isolarTemp(path.join(video.gerado, 'tmp'));
+    avisarRam();
+    try {
+      await renderizarIsolado(video, opcoes, temp.dir);
+    } finally {
+      temp.limpar();
+    }
   } finally {
-    temp.limpar();
+    vez.sair();
   }
 };
 
