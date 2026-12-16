@@ -5,14 +5,19 @@ Uso:  python motor/py/trilha.py <pasta do vídeo>     grava <vídeo>/gerado/tril
       python motor/py/trilha.py --amostras <pasta> [música…]   45 s de cada música do motor, para escolher ouvindo
 A música é a do canal (canal.json › musica; "trilha": {"musica": …} no roteiro troca num vídeo só), tocada pelo
 motor/py/musica.py. Canal sem a chave: a de sempre, feita aqui, igual byte a byte.
+Com "musicaAbaixoDaVoz": N (canal.json ou roteiro; 16/12/2026), mede a voz do vídeo (os blocos do timeline.json) e
+grava a trilha para tocar a N dB abaixo dela, já contando a volMusica que o compilar aplica (motor/lib/volume.mjs).
 Lê gerado/timeline.json para saber a duração e onde a música cresce; "trilha": {"pulso": [blocoA, blocoB],
 "tambores": [blocoA, blocoB]} no roteiro.json diz onde entra o trecho tenso.
 Os efeitos do motor ficam prontos em motor/assets/sons (não mudam de um vídeo para outro).
 Veio de um projeto anterior (scripts/trilha_doc.py) em 26/11/2026: mesma música, byte a byte.
 """
 import json
+import math
 import os
+import subprocess
 import sys
+import tempfile
 import wave
 from pathlib import Path
 
@@ -383,6 +388,19 @@ def efeitos() -> None:
     salvar("chuva.wav", chuva(), 0.6)
 
 
+def lufs_da_voz(gerado: Path, beats: list[dict]) -> float:
+    """O volume da narração: os blocos do timeline.json, um depois do outro, medidos como a música (musica.lufs)."""
+    arqs = [gerado / b["arquivo"] for b in beats if b.get("arquivo") and (gerado / b["arquivo"]).exists()]
+    if not arqs:
+        sys.exit("musicaAbaixoDaVoz: não achei a narração dos blocos (rode narrar antes da trilha)")
+    with tempfile.TemporaryDirectory() as tmp:
+        lista = Path(tmp) / "voz.txt"
+        lista.write_text("".join(f"file '{a.as_posix()}'\n" for a in arqs), encoding="utf-8")
+        p = subprocess.run(["ffmpeg", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(lista), "-ac", "1", "-ar", str(SR),
+                            "-f", "f32le", "-"], capture_output=True, check=True)
+    return musica.lufs(np.frombuffer(p.stdout, dtype="<f4"))
+
+
 def main() -> None:
     global PASTA
     sys.stdout.reconfigure(encoding="utf-8")
@@ -418,7 +436,8 @@ def main() -> None:
     if "hoje" in ini:
         marcos["epilogo"] = ini["hoje"]
     # o roteiro pode dizer onde entram o pulso e os tambores: "trilha": {"pulso": [bloco, bloco], "tambores": [bloco, bloco]}
-    conf = json.loads((video / "roteiro.json").read_text(encoding="utf-8")).get("trilha", {})
+    rot = json.loads((video / "roteiro.json").read_text(encoding="utf-8"))
+    conf = rot.get("trilha", {})
     canal_json = video.parent.parent / "canal.json"
     canal = json.loads(canal_json.read_text(encoding="utf-8")) if video.parent.name == "videos" and canal_json.exists() else {}
     try:
@@ -430,11 +449,20 @@ def main() -> None:
             marcos[chave] = (ini[conf[chave][0]], ini[conf[chave][1]])
     if "veredito" in ini:
         marcos["epilogo"] = ini["veredito"]
-    if m.get("antiga"):
+    abaixo = rot.get("musicaAbaixoDaVoz", canal.get("musicaAbaixoDaVoz"))
+    nivel = ""
+    if abaixo is None and m.get("antiga"):
         salvar("trilha.wav", trilha(dados["total"] + 1.0, marcos), 0.9)
-    else:
+    elif abaixo is None:
         salvar("trilha.wav", musica.tocar(m, dados["total"] + 1.0, marcos, video.name), None)
-    print(f"trilha: {PASTA / 'trilha.wav'} ({dados['total'] / 60:.1f} min, música {m['nome']}, {m['tom']}, {m['andamento']:g} bpm)")
+    else:
+        # a mesma volMusica do compilar (o vídeo de mapa não lê a do canal): a trilha toca a N dB da voz no vídeo
+        vol = rot.get("volMusica", 0.045 if rot.get("tipo") == "mapa" else canal.get("volMusica", 0.045))
+        voz = lufs_da_voz(PASTA, dados["beats"])
+        x = trilha(dados["total"] + 1.0, marcos) if m.get("antiga") else musica.tocar(m, dados["total"] + 1.0, marcos, video.name)
+        salvar("trilha.wav", musica.nivelar(np.asarray(x, dtype=np.float32), voz - float(abaixo) - 20 * math.log10(vol)), None)
+        nivel = f", {float(abaixo):g} dB abaixo da voz ({voz:.1f} LUFS)"
+    print(f"trilha: {PASTA / 'trilha.wav'} ({dados['total'] / 60:.1f} min, música {m['nome']}, {m['tom']}, {m['andamento']:g} bpm{nivel})")
 
 
 if __name__ == "__main__":

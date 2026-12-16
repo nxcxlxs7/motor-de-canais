@@ -4,6 +4,17 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.18 (16/12/2026)
+
+**Para o dono do canal**
+- **A trilha baixa e no mesmo padrão em todos os canais.** Pedido do dono: "a trilha tem que ser um som suave de fundo que quase não aparece" e "deixa tudo em um padrão e deixa tudo baixo". Medidos os 27 vídeos prontos de três canais: todos com a mesma `volMusica` (0,045), mas a trilha saía a 15 dB abaixo da voz num canal, 19 em outro e 24 no terceiro, porque a voz e a música de cada canal têm volumes diferentes e o ajuste final (um loudnorm dinâmico) subia as pausas da fala.
+- **Agora, com `"musicaAbaixoDaVoz": 30` no `canal.json`:** a etapa `trilha` mede a voz de cada vídeo e grava a música a 30 dB abaixo dela, e o render leva o filme inteiro a −14 LUFS com um ganho só e um limitador nos picos. A distância entre voz e trilha fica a mesma no vídeo todo, também nas pausas. No vídeo pronto, o limitador dos picos da voz deixa a trilha uns 2 dB mais perto (cerca de 28 dB).
+- **Canal novo** já nasce com 30. Canal que já existe: ponha `"musicaAbaixoDaVoz": 30` no `canal.json`. Vídeo que já tem `trilha.wav`: rode `node motor.mjs <vídeo> trilha` de novo antes do render.
+- **Sem a chave, nada muda.** O vídeo que já está no ar não muda: o YouTube não troca o áudio de um vídeo publicado.
+
+**Para quem mexe no motor**
+- `motor/lib/volume.mjs` (`abaixoDaVoz`, `medirLufs`, `filtroFinal`), a medida da voz no `motor/py/trilha.py` (`lufs_da_voz`, os blocos do `timeline.json`) e o filtro do final no `motor/lib/render.mjs`. Teste: `testes/volume.test.mjs`.
+
 ## 0.2.17 (15/12/2026)
 
 **Para o dono do canal**
