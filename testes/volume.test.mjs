@@ -1,6 +1,6 @@
 // A trilha a N dB abaixo da voz (trilha.py com "musicaAbaixoDaVoz") e o final com ganho só (motor/lib/volume.mjs).
 import assert from 'node:assert/strict';
-import {execFileSync} from 'node:child_process';
+import {execFileSync, spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,6 +8,8 @@ import {test} from 'node:test';
 import {MOTOR, python} from '../motor/lib/caminhos.mjs';
 import {abaixoDaVoz, filtroFinal, medirLufs} from '../motor/lib/volume.mjs';
 
+// o GitHub não tem ffmpeg (o workflow só testa o motor, sem render): lá os testes com som são pulados
+const SEM_FFMPEG = spawnSync('ffmpeg', ['-version']).status !== 0 && 'sem ffmpeg nesta máquina';
 const ff = (...args) => execFileSync('ffmpeg', ['-y', '-v', 'error', ...args]);
 // "voz" de teste: ruído rosa em rajadas (fala e pausa), baixo como a voz sintética
 const voz = (arq, seg) => ff('-f', 'lavfi', '-i', `anoisesrc=d=${seg}:c=pink:a=0.12:seed=3`, '-af', "volume='if(lt(mod(t,2),1.4),1,0)':eval=frame", '-ar', '44100', arq);
@@ -19,7 +21,7 @@ test('volume: o roteiro troca a distância do canal; sem ela, o loudnorm de semp
   assert.match(filtroFinal('nada.wav', false), /^loudnorm=I=-14:/);
 });
 
-test('volume: o final linear chega perto de −14 LUFS', () => {
+test('volume: o final linear chega perto de −14 LUFS', {skip: SEM_FFMPEG}, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'motor-volume-'));
   try {
     const wav = path.join(dir, 'mix.wav');
@@ -35,7 +37,7 @@ test('volume: o final linear chega perto de −14 LUFS', () => {
   }
 });
 
-test('volume: com musicaAbaixoDaVoz, a trilha toca a N dB da voz (contando a volMusica); sem ela, como antes', () => {
+test('volume: com musicaAbaixoDaVoz, a trilha toca a N dB da voz (contando a volMusica); sem ela, como antes', {skip: SEM_FFMPEG}, () => {
   const canal = fs.mkdtempSync(path.join(os.tmpdir(), 'motor-trilha-'));
   try {
     const video = path.join(canal, 'videos', 'v');
