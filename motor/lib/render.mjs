@@ -2,6 +2,8 @@
 // Veio de um projeto anterior (scripts/video_partes.mjs e contato.mjs), agora para qualquer vídeo do motor geral.
 //   partes   <vídeo>/gerado/partes/pXX.mp4 (prontas são reaproveitadas se cair no meio; mudar PARTE no meio não dá)
 //   saída    <vídeo>/saida/final.mp4 (-14 LUFS) e previa.mp4 (720p); celular.mp4 só com a opção "celular"
+//   volume   com "musicaAbaixoDaVoz" (canal.json ou roteiro), o final sobe por igual até −14 LUFS e a trilha fica onde o
+//            trilha.py a pôs; sem ela, o loudnorm de sempre (volume.mjs)
 //   temp     tudo o que é bruto (pacote, cópias dos clipes, áudio, perfil do Chrome) vai para <vídeo>/gerado/tmp-<pid>,
 //            que some no fim, no erro e no Ctrl+C (leve.mjs, isolarTemp); com o final conferido, as partes também somem
 //            (opção "manter-partes" guarda)
@@ -12,10 +14,11 @@ import {openBrowser, renderMedia, renderStill, selectComposition} from '@remotio
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {duracao, ffmpeg, MOTOR, rodar} from './caminhos.mjs';
+import {duracao, ffmpeg, lerRoteiro, MOTOR, rodar} from './caminhos.mjs';
 import {esperarVez} from './fila.mjs';
 import {ehMapa, propsDoMapa} from './mapa.mjs';
 import {abasPelaRam, apagarPacote, apagarPasta, cacheDeVideo, isolarTemp, publicoDoVideo, ramLivre, varrerTemp} from './leve.mjs';
+import {abaixoDaVoz, filtroFinal} from './volume.mjs';
 
 const ENTRADA = path.join(MOTOR, 'motor', 'remotion', 'index.ts');
 // GL fixa o modo da placa de vídeo do Chrome. No Windows, 'angle' (o usado em todos os vídeos até aqui); nos outros
@@ -159,7 +162,8 @@ const renderizarIsolado = async (video, opcoes, tempDir) => {
   const compSom = await selectComposition({serveUrl, id: idSom, inputProps, chromiumOptions});
   await renderMedia({composition: compSom, serveUrl, inputProps, codec: 'wav', outputLocation: arq('audio', 'wav'), chromiumOptions, timeoutInMilliseconds: TIMEOUT});
   apagarPacote(serveUrl);
-  ffmpeg('-i', arq('bruto'), '-i', arq('audio', 'wav'), '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', arq('final'));
+  const linear = abaixoDaVoz(video.canal, lerRoteiro(video)) != null;
+  ffmpeg('-i', arq('bruto'), '-i', arq('audio', 'wav'), '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', filtroFinal(arq('audio', 'wav'), linear), '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', arq('final'));
   fs.rmSync(arq('audio', 'wav'));
   fs.rmSync(arq('bruto'));
   if (opcoes.celular) ffmpeg('-i', arq('final'), '-c:v', 'libx264', '-preset', 'slow', '-crf', '22', '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', arq('celular'));

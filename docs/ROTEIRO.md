@@ -53,6 +53,7 @@ node bin/apagar-sobras.mjs <vídeo> [publicado] [--apagar]   apaga as sobras: s�
 - **musica** (no `canal.json`; num vídeo só, `"trilha": {"musica": …}`): qual das músicas do motor toca. Sem ela, a de sempre. `docs/CARA.md`.
 - **edicao** (opcional, no `canal.json` ou no roteiro; 14/12/2026): legenda, caixas, transição, cor dos clipes, câmera, etiqueta e tela final do canal. Sem ela, nada muda. `docs/CARA.md`.
 - **volMusica:** volume da trilha (0,045 fica baixo, embaixo da voz).
+- **musicaAbaixoDaVoz** (no `canal.json` ou no roteiro; 16/12/2026, pedido do dono: "a trilha tem que ser um som suave de fundo que quase não aparece"): quantos dB a trilha fica abaixo da voz. O padrão é 30. A etapa `trilha` mede a voz de cada vídeo e grava a música nessa distância, já contando a `volMusica`; o render leva o filme a −14 LUFS por igual, sem subir as pausas. Com a mesma `volMusica` de antes, a trilha saía a 15 dB da voz num canal e a 24 dB em outro. Sem a chave, nada muda. Trocou o número? Rode `trilha` de novo antes do render.
 - **legenda:** a legenda sai da própria fala, palavra por palavra. Em francês, `"pontuar": true` (no roteiro ou no `canal.json` › `legenda`) devolve à palavra anterior o "?", o "!", o ":" e o ";" que vêm separados por espaço. `oculta` lista trechos sem legenda (o título, o cartão final); `"legenda": false` tira toda.
 - **escurecer** (opcional): `{"entra": 0.6, "sai": [2.4, 0.2]}` é o padrão (sai do preto no começo e volta no fim).
 - **fusao** (opcional): segundos de fusão entre clipes de fundo (padrão 0,3).

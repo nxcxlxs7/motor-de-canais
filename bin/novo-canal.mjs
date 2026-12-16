@@ -95,6 +95,7 @@ const canal = {
   ...(edicao ? {edicao} : {}),
   ...(print !== null ? {print} : {}),
   volMusica: 0.045,
+  musicaAbaixoDaVoz: 30, // a trilha a 30 dB da voz, medida em cada vídeo (docs/ROTEIRO.md)
   marca: marca ?? {nome: op('nome'), slogan: null, simbolo: null},
   tema,
   motor: {caminho: MOTOR, versao: pacote.version},
