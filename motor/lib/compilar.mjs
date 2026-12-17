@@ -17,7 +17,7 @@ import {conferirPrints, propsDoPrint} from './print.mjs';
 import {midiaRepetidaNoVideo} from './variedade.mjs';
 
 /** Peças que o kit desenha (motor/remotion/Video.tsx, PECAS). */
-export const PECAS = ['etiqueta', 'numero', 'barras', 'lista', 'carimbo', 'titulo', 'carta', 'registro', 'calendario', 'final', 'hodometro', 'duascolunas', 'medidor', 'bordkarte', 'sitzplan', 'zitat', 'inscricao', 'telafinal', 'mapa', 'diagrama', 'cena', 'print', ...PECAS_ESTILO];
+export const PECAS = ['etiqueta', 'numero', 'barras', 'lista', 'carimbo', 'titulo', 'carta', 'registro', 'calendario', 'final', 'hodometro', 'duascolunas', 'medidor', 'bordkarte', 'sitzplan', 'zitat', 'inscricao', 'telafinal', 'mapa', 'diagrama', 'cena', 'print', 'mes', ...PECAS_ESTILO];
 /** Instantes da etiqueta de inscrição depois do `em` (os mesmos de ETIQUETA_T em motor/remotion/kit/cta.tsx). */
 const ETIQUETA_T = {clique: 1.4, like: 2.4};
 const DUR_ETIQUETA = 6;

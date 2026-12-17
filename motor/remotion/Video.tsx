@@ -13,6 +13,7 @@ import {Inscricao, TelaFinal} from './kit/cta';
 import {Diagrama, Mapa} from './kit/pecas_mapa';
 import {Cena} from './kit/pecas_cena';
 import {Print} from './kit/pecas_print';
+import {Mes} from './kit/pecas_calendario';
 import {aplicarEstilo, E, veuEm} from './kit/estilos';
 import {BarrasE, Cifra, Conceito, EtiquetaE, Impacto, LinhaTempo, ListaE, NumeroE, Tarja, VeuEstilo} from './kit/pecas_estilo';
 import {useFontes} from './kit/fontes';
@@ -46,6 +47,7 @@ export const PECAS: Record<string, React.FC<any>> = {
   diagrama: Diagrama,
   cena: Cena,
   print: Print,
+  mes: Mes,
   conceito: Conceito,
   linhatempo: LinhaTempo,
   impacto: Impacto,

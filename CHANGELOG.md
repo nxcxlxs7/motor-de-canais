@@ -4,6 +4,17 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.19 (17/12/2026)
+
+**Para o dono do canal**
+- **Peça nova `mes`: a folha do calendário de parede.** O mês em grade, com o nome do mês e os dias da semana no idioma do canal, notas escritas à mão letra a letra, risco de caneta, dia circulado, faixa de marca-texto sobre dias seguidos e um carimbo. Nasceu num vídeo de um canal em francês (a vida de um casal de aposentados contada pela folha do calendário da cozinha). Exemplo em `motor/remotion/kit/LEIA-ME.md`.
+- **A `cena` ganhou o bicho em pé e a ondulação.** `rot` gira o desenho, `onda` faz o corpo ondular de ponta a ponta (enguia, cobra-d'água, alga, fita) ou só uma parte, e `sobre` põe uma peça presa ao ator (a nadadeira que ondula sozinha). Nasceu num vídeo sobre um peixe comprido de um canal em italiano.
+- **As duas já estavam nesta máquina desde 14/12** (os vídeos desses canais já saíram com elas), mas fora do GitHub. Agora estão no motor.
+- **Nada muda nos vídeos de antes:** sem as propriedades novas, a `cena` faz o mesmo de sempre. Conferido: a mesma `cena` (dois peixes, mar, chão, rótulo), renderizada pela versão de antes e pela nova, deu quadros iguais pixel a pixel.
+
+**Para quem mexe no motor**
+- `motor/remotion/kit/pecas_calendario.tsx` (a peça `Mes`), registrada no `Video.tsx` e na lista `PECAS` do `motor/lib/compilar.mjs`; `pecas_cena.tsx` com `rot`, `onda` e `sobre`. Documentadas no `kit/LEIA-ME.md`.
+
 ## 0.2.18 (16/12/2026)
 
 **Para o dono do canal**
