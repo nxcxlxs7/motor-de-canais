@@ -2,7 +2,10 @@
 // faltou imagem: "quando estiver escasso de imagens/vídeo, substitui pelas suas animações". Serve a qualquer canal:
 // o ambiente (mar, abismo, céu ou liso) é desenhado aqui, os bichos e as coisas vêm de midia/ (desenhos do canal,
 // crédito "própria") e andam por caminhos, com a cauda que ondula, o corpo que flutua e a câmera que acompanha.
-import {AbsoluteFill, Img, staticFile} from 'remotion';
+// 14/12/2026, de um vídeo sobre um peixe comprido de um canal em italiano: o ator gira (`rot`), ondula de ponta a ponta
+// (`onda`, no corpo ou só na nadadeira) e junta desenhos que andam com ele (`sobre`). Ator sem essas chaves não muda.
+import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {AbsoluteFill, cancelRender, continueRender, delayRender, Img, staticFile} from 'remotion';
 import {aleatorio, janela, lerp, prog, saida, suave} from './anim';
 import {F} from './tela';
 import {K} from './pecas';
@@ -10,6 +13,25 @@ import {comFio, emCaixa, emCaixaAlta, tintas} from './edicao';
 
 const CAIXA = 'rgba(6,16,28,0.88)';
 type P = [number, number];
+
+/** Onda que viaja pelo comprimento do desenho, da cabeça (à direita) para a cauda (à esquerda). */
+export type OndaCena = {
+  /** "corpo" (padrão): o desenho inteiro serpenteia; "nadadeira": só a altura muda, presa na linha `base` */
+  modo?: 'corpo' | 'nadadeira';
+  /** corpo: px para cada lado (padrão 40); nadadeira: fração da altura (padrão 0,35) */
+  amp?: number;
+  /** quantas ondas cabem no comprimento (padrão: corpo 1,5; nadadeira 5) */
+  comp?: number;
+  /** ondas por segundo (padrão: corpo 0,6; nadadeira 1,2); negativa, a onda vai da cauda para a cabeça */
+  freq?: number;
+  /** 0 a 1: quanto a onda cresce da cabeça para a cauda (padrão: corpo 0,7; nadadeira 0, igual de ponta a ponta) */
+  cresce?: number;
+  /** nadadeira: a linha que fica parada, em fração da altura do desenho, de cima para baixo (padrão 0,5) */
+  base?: number;
+};
+
+/** Um desenho do mesmo tamanho (mesma viewBox) que anda junto com o ator. Sem `onda`, acompanha só a cauda dele. */
+export type SobreCena = {src: string; onda?: OndaCena; atras?: boolean; opac?: number};
 
 /** Um desenho de midia/ (virado para a direita) que entra, anda pelo caminho e sai. */
 export type AtorCena = {
@@ -30,6 +52,12 @@ export type AtorCena = {
   inclina?: boolean;
   /** a parte de trás do desenho balança em volta de um corte (fração da largura); false desliga */
   cauda?: false | {corte?: number; amp?: number; freq?: number};
+  /** giro fixo do desenho em graus, somado à inclinação (−90: em pé, com a cabeça para cima; espelhado com ele) */
+  rot?: number;
+  /** o desenho ondula de ponta a ponta, no lugar da cauda */
+  onda?: OndaCena;
+  /** desenhos que andam junto, na frente ou atrás (ex.: só a nadadeira, com a onda dela) */
+  sobre?: SobreCena[];
   /** balanço vertical em px (padrão 8) */
   flutua?: number;
   /** desenha o caminho já percorrido, tracejado (true ou a cor) */
@@ -41,6 +69,9 @@ export type AtorCena = {
   rotulo?: string;
   sub?: string;
   cor?: string;
+  /** onde fica o meio da borda de baixo do rótulo, em px a partir do centro do ator (padrão: acima do desenho) */
+  rotuloX?: number;
+  rotuloY?: number;
 };
 
 /** Enquadramento da câmera a partir de `em`: centro (x, y) e escala, ou `segue` (o índice de um ator). */
@@ -101,6 +132,75 @@ const posAtor = (a: AtorCena, t: number, em: number, ate: number) => {
   const k = prog(t, e0, e0 + (a.dur ?? Math.max(e1 - e0, 0.1)));
   const p = noCaminho(c, k);
   return {...p, feito: [...c.pts.slice(0, p.i + 1), [p.x, p.y] as P]};
+};
+
+/* ------------------------------------------------------------------ onda */
+
+const ONDA = {
+  corpo: {amp: 40, comp: 1.5, freq: 0.6, cresce: 0.7, base: 0.5},
+  nadadeira: {amp: 0.35, comp: 5, freq: 1.2, cresce: 0, base: 0.5},
+};
+const FATIAS = 1400; // teto de fatias por desenho
+const LADO = 4096; // teto da largura do quadro de desenho, em pixels
+
+/**
+ * O desenho ondulado, em fatias verticais de 2 pixels num canvas (até 1.400, para não pesar). As fatias caem em pixels
+ * inteiros do mesmo canvas, então não há fresta entre elas. Ocupa o lugar exato do desenho do ator (100% da largura e da
+ * altura dele) e sobra para cima e para baixo o que a onda precisa. Só depende de `t`.
+ */
+const Ondulado: React.FC<{src: string; larg: number; onda: OndaCena; t: number; fase: number; nitidez: number}> = ({src, larg, onda, t, fase, nitidez}) => {
+  const tela = useRef<HTMLCanvasElement>(null);
+  const [espera] = useState(() => delayRender(`cena: desenho que ondula (${src})`));
+  const [img, setImg] = useState<HTMLImageElement | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    const i = new Image();
+    i.onload = () => vivo && setImg(i);
+    i.onerror = () => vivo && cancelRender(new Error(`cena: não abriu o desenho ${src}`));
+    i.src = staticFile(src);
+    return () => {
+      vivo = false;
+      continueRender(espera);
+    };
+  }, [src, espera]);
+
+  const corpo = onda.modo !== 'nadadeira';
+  const o = {...ONDA[corpo ? 'corpo' : 'nadadeira'], ...onda};
+  const res = Math.min(nitidez, LADO / larg);
+  const w = Math.max(1, Math.round(larg * res));
+  const h = img ? Math.max(1, Math.round((w * img.naturalHeight) / img.naturalWidth)) : 1;
+  // a sobra em cima e embaixo, em pixels do canvas
+  const cima = Math.ceil(corpo ? Math.abs(o.amp) * res : Math.abs(o.amp) * o.base * h) + 2;
+  const baixo = Math.ceil(corpo ? Math.abs(o.amp) * res : Math.abs(o.amp) * (1 - o.base) * h) + 2;
+  const molde = useMemo(() => {
+    if (!img) return null;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    c.getContext('2d')?.drawImage(img, 0, 0, w, h);
+    return c;
+  }, [img, w, h]);
+
+  useLayoutEffect(() => {
+    const ctx = tela.current?.getContext('2d');
+    if (!ctx || !molde) return;
+    ctx.clearRect(0, 0, w, cima + h + baixo);
+    const passo = Math.max(2, Math.ceil(w / FATIAS));
+    for (let x = 0; x < w; x += passo) {
+      const lw = Math.min(passo, w - x);
+      const u = 1 - (x + lw / 2) / w; // 0 na cabeça (direita), 1 na ponta da cauda (esquerda)
+      const d = o.amp * (1 - o.cresce * (1 - u)) * Math.sin(2 * Math.PI * (o.comp * u - o.freq * t) - fase);
+      if (corpo) ctx.drawImage(molde, x, 0, lw, h, x, cima + d * res, lw, h);
+      else {
+        const e = Math.max(0.01, 1 + d);
+        ctx.drawImage(molde, x, 0, lw, h, x, cima + o.base * h * (1 - e), lw, h * e);
+      }
+    }
+    continueRender(espera);
+  });
+
+  if (!img) return null;
+  return <canvas ref={tela} width={w} height={cima + h + baixo} style={{position: 'absolute', left: 0, top: `${(-cima / h) * 100}%`, width: '100%', height: `${((cima + h + baixo) / h) * 100}%`}} />;
 };
 
 /* ------------------------------------------------------------------ ambiente */
@@ -209,6 +309,9 @@ export const Cena: React.FC<{
   const cy = lerp(ant.y, atual.y, kk);
   const s = lerp(ant.s, atual.s, kk);
   const inv = 1 / s;
+  // resolução dos desenhos que ondulam: a do maior zoom da câmera na peça, com folga, e fixa do começo ao fim
+  const zoom = Math.max(...cams.map((c) => alvo(c).s));
+  const nitidez = 1.5 * zoom * (typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
 
   return (
     <AbsoluteFill style={{opacity: a, overflow: 'hidden', backgroundColor: pal.baixo}}>
@@ -238,19 +341,38 @@ export const Cena: React.FC<{
           const esp = esq ? -1 : 1;
           const incl = at.inclina === false || (!p.dx && !p.dy) ? 0 : esp * Math.max(-30, Math.min(30, (Math.atan2(p.dy, Math.abs(p.dx)) * 180) / Math.PI));
           const bal = (at.flutua ?? 8) * Math.sin(t * 2 * Math.PI * 0.35 + j * 1.7);
-          const cauda = at.cauda === false ? null : {corte: 0.4, amp: 9, freq: 1.2, ...(at.cauda ?? {})};
+          const giroFixo = incl + esp * (at.rot ?? 0);
+          const cauda = at.cauda === false || at.onda ? null : {corte: 0.4, amp: 9, freq: 1.2, ...(at.cauda ?? {})};
           const giro = cauda ? cauda.amp * Math.sin(t * 2 * Math.PI * cauda.freq + j) : 0;
-          const img = (estilo: React.CSSProperties) => <Img src={staticFile(at.src)} style={{width: at.larg, display: 'block', ...estilo}} />;
+          const img = (estilo: React.CSSProperties, src = at.src) => <Img src={staticFile(src)} style={{width: at.larg, display: 'block', ...estilo}} />;
+          const desenho = (src: string) =>
+            cauda ? (
+              <>
+                {img({position: 'absolute', left: 0, top: 0, zIndex: 1, clipPath: `inset(0 ${(100 - cauda.corte * 100 - 3).toFixed(1)}% 0 0)`, transformOrigin: `${cauda.corte * 100}% 50%`, transform: `rotate(${giro}deg)`}, src)}
+                {img({position: 'relative', zIndex: 2, clipPath: `inset(0 0 0 ${(cauda.corte * 100).toFixed(1)}%)`, transformOrigin: '60% 50%', transform: `rotate(${-giro * 0.18}deg)`}, src)}
+              </>
+            ) : (
+              img({position: 'relative'}, src)
+            );
+          const ondulado = (src: string, onda: OndaCena) => <Ondulado key={src} src={src} larg={at.larg} onda={onda} t={t} fase={j} nitidez={nitidez * (at.escala ?? 1)} />;
+          // a sombra cai para baixo também no desenho girado
+          const rad = (giroFixo * Math.PI) / 180;
+          const sombra = at.rot ? `${(esp * 10 * Math.sin(rad)).toFixed(2)}px ${(10 * Math.cos(rad)).toFixed(2)}px` : '0 10px';
           return (
-            <div key={j} style={{position: 'absolute', left: p.x - at.larg / 2, top: p.y + bal, opacity: ap, transform: `translateY(-50%) rotate(${incl}deg) scale(${(at.escala ?? 1) * esp}, ${at.escala ?? 1})`, transformOrigin: 'center center', filter: at.brilho ? `drop-shadow(0 0 18px ${at.brilho})` : 'drop-shadow(0 10px 18px rgba(0,0,0,0.35))'}}>
-              {cauda ? (
+            <div key={j} style={{position: 'absolute', left: p.x - at.larg / 2, top: p.y + bal, opacity: ap, transform: `translateY(-50%) rotate(${giroFixo}deg) scale(${(at.escala ?? 1) * esp}, ${at.escala ?? 1})`, transformOrigin: 'center center', filter: at.brilho ? `drop-shadow(0 0 18px ${at.brilho})` : `drop-shadow(${sombra} 18px rgba(0,0,0,0.35))`}}>
+              {at.onda ? (
                 <>
-                  {img({position: 'absolute', left: 0, top: 0, zIndex: 1, clipPath: `inset(0 ${(100 - cauda.corte * 100 - 3).toFixed(1)}% 0 0)`, transformOrigin: `${cauda.corte * 100}% 50%`, transform: `rotate(${giro}deg)`})}
-                  {img({position: 'relative', zIndex: 2, clipPath: `inset(0 0 0 ${(cauda.corte * 100).toFixed(1)}%)`, transformOrigin: '60% 50%', transform: `rotate(${-giro * 0.18}deg)`})}
+                  {img({position: 'relative', visibility: 'hidden'})}
+                  {ondulado(at.src, at.onda)}
                 </>
               ) : (
-                img({position: 'relative'})
+                desenho(at.src)
               )}
+              {(at.sobre ?? []).map((c, n) => (
+                <div key={n} style={{position: 'absolute', left: 0, top: 0, width: at.larg, height: '100%', zIndex: c.atras ? -1 : 3, opacity: c.opac ?? 1}}>
+                  {c.onda ? ondulado(c.src, c.onda) : desenho(c.src)}
+                </div>
+              ))}
             </div>
           );
         })}
@@ -261,7 +383,7 @@ export const Cena: React.FC<{
           const ap = Math.min(saida(prog(t, e0 + 0.2, e0 + 0.7)), 1 - prog(t, e1 - 0.3, e1));
           const p = posAtor(at, t, em, ate);
           return (
-            <div key={`r${j}`} style={{position: 'absolute', left: p.x, top: p.y - (at.larg * 0.22 + 28) * (at.escala ?? 1), opacity: ap, transform: `translate(-50%, -100%) scale(${inv})`, transformOrigin: 'center bottom', whiteSpace: 'nowrap', textAlign: 'center', ...emCaixa('rotulo', {backgroundColor: CAIXA, padding: '8px 18px', borderRadius: 4, borderBottom: `5px solid ${at.cor ?? K.destaque}`}, at.cor ?? K.destaque)}}>
+            <div key={`r${j}`} style={{position: 'absolute', left: p.x + (at.rotuloX ?? 0), top: p.y + (at.rotuloY ?? -(at.larg * 0.22 + 28) * (at.escala ?? 1)), opacity: ap, transform: `translate(-50%, -100%) scale(${inv})`, transformOrigin: 'center bottom', whiteSpace: 'nowrap', textAlign: 'center', ...emCaixa('rotulo', {backgroundColor: CAIXA, padding: '8px 18px', borderRadius: 4, borderBottom: `5px solid ${at.cor ?? K.destaque}`}, at.cor ?? K.destaque)}}>
               <div style={{fontFamily: F.titulo, fontSize: 38, color: tintas('rotulo', at.cor ?? K.destaque).forte, letterSpacing: 1, textTransform: emCaixaAlta()}}>{at.rotulo}</div>
               {at.sub && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 24, color: tintas('rotulo', at.cor ?? K.destaque).fraca}}>{at.sub}</div>}
             </div>
