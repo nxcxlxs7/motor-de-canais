@@ -67,3 +67,35 @@ test('volume: com musicaAbaixoDaVoz, a trilha toca a N dB da voz (contando a vol
     fs.rmSync(canal, {recursive: true, force: true});
   }
 });
+
+// % da energia da trilha na faixa da voz, medida pelas funções do próprio trilha.py
+const faixaDaVoz = (wav) => Number(execFileSync(python(), ['-I', '-c', [
+  'import sys', `sys.path.insert(0, r"${path.join(MOTOR, 'motor', 'py')}")`, 'import trilha', 'from pathlib import Path',
+  'f, S = trilha.espectro(trilha.ler_wav(Path(sys.argv[1])))', 'print(trilha.fatia_da_voz(f, S))'].join('\n'), wav], {encoding: 'utf-8'}).trim());
+
+test('volume: com musicaForaDaVoz, a música sai da faixa da voz (o grave fica); sem ela, igual', {skip: SEM_FFMPEG}, () => {
+  const canal = fs.mkdtempSync(path.join(os.tmpdir(), 'motor-fora-'));
+  try {
+    const video = path.join(canal, 'videos', 'v');
+    fs.mkdirSync(path.join(video, 'gerado', 'narracao'), {recursive: true});
+    fs.writeFileSync(path.join(video, 'roteiro.json'), '{}');
+    const beats = [{id: 'a', inicio: 0.5, duracao: 19, arquivo: 'narracao/01-a.mp3'}];
+    fs.writeFileSync(path.join(video, 'gerado', 'timeline.json'), JSON.stringify({total: 20, beats}));
+    voz(path.join(video, 'gerado', beats[0].arquivo), 19);
+    const trilha = path.join(video, 'gerado', 'trilha.wav');
+    const rodar = () => execFileSync(python(), ['-I', path.join(MOTOR, 'motor', 'py', 'trilha.py'), video], {encoding: 'utf-8'});
+
+    // o violão da "varanda" mora na faixa da voz (medido em 17/12/2026: 66 a 71% num vídeo pronto)
+    fs.writeFileSync(path.join(canal, 'canal.json'), JSON.stringify({musica: 'varanda', musicaAbaixoDaVoz: 30}));
+    rodar();
+    const sem = faixaDaVoz(trilha);
+    assert.ok(sem > 40, `sem a chave, a varanda fica com ${sem.toFixed(0)}% na faixa da voz`);
+
+    fs.writeFileSync(path.join(canal, 'canal.json'), JSON.stringify({musica: 'varanda', musicaAbaixoDaVoz: 30, musicaForaDaVoz: true}));
+    assert.match(rodar(), /faixa da voz: \d+% → \d+% \(corte de \d+ dB\)/);
+    const com = faixaDaVoz(trilha);
+    assert.ok(com <= 17, `com musicaForaDaVoz, ${com.toFixed(0)}% na faixa da voz (o máximo é 15%)`);
+  } finally {
+    fs.rmSync(canal, {recursive: true, force: true});
+  }
+});
