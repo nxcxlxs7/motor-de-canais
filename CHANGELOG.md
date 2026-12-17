@@ -4,6 +4,18 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.20 (17/12/2026)
+
+**Para o dono do canal**
+- **A música sai da faixa de frequência da voz.** No vídeo de um canal que viralizou (33 mil views), 16 de 34 comentários reclamaram da música ("insupportable", "on n'arrive pas à suivre le sujet"). A distância em volume (LUFS) entre a voz e a trilha era a mesma dos vídeos de antes (15 a 16 dB), que não tiveram nenhuma reclamação. O que mudou, desde a 0.2.14, foi a música: a antiga tinha 90% da energia no grave, abaixo de 250 Hz, e a nova do canal (violão) tem 66 a 71% entre 250 Hz e 4 kHz, onde está a fala. Ela cobria o narrador. Em outro canal, a música nova ficou com 48 a 53% nessa faixa; no terceiro, ficou no grave.
+- **Agora, com `"musicaForaDaVoz": true` no `canal.json`:** a etapa `trilha` corta a faixa da fala da música até ela ter no máximo 15% da energia ali, e mostra o antes e o depois (no teste: violão de 62% para 12%, com 12 dB de corte; a música de outro canal, de 42% para 10%, com 9 dB). O grave fica. Com os 30 dB da 0.2.18, a música passa a ficar a uns 33 a 35 dB da voz.
+- **Canal novo** já nasce com a chave. Canal que já existe: ponha `"musicaForaDaVoz": true` no `canal.json`. Vídeo que já tem `trilha.wav`: rode `node motor.mjs <vídeo> trilha` de novo antes do render.
+- **Sem a chave, nada muda.** Vídeo publicado não muda (o YouTube não troca o áudio).
+
+**Para quem mexe no motor**
+- `motor/py/trilha.py`: `FAIXA_VOZ`, `espectro`, `fatia_da_voz`, `curva_fora_da_voz` e `tirar_da_voz` (ffmpeg `firequalizer`, fase linear). Teste em `testes/volume.test.mjs`.
+- Toda música nova se ouve embaixo de uma narração, não sozinha (`docs/CARA.md`).
+
 ## 0.2.19 (17/12/2026)
 
 **Para o dono do canal**

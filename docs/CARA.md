@@ -29,7 +29,7 @@ Um nome da tabela, ou `{"nome": "varanda", "tom": "A", "andamento": 82}` para mu
 | `noturna` | piano elétrico e baixo | dinheiro, cidade, casos reais |
 | `estrada` | guitarra com tremolo | carros, viagem, geografia |
 
-`node bin/cara.mjs ouvir <pasta>` grava 45 s de cada uma. Num vídeo só, o roteiro troca com `"trilha": {"musica": "cordas"}`. O `volMusica` continua valendo, e o `musicaAbaixoDaVoz` (`docs/ROTEIRO.md`) põe qualquer música na mesma distância da voz.
+`node bin/cara.mjs ouvir <pasta>` grava 45 s de cada uma. Num vídeo só, o roteiro troca com `"trilha": {"musica": "cordas"}`. O `volMusica` continua valendo, e o `musicaAbaixoDaVoz` (`docs/ROTEIRO.md`) põe qualquer música na mesma distância da voz, e o `musicaForaDaVoz` tira dela a faixa de frequência da fala. Toda música nova se ouve embaixo de uma narração, nunca sozinha: sozinha, o violão de uma delas parecia calmo, e no vídeo cobria o narrador.
 
 ## Edição (`edicao`)
 

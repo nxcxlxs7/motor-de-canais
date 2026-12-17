@@ -7,6 +7,8 @@ A música é a do canal (canal.json › musica; "trilha": {"musica": …} no rot
 motor/py/musica.py. Canal sem a chave: a de sempre, feita aqui, igual byte a byte.
 Com "musicaAbaixoDaVoz": N (canal.json ou roteiro; 16/12/2026), mede a voz do vídeo (os blocos do timeline.json) e
 grava a trilha para tocar a N dB abaixo dela, já contando a volMusica que o compilar aplica (motor/lib/volume.mjs).
+Com "musicaForaDaVoz": true (ou o máximo em %, padrão 15; 17/12/2026), tira da música a faixa de frequência da fala
+(250 Hz a 4 kHz) até ela ter no máximo esse tanto da energia: a música fica no grave, embaixo da voz, sem cobrir o narrador.
 Lê gerado/timeline.json para saber a duração e onde a música cresce; "trilha": {"pulso": [blocoA, blocoB],
 "tambores": [blocoA, blocoB]} no roteiro.json diz onde entra o trecho tenso.
 Os efeitos do motor ficam prontos em motor/assets/sons (não mudam de um vídeo para outro).
@@ -388,6 +390,59 @@ def efeitos() -> None:
     salvar("chuva.wav", chuva(), 0.6)
 
 
+#: A faixa da fala (Hz). Música com energia nela cobre o narrador. Medido em 17/12/2026 nos vídeos de um canal: a música
+#: antiga tinha 10% da energia aqui e nenhuma reclamação; a nova (violão), 66 a 71%, com o mesmo volume em LUFS, e o vídeo
+#: que viralizou juntou 16 reclamações da música em 34 comentários.
+FAIXA_VOZ = (250.0, 4000.0)
+
+
+def ler_wav(arq: Path) -> np.ndarray:
+    with wave.open(str(arq), "rb") as w:
+        return np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(np.float32) / 32768
+
+
+def espectro(x: np.ndarray, n: int = 400) -> tuple[np.ndarray, np.ndarray]:
+    """O espectro médio (potência) de até n janelas de 0,4 s espalhadas pelo som, sem as mudas."""
+    j = int(SR * 0.4)
+    S = np.zeros(j // 2 + 1)
+    jan = np.hanning(j)
+    for i in np.linspace(0, max(0, len(x) - j), num=max(1, min(n, len(x) // j)), dtype=int):
+        y = np.asarray(x[i : i + j], dtype=np.float64)
+        if len(y) == j and np.sqrt(np.mean(y**2)) > 1e-5:
+            S += np.abs(np.fft.rfft(y * jan)) ** 2
+    return np.fft.rfftfreq(j, 1 / SR), S
+
+
+def curva_fora_da_voz(corte: float) -> list[tuple[float, float]]:
+    """Pontos (Hz, dB) do corte: inteiro de 300 Hz a 3,5 kHz, com rampas até 180 Hz e 5,5 kHz (o grave fica)."""
+    return [(0, 0), (180, 0), (300, -corte), (3500, -corte), (5500, 0), (SR / 2, 0)]
+
+
+def fatia_da_voz(f: np.ndarray, S: np.ndarray, corte: float = 0.0) -> float:
+    """% da energia da música (acima de 40 Hz) na faixa da voz, depois de um corte de `corte` dB."""
+    hz, db = zip(*curva_fora_da_voz(corte))
+    P = S * 10 ** (np.interp(f, hz, db) / 10)
+    total = P[f > 40].sum()
+    return float(100 * P[(f >= FAIXA_VOZ[0]) & (f < FAIXA_VOZ[1])].sum() / total) if total > 0 else 0.0
+
+
+def tirar_da_voz(arq: Path, alvo: float) -> str:
+    """Corta a faixa da voz da trilha (ffmpeg firequalizer, fase linear) o mínimo para ficar em `alvo`% e confere."""
+    f, S = espectro(ler_wav(arq))
+    antes = fatia_da_voz(f, S)
+    corte = next((c for c in range(0, 40, 3) if fatia_da_voz(f, S, c) <= alvo), 39)
+    if corte:
+        pontos = ";".join(f"entry({hz:g},{db:g})" for hz, db in curva_fora_da_voz(corte))
+        tmp = arq.with_name("trilha-corte.wav")
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(arq), "-af", f"firequalizer=gain_entry='{pontos}':delay=0.05:zero_phase=on",
+                        "-ac", "1", "-ar", str(SR), "-c:a", "pcm_s16le", str(tmp)], check=True)
+        os.replace(tmp, arq)
+    depois = fatia_da_voz(*espectro(ler_wav(arq)))
+    if depois > alvo + 5:
+        sys.exit(f"musicaForaDaVoz: a música ficou com {depois:.0f}% na faixa da voz mesmo com {corte} dB de corte (o máximo é {alvo:g}%)")
+    return f"; faixa da voz: {antes:.0f}% → {depois:.0f}% (corte de {corte} dB)"
+
+
 def lufs_da_voz(gerado: Path, beats: list[dict]) -> float:
     """O volume da narração: os blocos do timeline.json, um depois do outro, medidos como a música (musica.lufs)."""
     arqs = [gerado / b["arquivo"] for b in beats if b.get("arquivo") and (gerado / b["arquivo"]).exists()]
@@ -462,6 +517,11 @@ def main() -> None:
         x = trilha(dados["total"] + 1.0, marcos) if m.get("antiga") else musica.tocar(m, dados["total"] + 1.0, marcos, video.name)
         salvar("trilha.wav", musica.nivelar(np.asarray(x, dtype=np.float32), voz - float(abaixo) - 20 * math.log10(vol)), None)
         nivel = f", {float(abaixo):g} dB abaixo da voz ({voz:.1f} LUFS)"
+    fora = rot.get("musicaForaDaVoz", canal.get("musicaForaDaVoz"))
+    if fora:
+        nivel += tirar_da_voz(PASTA / "trilha.wav", 15.0 if fora is True else float(fora))
+        if abaixo is not None:  # o corte tira energia: a trilha fica ainda mais baixa que o pedido
+            nivel += f", a {voz - musica.lufs(ler_wav(PASTA / 'trilha.wav')) - 20 * math.log10(vol):.0f} dB da voz no vídeo"
     print(f"trilha: {PASTA / 'trilha.wav'} ({dados['total'] / 60:.1f} min, música {m['nome']}, {m['tom']}, {m['andamento']:g} bpm{nivel})")
 
 
