@@ -1,11 +1,29 @@
 {
-  "_leia": "Idiomas de destino, do que paga mais (RPM) para o que paga menos. O garimpo idiomas confere o hit em cada um e ordena: título traduzido ainda livre primeiro; entre os livres, esta ordem, e a concorrência do tema empurra o país para trás (média: 1 posição; alta: 3). A língua do vídeo original sai da lista. Mude a ordem à vontade: ela é só um ponto de partida.",
+  "_leia": "Idiomas de destino, do que paga mais (RPM) para o que paga menos. O garimpo confere o título traduzido do hit em cada um (a língua do original sai) e ordena: título livre primeiro; entre os livres, a nota, que é o RPM dividido pela concorrência (sem canal do nicho no país, o RPM inteiro; com 3, a metade; com 6, um terço). O título é por idioma e o RPM é por país: em \"outros\", os países que leem o mesmo título (título livre em alemão está livre na Suíça e na Áustria). Para pôr um idioma: codigo (o do YouTube), nome, pais, local (o do canal.json) e rpm; o garimpo já lê qualquer alfabeto.",
+  "_rpm": "RPM típico em US$ por mil views, média de todos os nichos: revenuelab.fyi/youtube-rpm-by-country, atualizado em dezembro de 2026, de pagamentos do AdSense informados por criadores. O YouTube não publica esse número; serve para comparar países, não para prever ganho (o nicho muda muito o valor).",
   "ordem": [
-    {"codigo": "de", "nome": "alemão", "pais": "Alemanha", "local": "de-DE"},
-    {"codigo": "fr", "nome": "francês", "pais": "França", "local": "fr-FR"},
-    {"codigo": "it", "nome": "italiano", "pais": "Itália", "local": "it-IT"},
-    {"codigo": "es", "nome": "espanhol", "pais": "Espanha", "local": "es-ES"},
-    {"codigo": "en", "nome": "inglês trocando o país (Reino Unido ou Austrália)", "pais": "Reino Unido", "local": "en-GB"},
-    {"codigo": "pt", "nome": "português", "pais": "Brasil", "local": "pt-BR"}
+    {"codigo": "en", "nome": "inglês (quando o original é de outra língua)", "pais": "Estados Unidos", "local": "en-US", "rpm": 9.0,
+     "outros": [{"pais": "Austrália", "rpm": 8.0}, {"pais": "Reino Unido", "rpm": 7.5}, {"pais": "Canadá", "rpm": 7.0}, {"pais": "Irlanda", "rpm": 6.5}, {"pais": "Nova Zelândia", "rpm": 6.5}]},
+    {"codigo": "no", "nome": "norueguês", "pais": "Noruega", "local": "nb-NO", "rpm": 6.8},
+    {"codigo": "de", "nome": "alemão", "pais": "Alemanha", "local": "de-DE", "rpm": 6.5,
+     "outros": [{"pais": "Suíça", "rpm": 7.0}, {"pais": "Áustria", "rpm": 6.0}]},
+    {"codigo": "sv", "nome": "sueco", "pais": "Suécia", "local": "sv-SE", "rpm": 6.5},
+    {"codigo": "da", "nome": "dinamarquês", "pais": "Dinamarca", "local": "da-DK", "rpm": 6.3},
+    {"codigo": "nl", "nome": "holandês", "pais": "Países Baixos", "local": "nl-NL", "rpm": 6.0,
+     "outros": [{"pais": "Bélgica", "rpm": 5.5}]},
+    {"codigo": "fi", "nome": "finlandês", "pais": "Finlândia", "local": "fi-FI", "rpm": 5.8},
+    {"codigo": "ja", "nome": "japonês", "pais": "Japão", "local": "ja-JP", "rpm": 4.8},
+    {"codigo": "fr", "nome": "francês", "pais": "França", "local": "fr-FR", "rpm": 4.5,
+     "outros": [{"pais": "Suíça", "rpm": 7.0}, {"pais": "Bélgica", "rpm": 5.5}]},
+    {"codigo": "it", "nome": "italiano", "pais": "Itália", "local": "it-IT", "rpm": 4.0},
+    {"codigo": "ko", "nome": "coreano", "pais": "Coreia do Sul", "local": "ko-KR", "rpm": 4.0},
+    {"codigo": "es", "nome": "espanhol", "pais": "Espanha", "local": "es-ES", "rpm": 3.5,
+     "outros": [{"pais": "México", "rpm": 1.1}, {"pais": "Argentina", "rpm": 0.7}]},
+    {"codigo": "el", "nome": "grego", "pais": "Grécia", "local": "el-GR", "rpm": 2.8},
+    {"codigo": "pl", "nome": "polonês", "pais": "Polônia", "local": "pl-PL", "rpm": 2.2},
+    {"codigo": "cs", "nome": "tcheco", "pais": "Tchéquia", "local": "cs-CZ", "rpm": 2.0},
+    {"codigo": "ro", "nome": "romeno", "pais": "Romênia", "local": "ro-RO", "rpm": 1.4},
+    {"codigo": "pt", "nome": "português", "pais": "Brasil", "local": "pt-BR", "rpm": 1.2,
+     "outros": [{"pais": "Portugal", "rpm": 3.0}]}
   ]
 }

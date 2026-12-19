@@ -185,8 +185,8 @@ m = g.marcar(ents, "fr", ["voitures invendues", "parking voitures neuves"], tt, 
 r["marcas"] = {k: v[0] for k, v in m.items()}
 c = g.concorrencia(ents, m)
 r["conc"] = [c["tema"], c["fora"], c["nota"], sorted(e["id"] for e in c["parecidos"])]
-linha = lambda pos, nota, par, tit=True: {"pos": pos, "nota": nota, "parecidos": [1] if par else [], "titulo": "t" if tit else None}
-r["ranking"] = [x["pos"] for x in g.ordenar([linha(0, "alta", False), linha(1, "baixa", False), linha(2, "baixa", True), linha(3, "média", False, False)])]
+linha = lambda pos, rpm, canais, par, tit=True: {"pos": pos, "rpm": rpm, "canais_mil": canais, "parecidos": [1] if par else [], "titulo": "t" if tit else None}
+r["ranking"] = [x["pos"] for x in g.ordenar([linha(0, 6.5, 6, False), linha(1, 4.5, 0, False), linha(2, 6.8, 0, True), linha(3, 6.0, 1, False, False)])]
 print(json.dumps(r))
 `;
   const r = JSON.parse(execFileSync(python(), ['-I', '-c', codigo, path.join(MOTOR, 'motor', 'py')], {encoding: 'utf-8'}));
@@ -197,7 +197,7 @@ print(json.dumps(r))
   assert.deepEqual(r.tema, [true, false]);
   assert.deepEqual(r.marcas, {a: '≈', b: '+', c: 'x', d: '≈', e: '·', f: 'x'});
   assert.deepEqual(r.conc, [3, 2, 'média', ['a', 'd']]);
-  // alemão (pos 0) com concorrência alta cai para trás do francês (pos 1) com baixa; título parecido vai para o fim
+  // alemão (RPM 6,5) com 6 canais do nicho (nota 2,17) cai para trás do francês (4,5) sem nenhum; título parecido vai para o fim
   assert.deepEqual(r.ranking, [1, 0, 3, 2]);
 });
 
@@ -258,7 +258,7 @@ r["rodada"] = [g.rodada_de(hit, boas, "ano", 8) == g.rodada_de(hit, json.loads(j
 res = lambda *xs: [{"id": i, "titulo": t, "views": 10, "canal": "c", "marca": m, "obs": o} for i, t, m, o in xs]
 base = {"nota": "baixa", "tema": 1, "mil": 0, "maior": 10, "soma": 10, "canais": 1, "buscas": ["x"]}
 idiomas = {"rodada": "R1", "janela": "ano", "top": 8, "linguas": [
-  {**base, "codigo": "de", "nome": "alemão", "pais": "Alemanha", "pos": 0, "traduzido": "Warum niemand diese Autos kauft", "nota": "alta",
+  {**base, "codigo": "de", "nome": "alemão", "pais": "Alemanha", "pos": 0, "traduzido": "Warum niemand diese Autos kauft", "nota": "alta", "canais_mil": 6,
    "resultados": res(("d1", "Warum niemand diese Autos kauft", "≈", ""), ("d2", "Autos im Ausland", "+", ""), ("d3", "Why Nobody Buys", "x", "áudio em en"))},
   {**base, "codigo": "fr", "nome": "francês", "pais": "França", "pos": 1, "traduzido": "Pourquoi personne n'achète ces voitures",
    "resultados": res(("f1", "Pourquoi personne n'achète la Twingo", "≈", ""), ("f2", "Le parking des voitures invendues", "+", ""))}]}
@@ -274,7 +274,7 @@ tem = lambda s: any(s in x for x in c["problemas"])
 r["errado"] = [c["ok"], tem("rodada"), tem("não conta neste idioma"), tem("zz não está nos resultados"), tem("não diz o motivo"), tem("f1")]
 c = g.conferir_paises(idiomas, {"rodada": "R1", "de": {"estado": "talvez"}, "fr": {"estado": "tomado"}})
 r["estado"] = [any("talvez" in x for x in c["problemas"]), any("tomado sem cópia" in x for x in c["problemas"])]
-# entre os livres, a concorrência alta empurra o país mais bem pago para trás
+# entre os livres, a concorrência (6 canais do nicho) empurra o país mais bem pago para trás: nota 6,5 ÷ 3 contra 4,5 ÷ 1,33
 ambos = {"rodada": "R1", "de": {"estado": "livre", "descartados": [{"id": "d1", "motivo": "outro título, de outro carro"}]},
          "fr": {"estado": "livre", "descartados": [{"id": "f1", "motivo": "fala de um carro só, a Twingo"}]}}
 c = g.conferir_paises(idiomas, ambos)
@@ -291,6 +291,123 @@ print(json.dumps(r))
   assert.deepEqual(r.estado, [true, true]);
   assert.deepEqual(r.ordem, ['fr', 'de']);
   assert.equal(r.md, true);
+});
+
+test('garimpo: idiomas de qualquer alfabeto, a nota (RPM ÷ concorrência) e a recusa do YouTube, sem rede', async () => {
+  const {python} = await import('../motor/lib/caminhos.mjs');
+  const {execFileSync} = await import('node:child_process');
+  const codigo = String.raw`
+import json, sys, subprocess
+sys.path.insert(0, sys.argv[1])
+import garimpo as g
+r = {}
+# japonês, coreano e grego pela escrita; título em inglês na busca japonesa é inglês
+r["lingua"] = [g.lingua_do_titulo("年金だけで暮らす60歳の現実", "ja"), g.lingua_do_titulo("Why Nobody Buys These Cars", "ja"),
+               g.lingua_do_titulo("은퇴자들이 후회하는 5가지", "ko"), g.lingua_do_titulo("Γιατί κανείς δεν αγοράζει", "el")]
+# japonês sem espaço (e com o número de largura dupla), coreano com a partícula colada, ø e ł
+r["cobre"] = [g.cobre("年金だけで暮らす60歳の現実", "６０歳で年金だけで暮らす現実とは", "ja"), g.cobre("年金だけで暮らす60歳の現実", "東京のおすすめラーメン", "ja"),
+              g.cobre("은퇴자들이 후회하는 5가지", "은퇴자들이 가장 후회하는 5가지 이유", "ko"), g.cobre("은퇴자들이 후회하는 5가지", "김치 만드는 법", "ko"),
+              g.cobre("Hvorfor kjøper ingen disse bilene", "Derfor kjøper ingen disse bilene lenger", "no"),
+              g.cobre("Dlaczego nikt nie kupuje tych samochodów", "Nikt nie kupuje tych samochodów!", "pl")]
+r["letras"] = [g.palavras("Złoty Ørsted Æble"), g.lingua_base("nb-NO"), g.lingua_base("de-DE")]
+r["nota"] = [g.nota_final(6.8, 0), g.nota_final(6.0, 3), g.nota_final(6.0, 6)]
+# toda língua de linguas.json: do RPM maior para o menor, sem repetir, com a escrita ou as palavras vazias dela
+ls = g.linguas_do_motor()
+r["linguas"] = [len(ls) >= 15, len({l["codigo"] for l in ls}) == len(ls), [l["rpm"] for l in ls] == sorted((l["rpm"] for l in ls), reverse=True),
+                [l["codigo"] for l in ls if l["codigo"] not in g.VAZIAS_LINGUA and l["codigo"] not in g.ESCRITA],
+                all(l.get("local") and l.get("pais") and l.get("nome") for l in ls)]
+# o YouTube pedindo para confirmar que não é robô para tudo; vídeo com restrição de idade, não
+g.em_dia = lambda: None
+def falso(stderr):
+    g.subprocess.run = lambda *a, **k: subprocess.CompletedProcess(a, 1, "", stderr)
+falso("ERROR: [youtube] x: Sign in to confirm you’re not a bot. This helps protect our community.")
+try:
+    g.yt(["x"])
+    r["robo"] = False
+except g.YouTubeRecusou:
+    r["robo"] = True
+falso("ERROR: [youtube] x: Sign in to confirm your age. This video may be inappropriate for some users.")
+r["idade"] = g.yt(["x"]).returncode
+print(json.dumps(r, ensure_ascii=False))
+`;
+  const r = JSON.parse(execFileSync(python(), ['-I', '-c', codigo, path.join(MOTOR, 'motor', 'py')], {encoding: 'utf-8'}));
+  assert.deepEqual(r.lingua, ['ja', 'en', 'ko', 'el']);
+  assert.deepEqual(r.cobre, [true, false, true, false, true, true]);
+  assert.deepEqual(r.letras, [['zloty', 'orsted', 'aeble'], 'no', 'de']);
+  assert.deepEqual(r.nota, [6.8, 3, 2]);
+  assert.deepEqual(r.linguas, [true, true, true, [], true]);
+  assert.equal(r.robo, true);
+  assert.equal(r.idade, 1);
+});
+
+test('garimpo paises: o título em todos os idiomas, o tema só nos livres, e continua de onde parou, sem rede', async () => {
+  const {python} = await import('../motor/lib/caminhos.mjs');
+  const {execFileSync} = await import('node:child_process');
+  const codigo = String.raw`
+import contextlib, io, json, sys, tempfile, pathlib, shutil
+sys.path.insert(0, sys.argv[1])
+import garimpo as g
+g.PAUSA = 0
+VID = "abcdefghijk"
+pasta = pathlib.Path(tempfile.mkdtemp())
+d = pasta / "paises" / VID
+d.mkdir(parents=True)
+(d / "hit.json").write_text(json.dumps({"id": VID, "titulo": "Why Nobody Buys These Cars", "canal": "c", "canal_id": "UCorig",
+                                        "lingua": "en", "linguas": ["de", "no", "fr"], "views": 1, "data": "20261201"}), encoding="utf-8")
+(d / "buscas.json").write_text(json.dumps({
+    "de": {"titulo": "Warum niemand diese Autos kauft", "buscas": ["Autos unverkäuflich", "neue Autos stehen", "Autohändler Halde"]},
+    "no": {"titulo": "Hvorfor ingen kjøper disse bilene", "buscas": ["usolgte biler", "nye biler står", "bilforhandler lager"]},
+    "fr": {"titulo": "Pourquoi personne n'achète ces voitures", "buscas": ["voitures invendues", "parking voitures neuves", "concession stock"]}}), encoding="utf-8")
+chamadas, recusar = [], {"vez": 2}
+def falso(buscas, janela, top, original, detalhe, cache, lingua=None, titulo=None, titulo_original=None, so_titulo=False):
+    chamadas.append([lingua, so_titulo])
+    if recusar["vez"] == len(chamadas):
+        raise g.YouTubeRecusou("teste")
+    ents = [{"id": lingua + "1", "title": titulo, "view_count": 50, "channel": "c", "channel_id": "UC" + lingua}]
+    marcas = {lingua + "1": ("≈", "")}
+    if not so_titulo:  # a busca do tema traz um canal do nicho, com um título parecido que ainda não foi decidido
+        ents.append({"id": lingua + "2", "title": "tema", "view_count": 5000, "channel": "d", "channel_id": "UCd" + lingua})
+        marcas[lingua + "2"] = ("≈", "")
+    return ents, marcas
+g.pesquisar = falso
+def rodar():  # a saída do comando fica guardada, fora do JSON do teste
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            g.paises([VID, "--pasta", str(pasta)])
+    except SystemExit as e:
+        return e.code
+    except g.YouTubeRecusou:
+        return 4
+r = {}
+r["recusou"] = [rodar(), [x["codigo"] for x in json.loads((d / "idiomas.json").read_text(encoding="utf-8"))["linguas"]]]
+n = len(chamadas)
+r["continua"] = [rodar(), chamadas[n:]]
+rodada = json.loads((d / "idiomas.json").read_text(encoding="utf-8"))["rodada"]
+dec = {"rodada": rodada, "de": {"estado": "tomado", "copias": [{"id": "de1", "motivo": "mesmo título traduzido"}]},
+       "no": {"estado": "livre", "descartados": [{"id": "no1", "motivo": "outro título, de outra coisa"}]},
+       "fr": {"estado": "livre", "descartados": [{"id": "fr1", "motivo": "outro título, de outra coisa"}]}}
+(d / "paises.json").write_text(json.dumps(dec), encoding="utf-8")
+n = len(chamadas)
+r["tema"] = [rodar(), chamadas[n:]]
+for l in ("no", "fr"):
+    dec[l]["descartados"].append({"id": l + "2", "motivo": "fala do tema, com outro gancho"})
+(d / "paises.json").write_text(json.dumps(dec), encoding="utf-8")
+n = len(chamadas)
+fim = rodar()
+res = json.loads((d / "resultado.json").read_text(encoding="utf-8"))
+r["fim"] = [fim, chamadas[n:], [[x["codigo"], x["canais_mil"], x["pontos"]] for x in res["ranking"]], (d / "paises.md").exists()]
+shutil.rmtree(pasta)
+print(json.dumps(r))
+`;
+  const r = JSON.parse(execFileSync(python(), ['-I', '-c', codigo, path.join(MOTOR, 'motor', 'py')], {encoding: 'utf-8'}));
+  // na ordem do RPM (no, de, fr), o YouTube recusou no segundo: o primeiro ficou gravado
+  assert.deepEqual(r.recusou, [4, ['no']]);
+  // a chamada seguinte continua de onde parou (só o título) e pede as decisões do agente
+  assert.deepEqual(r.continua, [2, [['de', true], ['fr', true]]]);
+  // decidido: as buscas do tema só nos livres; o ≈ novo que elas trouxeram precisa de decisão
+  assert.deepEqual(r.tema, [3, [['no', false], ['fr', false]]]);
+  // decidido o ≈ novo: nenhuma busca a mais; a nota é o RPM ÷ (1 + canais ÷ 3) e o tomado vai para o fim
+  assert.deepEqual(r.fim, [0, [], [['no', 1, 5.1], ['fr', 1, 3.38], ['de', 0, null]], true]);
 });
 
 test('agente paises: o do motor (criar-canal) é o mesmo do molde (canais)', () => {

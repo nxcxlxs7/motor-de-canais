@@ -4,6 +4,20 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.21 (17/12/2026)
+
+**Para o dono do canal**
+- **O garimpo confere 17 idiomas, não 6.** Entraram norueguês, sueco, dinamarquês, holandês, finlandês, japonês, coreano, grego, polonês, tcheco e romeno, além dos que já estavam (alemão, francês, italiano, espanhol, inglês e português). Cada idioma tem o RPM do país principal e dos outros que leem o mesmo título (título livre em inglês vale para Estados Unidos, Reino Unido, Irlanda, Austrália, Canadá e Nova Zelândia; em alemão, para Alemanha, Suíça e Áustria). O RPM é o típico de cada país, média de todos os nichos, de um levantamento público de dezembro de 2026 (a fonte está em `motor/garimpo/linguas.json`): serve para comparar países, não para prever ganho.
+- **A ordem nova:** título livre primeiro; entre os livres, a nota, que é o RPM dividido pela concorrência, os canais do mesmo nicho no país (com vídeo do tema de mil views ou mais). Sem canal, o RPM inteiro; com 3, a metade; com 6, um terço. A tabela mostra os canais do nicho, o RPM e a nota. Antes, a ordem era fixa e a concorrência só empurrava o país 1 ou 3 posições.
+- **Menos buscas ao YouTube:** o `paises` busca primeiro só o título traduzido em cada idioma; as 3 buscas do tema (a concorrência) ficam para os idiomas em que o título está livre. Ele grava a cada idioma: se o YouTube pedir para confirmar que não é robô, para (código 4) e, rodado de novo depois, continua de onde parou.
+- **O que não é medido:** o tamanho do público de cada país (Noruega e Dinamarca têm pouca concorrência e também pouca gente para assistir) e o RPM do nicho.
+- **Japonês:** o garimpo confere, mas o motor ainda não faz o vídeo: a legenda corta por espaço, e o japonês não tem. Coreano e grego precisam de fontes com essas letras na marca.
+
+**Para quem mexe no motor**
+- `motor/py/garimpo.py`: `palavras()` lê qualquer alfabeto (japonês e coreano viram pares de letras; ø, æ e ł viram o, ae e l), `ESCRITA` (japonês, coreano e grego pela escrita), palavras vazias das línguas novas, `lingua_base()` (o "nb" do áudio norueguês), `nota_final()`, `YouTubeRecusou` (em `yt()`), `medir_lingua()` e `medir_paises()` em duas etapas. `motor/garimpo/linguas.json` ganhou `rpm` e `outros`.
+- O agente `paises` (no motor e no molde) e as skills `criar-canal` e `niche-bending` seguem o fluxo novo. Os canais pegam com `node motor.mjs atualizar`.
+- Testes novos em `testes/unidade.test.mjs`: as línguas de outros alfabetos, a nota, a recusa do YouTube e as duas etapas do `paises` (com a recusa no meio).
+
 ## 0.2.20 (17/12/2026)
 
 **Para o dono do canal**

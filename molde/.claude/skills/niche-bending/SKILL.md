@@ -44,7 +44,7 @@ node motor.mjs garimpo capas <arquivo.jpg no scratchpad> <id> <id> ...
 
 ## Passo a passo
 
-1. **Escopo.** Começar pelo canal que ele citar. Sem canal, usar o relatório mais recente do garimpo. Se ele citar um destino, dobrar para ele primeiro. Sem destino, o canal já tem o idioma dele (canal.json › idioma); para escolher idioma de canal novo, `garimpo idiomas` ordena os países: título livre primeiro; entre os livres, o RPM (motor/garimpo/linguas.json), com a concorrência do tema empurrando o país para trás.
+1. **Escopo.** Começar pelo canal que ele citar. Sem canal, usar o relatório mais recente do garimpo. Se ele citar um destino, dobrar para ele primeiro. Sem destino, o canal já tem o idioma dele (canal.json › idioma); para escolher idioma de canal novo, `garimpo idiomas` ordena os países (17 idiomas, motor/garimpo/linguas.json): título livre primeiro; entre os livres, a nota, o RPM dividido pela concorrência (os canais do nicho no país).
 2. **Ler o canal** com `canal --n 120`. Achar de 1 a 3 formatos por trás dos melhores vídeos pela razão:
    - padrão do título com as lacunas marcadas;
    - jeito da capa;
