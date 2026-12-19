@@ -4,6 +4,20 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.22 (19/12/2026)
+
+**Para o dono do canal**
+- **Cada pauta diz por que o título funciona:** vem com o **tema** (o "onde" ou o "quando", que diz ao YouTube para quem mostrar o vídeo), o **subtema** (o assunto dentro do tema) e a **fórmula** (a ordem das peças da frase), cada um com o link do hit que o provou.
+- **Tipo novo de pauta, o transplante:** o assunto de um hit de outro nicho, posto no tema do seu canal, com uma fórmula que já estourou no seu nicho. O título é nosso, como na pauta de sequência. São no máximo 2 por rodada, marcadas como aposta, e só com uma fonte que mostre que o fato é verdade no tema do canal.
+- **Versão do país:** o título traduzido pode trocar o lugar ou a personagem pelo do país do canal, quando o mesmo caso existe lá e há uma página que o conte.
+- **O que não muda:** a regra segue sendo o título do gringo, só traduzido, e título inédito. Quem escolhe a pauta é você.
+- **No `CLAUDE.md` do canal que já existe:** o `atualizar` não escreve nele. Troque a regra "Título" pela do molde novo, que tem as duas exceções (sequência e transplante).
+- **O que não é medido:** quem separa tema, subtema e fórmula é a sessão, lendo o título; nenhum código confere essa parte. A divisão vem de um curso de títulos, e o efeito nas views dos nossos canais ainda não foi medido: compare as pautas de transplante com as traduzidas depois de algumas publicadas.
+
+**Para quem mexe no motor**
+- Só texto: as skills `pautas` (seção "Tema, subtema e fórmula", passo 5 e a saída), `niche-bending` (leitura do formato e modelo do relatório) e `produzir` (a proposta), e a regra do título no `molde/CLAUDE.md`. Nada de código.
+- O garimpo de um canal costuma buscar só o nicho dele, então o hit de outro nicho vem do `garimpo checar` com buscas em inglês (uns 50 s cada, sem gravar nada no canal).
+
 ## 0.2.21 (17/12/2026)
 
 **Para o dono do canal**

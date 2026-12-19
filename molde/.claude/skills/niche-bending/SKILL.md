@@ -13,6 +13,8 @@ metadata:
 
 Um nicho é um mercado mais um formato. O mercado é o que o público quer ver (carros, aviação, dinheiro). O formato é o pacote que se repete: o padrão do título, o jeito da capa e a estrutura, como "Why {coisa} {fato estranho}". Dobrar o nicho é levar um formato que estourou num mercado para outro país ou outra língua. O conteúdo é novo e o formato já foi provado. Nunca inventar um nicho.
 
+**As três partes do título (19/12/2026):** **tema**, o "onde" ou o "quando" que diz ao YouTube para quem mostrar ("na Idade Média", "depois dos 65"); **subtema**, o assunto do vídeo dentro dele; **fórmula**, a ordem das peças da frase, com as lacunas. Num formato que se repete, o tema e a fórmula ficam e o subtema muda. A explicação inteira está na skill `pautas`, seção "Tema, subtema e fórmula".
+
 Na nossa ideia de canal, a dobra vale de dois jeitos:
 - **Formato:** o canal de origem repetiu o padrão em 3 vídeos ou mais acima da mediana dele. É a dobra da TubeLab.
 - **Tema quente:** um hit só, da semana, que vale pela pressa. As fazendas de clone chegam em 4 a 9 dias. É aposta de um vídeo e precisa dizer isso.
@@ -46,7 +48,8 @@ node motor.mjs garimpo capas <arquivo.jpg no scratchpad> <id> <id> ...
 
 1. **Escopo.** Começar pelo canal que ele citar. Sem canal, usar o relatório mais recente do garimpo. Se ele citar um destino, dobrar para ele primeiro. Sem destino, o canal já tem o idioma dele (canal.json › idioma); para escolher idioma de canal novo, `garimpo idiomas` ordena os países (17 idiomas, motor/garimpo/linguas.json): título livre primeiro; entre os livres, a nota, o RPM dividido pela concorrência (os canais do nicho no país).
 2. **Ler o canal** com `canal --n 120`. Achar de 1 a 3 formatos por trás dos melhores vídeos pela razão:
-   - padrão do título com as lacunas marcadas;
+   - a fórmula: o padrão do título com as lacunas marcadas;
+   - o tema que se repete e os subtemas que já estouraram, cada um com o link do vídeo;
    - jeito da capa;
    - duração.
    Um formato precisa de 3 vídeos ou mais acima da mediana do canal. Canal com menos de 10 vídeos quase nunca prova formato: tratar o hit como tema quente.
@@ -55,6 +58,8 @@ node motor.mjs garimpo capas <arquivo.jpg no scratchpad> <id> <id> ...
 3. **Sem canal citado.** Rodar `garimpo novos` (regra do dono, 10/12/2026: modelar canal novo, de ~1 mês, com estouros recentes de 50 mil+, avaliado inteiro). Pegar os consistentes e os promissores que o motor consegue fazer, com preferência pelos marcados "público mais velho" (regra do dono, 10/12/2026: fisga mais fácil, assiste até o fim e comenta; preferência, não filtro), e ler cada um como no passo 2. Um estouro só em canal que posta muito não serve de modelo, nem o "de olho" (regra do dono, 10/12/2026: "um único vídeo de 3 semanas bateu 50k e o restante no máximo 100 views, não é bom para modelar, mas podemos ficar de olho"); canais novos do mesmo nicho servem de pauta. Os da vigia que acertaram de novo (no fim do relatório do `rodar`) entram como candidatos. Sem nenhum consistente, dizer isso e mostrar os promissores.
 4. **Olhar as capas** de todo vídeo usado, com `capas` e Read. Dizer se alguma não carregou.
 5. **Dobrar** cada formato para mercados onde a promessa continua fazendo sentido e o público é grande. Mercado novo é outro país ou outra língua, não um assunto vizinho. Dizer qual dado local faz a versão valer mais que a dublagem.
+   - **Lugar e personagem:** se o subtema tem um caso igual no país de destino, o título traduzido pode trocar o lugar ou a personagem pelo de lá. Só com uma fonte que conte o caso; sem ela, fica o original.
+   - **Assunto de outro nicho** no tema de um canal que já existe não é dobra: é o transplante de subtema, na skill `pautas`.
 6. **Conferir as 3 melhores dobras.** Dobra que leva um hit (um título para traduzir): o agente `paises`, em segundo plano, com `node motor.mjs garimpo paises <id> --linguas <destinos>`, um hit depois do outro. Dobra de formato, sem um título pronto: `checar --detalhe --janela ano --lingua <destino> --titulo "<título traduzido>"` na língua do destino:
    - **Buscas:** 2 a 4 buscas curtas, de 2 a 5 palavras-chave cada, cada uma dizendo a promessa com outras palavras (ex.: "voitures invendues", "parking voitures neuves"). Frase longa traz lixo, como novela chinesa e jogos.
    - **Canal de origem:** passar `--original <id>` para marcar a dublagem automática dele. Ela não conta como concorrente, mas mostra que o público do destino já viu a ideia.
@@ -93,13 +98,14 @@ Gravar em `pautas/bending/AAAA-MM-DD-<canal ou tema>.md` e mandar no chat só o 
 
 {Só quando alguém já faz no destino: até 3 capas dele, na mesma linha.}
 
-- **Formato:** "{padrão com lacunas}" · {capa em poucas palavras} · {duração de costume}
+- **Formato:** "{fórmula, com as lacunas}" · {capa em poucas palavras} · {duração de costume}
+- **Tema e subtemas:** {o tema que se repete} · {subtema}: [{título}]({link}) · {subtema}: [{título}]({link})
 - **Prova na origem:** {n} vídeos usam o formato · melhor: [{título}]({link}) · {views, razão, idade}
 - **Por que esse mercado:** {uma frase}
 - **Dado local:** {o que muda no destino: preço, lei, lugar, órgão, marca; e a fonte oficial, se já souber}
 - **Já existe lá:** {"ninguém achado", ou [canal](link) · [título](link) · views, razão, inscritos, idade, ou "lotado" com quem}
 - **Buscas feitas:** "{busca}" · "{busca}"
-- **Primeiros títulos:** "{título}" · "{título}" · "{título}"
+- **Primeiros títulos:** "{título traduzido}" ([original]({link})) · "{título}" ([original]({link})) · "{título}" ([original]({link}))
 - **Capa:** {o que manter do jeito da capa e o que trocar}
 ```
 

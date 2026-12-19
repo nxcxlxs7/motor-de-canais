@@ -47,7 +47,7 @@ O formato do `roteiro.json` está em `{{motor}}/docs/ROTEIRO.md`, e as peças do
 ## Regras do canal
 
 O dono decide as regras; cada regra nova entra aqui, com a data. As de partida:
-- **Título:** o do vídeo modelado, só traduzido. O título é o que mais pesa. Exceção (07/12/2026): a pauta de sequência (a lacuna que o hit deixou; skill `pautas`) tem título nosso, numa fórmula de título já provada no nicho.
+- **Título:** o do vídeo modelado, só traduzido. O título é o que mais pesa. Duas exceções têm título nosso, numa fórmula de título já provada no nicho (skill `pautas`): a pauta de sequência (a lacuna que o hit deixou; 07/12/2026) e a de transplante (o assunto de um hit de outro nicho no tema do canal; 19/12/2026).
 - **Idioma livre só com título inédito:** se alguém já publicou o título traduzido (com quaisquer views), a pauta está tomada. Tema igual com título bem diferente não tira. Quem confere é o agente `paises`, e `node motor.mjs garimpo paises <id>` confere o trabalho dele por código (10/12/2026).
 - **Estrutura do modelo (14/12/2026):** cada vídeo traz a estrutura do vídeo que ele modela (o gancho, as promessas, as viradas, as chamadas do meio, na ordem), com texto, fatos e casos nossos. O mapa fica em `estrutura.json`, cada bloco do roteiro diz que ponto traz, e o `conferir` cobra (`{{motor}}/docs/ESTRUTURA.md`). Nunca a frase do modelo.
 - **Propor antes de narrar:** título, gancho e estrutura vão para o dono antes de gastar voz, salvo o que ele deixou automático em `canal.json` › `autonomia` (`{{motor}}/docs/AUTONOMIA.md`): aí a proposta fica em `proposta.md` e a voz sai quando `node motor.mjs <vídeo> conferir` passa sem pendência.
