@@ -25,7 +25,7 @@ Não atualize no meio de um vídeo: termine o render antes. Canal criado antes d
 
 Abra o Claude Code nesta pasta e diga "quero criar um canal de …" (ou "acha uma oportunidade", ou "quero modelar este canal em francês"). A skill `criar-canal` conduz:
 
-1. **Oportunidade e idioma:** o garimpo acha canais gringos novos (até ~1 mês) com estouros de 50 mil+ views, avalia cada um inteiro (quantos estouros em quantos vídeos) e, no canal escolhido, ordena os países (um agente traduz o título e decide cada título parecido; o código busca e confere as decisões dele): título traduzido ainda livre primeiro; entre os livres, o RPM (17 idiomas em `motor/garimpo/linguas.json`) dividido pela concorrência, os canais do mesmo nicho no país.
+1. **Oportunidade e idioma:** o garimpo acha canais gringos novos (até ~1 mês) com estouros de 50 mil+ views, avalia cada um inteiro (quantos estouros em quantos vídeos) e, no canal escolhido, ordena os países (um agente traduz o título para cada um, decide cada título parecido e diz de que país ele fala; o código busca e confere as decisões dele): primeiro os países em que ninguém fez a versão deles; entre os livres, o RPM (30 países em 17 línguas, em `motor/garimpo/linguas.json`) dividido pela concorrência, os canais do mesmo nicho na língua do país.
 2. **Marca:** nomes conferidos no YouTube, amostras de voz para ouvir e 2 ou 3 pranchas de cores e fontes para escolher vendo (`node bin/marca.mjs`).
 3. **Pasta do canal:** `node bin/novo-canal.mjs <pasta> --nome … --idioma … --marca …`, com o CLAUDE.md do canal, o atalho `motor.mjs` e as skills `pautas`, `produzir` e `niche-bending`.
 4. **YouTube:** a lista do que configurar (foto, banner, descrição, palavras-chave, padrões de envio).

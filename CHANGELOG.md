@@ -4,6 +4,23 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.23 (19/12/2026)
+
+**Para o dono do canal**
+- **O garimpo conta o país, não só a língua.** Até aqui, uma cópia em alemão tirava a Alemanha, a Áustria e a Suíça juntas, mesmo quando ela falava dos Estados Unidos. Agora cada país é conferido com o título dele ("…in Österreich"), e só está tomado quando alguém já fez a versão dele, ou uma que não fala de país nenhum (serve para todos). Cópia na mesma língua sobre outro país não tira: sai em 🟡, com o link e o país dela, e você decide.
+- **A língua do original também entra.** Um hit americano pode virar a versão da Irlanda, do Reino Unido, da Austrália, do Canadá ou da Nova Zelândia, em inglês. O país do próprio hit sai. Se o hit não fala de país nenhum, a língua inteira dele sai: o original já serve para todos.
+- **São 30 países em 17 línguas.** A conferência de todos leva mais tempo que antes (estimativa: de 30 a 40 minutos por hit, em segundo plano; no teste, 5 países levaram 4 minutos). Nas pautas de um canal nada fica mais lento: só o país dele é conferido.
+- **Contagem em japonês corrigida:** uma palavra só, como "estacionamento", contava como duas, e vídeo fora do tema entrava na concorrência. Num teste com 5 hits, o número de canais do nicho no Japão caiu de 23 para 6 num deles e de 18 para 11 em outro.
+- **O pedido de login do YouTube não passa mais despercebido:** no Windows, a mensagem "confirm you’re not a bot" às vezes se perdia por causa do apóstrofo, e a busca parecia só vazia. Agora o garimpo para e avisa (código 4).
+- **O que não é medido:** de que país cada cópia fala é o agente quem diz, pelo título, pela descrição e, sem eles, pela fala; o link está no relatório. A concorrência é medida uma vez por língua: no YouTube, a mesma busca feita "da Irlanda" e "dos Estados Unidos" trouxe 11 dos 12 vídeos iguais.
+
+**Para quem mexe no motor**
+- `motor/garimpo/linguas.json`: cada país de "outros" ganhou `codigo` (`de-AT`, `en-IE`, `pt-PT`…). `--linguas` aceita esses códigos e `todos`; `fr` segue sendo só a França.
+- `buscas.json`: `pais_do_hit` (obrigatório quando a língua do hit está na conferência) e `titulo` por país (`{"Alemanha": "…", "Áustria": "…"}`) ou um texto só, o mesmo em todos (uma busca). `paises.json` passou a ser por língua, e cada cópia diz o `pais`; o `estado` saiu, porque quem diz se o país está livre é o código.
+- `garimpo.py`: `alvos_do_motor()`, `alvos_do_hit()`, `titulo_do_pais()`, `juntar()`, `conferir_paises()` por país, `sobre()` (o começo da descrição e as tags dos ≈, na mesma consulta da língua do áudio) e `quantas()` (os pares encadeados do japonês e do coreano).
+- O agente `paises` e as skills `criar-canal`, `niche-bending` e `pautas` seguem a regra nova. Os canais pegam com `node motor.mjs atualizar`. No `CLAUDE.md` do canal que já existe, troque a regra "Idioma livre só com título inédito" pela do molde novo: o `atualizar` não escreve nele.
+- Teste novo em `testes/unidade.test.mjs`: a versão da Áustria não tira a Alemanha, a cópia sem país tira todos, a sobre os Estados Unidos não tira ninguém, e o país escrito errado avisa.
+
 ## 0.2.22 (19/12/2026)
 
 **Para o dono do canal**

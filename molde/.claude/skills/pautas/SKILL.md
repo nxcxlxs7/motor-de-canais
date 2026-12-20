@@ -80,12 +80,12 @@ Exemplo inventado: o hit de outro nicho é "Idade Média: como se vivia sem banh
    Também valem os estouros dos canais novos do nicho: o relatório `-novos` mais recente (até 7 dias; senão, `garimpo novos` em segundo plano), consistentes e promissores primeiro, e os marcados "acertou agora" antes dos outros. Os 50 mil dependem do tempo (regra do dono, 10/12/2026): um estouro rápido de poucos dias vale; um lento, ou que não puxou os vídeos seguintes, é "de olho" e não vira pauta-modelo. Os canais da vigia que acertaram de novo também entram.
    Sobrando poucos, diga isso em vez de forçar pauta fraca.
 3. **Achar a origem.** O hit pode ser cópia. Busque o padrão do título em inglês (`checar --detalhe --janela mes`): a versão mais antiga é a origem, e o título vem dela. Rode `canal` na origem: 3 vídeos ou mais acima da mediana com o mesmo jeito de título = formato provado; senão, é tema quente (aposta de um vídeo). Separe o título da origem em tema, subtema e fórmula, e veja se cabe a versão do país.
-4. **Conferir o título e a concorrência no idioma do canal: agente `paises`** (dono, 10/12/2026). Mande ao agente, em segundo plano e numa passada, os ids das origens que sobraram e o comando `node motor.mjs garimpo paises <id> --linguas <idioma do canal, 2 letras>`. Para cada origem:
+4. **Conferir o título e a concorrência no idioma do canal: agente `paises`** (dono, 10/12/2026). Mande ao agente, em segundo plano e numa passada, os ids das origens que sobraram e o comando `node motor.mjs garimpo paises <id> --linguas <o país do canal em motor/garimpo/linguas.json: fr = França, fr-CH = Suíça>`. Para cada origem:
    - o agente traduz o título como iria ao ar e escreve 3 buscas curtas;
    - o código busca, também o título inteiro, marca cada resultado (≈ título parecido, + do tema, · fora, x outra língua ou o original dublado) e dá a nota de concorrência do tema (baixa, média, alta);
-   - o agente decide cada ≈, e o código confere as decisões.
+   - o agente decide cada ≈ e diz de que país cada cópia fala, e o código confere as decisões e diz se o país do canal está livre.
    O resultado fica em `pautas/garimpo/paises/<id>/paises.md`, com o título traduzido, as buscas e o link de cada cópia ou ≈ descartado.
-   - Mesmo título traduzido já publicado: 🔴 tomado. Tema com título bem diferente, ou nada: 🟢 livre.
+   - Mesmo título traduzido já publicado para o país do canal, ou sem falar de país nenhum: 🔴 tomado. Cópia na língua sobre outro país: 🟡, com o link e o país dela; ele decide (conta o país, não só a língua: regra do dono, 17/12/2026). Tema com título bem diferente, ou nada: 🟢 livre.
    - Livre com concorrência alta: 🟡, diga quantos vídeos do tema e o maior. Regra do dono (09/12/2026): mirar onde o título não foi feito e a concorrência é pequena.
 5. **Transplante:** procure 1 ou 2 subtemas de outro nicho que caibam no tema do canal (a seção acima). Não achou nenhum bom, diga isso e siga sem.
 6. **Capas** das pautas que sobraram, com `capas` e Read.
