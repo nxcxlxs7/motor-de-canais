@@ -31,7 +31,7 @@ Rodar da pasta do canal:
 node motor.mjs garimpo novos ["<busca>" ...]
 node motor.mjs garimpo canal <@handle | id | link> --n 120
 node motor.mjs garimpo checar "<busca 1>" "<busca 2>" --detalhe --janela ano [--original <id do canal de origem>]
-node motor.mjs garimpo paises <id do hit> --linguas <destinos, ex.: de,fr>
+node motor.mjs garimpo paises <id do hit> --linguas <destinos, ex.: de,fr-CH,en-IE>
 node motor.mjs garimpo capas <arquivo.jpg no scratchpad> <id> <id> ...
 ```
 
@@ -40,13 +40,13 @@ node motor.mjs garimpo capas <arquivo.jpg no scratchpad> <id> <id> ...
 - **`checar --detalhe`:** busca no YouTube já escrita na língua de destino. Para cada resultado, mostra views, razão do vídeo no próprio canal, inscritos e idade. Leva uns 30 s por busca.
   - **`+30 v`:** o vídeo não está entre os 30 mais recentes do canal, ou seja, é mais antigo.
   - **Título em inglês:** a interface vai em inglês para as views virem certas, e o YouTube traduz o título de alguns vídeos. O canal continua sendo da língua dele.
-- **`paises`:** o título de um hit nos idiomas de destino, com o agente `paises` (o agente traduz e decide cada título parecido; o código busca e confere as decisões). Resultado em `pautas/garimpo/paises/<id>/paises.md`: livre ou tomado, concorrência e RPM, com os links.
+- **`paises`:** a versão de um hit em cada país de destino, com o agente `paises` (o agente traduz, decide cada título parecido e diz de que país ele fala; o código busca, confere as decisões e diz que países estão livres). Conta o país, não só a língua (regra do dono, 17/12/2026): a versão da Alemanha não tira a Áustria, e um hit americano pode virar a versão irlandesa, em inglês. `de` é a Alemanha, `de-AT` a Áustria; a lista está em motor/garimpo/linguas.json. Resultado em `pautas/garimpo/paises/<id>/paises.md`: 🟢 livre, 🟡 livre com cópia sobre outro país (ele decide) ou 🔴 tomado, concorrência e RPM, com os links.
 - **`capas`:** junta as capas numa folha só. Abrir o arquivo com Read para ver.
 - **Relatórios do garimpo:** `pautas/garimpo/relatorios/AAAA-MM-DD.json` tem os hits do dia, com canal, razão, views e idade.
 
 ## Passo a passo
 
-1. **Escopo.** Começar pelo canal que ele citar. Sem canal, usar o relatório mais recente do garimpo. Se ele citar um destino, dobrar para ele primeiro. Sem destino, o canal já tem o idioma dele (canal.json › idioma); para escolher idioma de canal novo, `garimpo idiomas` ordena os países (17 idiomas, motor/garimpo/linguas.json): título livre primeiro; entre os livres, a nota, o RPM dividido pela concorrência (os canais do nicho no país).
+1. **Escopo.** Começar pelo canal que ele citar. Sem canal, usar o relatório mais recente do garimpo. Se ele citar um destino, dobrar para ele primeiro. Sem destino, o canal já tem o idioma dele (canal.json › idioma); para escolher idioma de canal novo, `garimpo paises <id>` sem `--linguas` confere e ordena todos (30 países em 17 línguas, motor/garimpo/linguas.json): livre primeiro; entre os livres, a nota, o RPM dividido pela concorrência (os canais do nicho na língua do país).
 2. **Ler o canal** com `canal --n 120`. Achar de 1 a 3 formatos por trás dos melhores vídeos pela razão:
    - a fórmula: o padrão do título com as lacunas marcadas;
    - o tema que se repete e os subtemas que já estouraram, cada um com o link do vídeo;
