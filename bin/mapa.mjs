@@ -8,21 +8,35 @@
 // A caixa pode passar de 180° (ex.: 140 a 200 para o mar de Ross e a Nova Zelândia): a longitude a oeste é somada
 // a 360. O arquivo vai para a pasta midia/ do vídeo; o crédito é "Natural Earth (domínio público)". Os dados ficam
 // em cache/ne/ do motor (baixados uma vez do repositório oficial da Natural Earth).
+//
+// A peça cobre a tela de 16:9 com a base: caixa mais alta perde o alto e o baixo; mais larga, as pontas dos lados.
+// Fora de 16:9, o comando avisa e mostra a caixa que cabe; com --ajustar, já desenha nela (e diz qual pôr no roteiro).
 import fs from 'node:fs';
 import path from 'node:path';
+import {caixaNaTela} from '../motor/lib/caixa-tela.mjs';
 
-const args = process.argv.slice(2);
+const AJUSTAR = process.argv.includes('--ajustar');
+const args = process.argv.slice(2).filter((a) => a !== '--ajustar');
 const pos = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')));
 const op = Object.fromEntries(args.flatMap((a, i) => (a.startsWith('--') ? [[a.slice(2), args[i + 1]]] : [])));
 if (pos.length < 5) {
-  console.error('uso: node bin/mapa.mjs <saida.svg> <lonMin> <latMin> <lonMax> <latMax> [--largura 2400] [--terra #hex] [--mar #hex] [--borda #hex] [--fronteiras #hex|nao] [--grade 10|0]');
+  console.error('uso: node bin/mapa.mjs <saida.svg> <lonMin> <latMin> <lonMax> <latMax> [--ajustar] [--largura 2400] [--terra #hex] [--mar #hex] [--borda #hex] [--fronteiras #hex|nao] [--grade 10|0]');
   process.exit(1);
 }
 const [saida, ...nums] = pos;
-const [lon0, lat0, lon1, lat1] = nums.slice(0, 4).map(Number);
+let [lon0, lat0, lon1, lat1] = nums.slice(0, 4).map(Number);
 if (!(lon1 > lon0 && lat1 > lat0)) {
   console.error('a caixa precisa de lonMin < lonMax e latMin < latMax');
   process.exit(1);
+}
+const tela = caixaNaTela([lon0, lat0, lon1, lat1]);
+if (tela.corta && AJUSTAR) {
+  [lon0, lat0, lon1, lat1] = tela.nova;
+  console.log(`caixa ajustada a 16:9: ${tela.nova.join(' ')}. Ponha esta no "caixa" da peça mapa.`);
+} else if (tela.corta) {
+  const prop = tela.prop.toFixed(2).replace('.', ',');
+  console.warn(`AVISO: a caixa tem proporção ${prop} (altura ÷ largura) e a tela, 0,56. A peça mapa cobre a tela inteira, então ${tela.corta === 'lados' ? 'as pontas dos lados ficam' : 'o alto e o baixo ficam'} fora do vídeo.`);
+  console.warn(`  Para caber tudo: ${tela.nova.join(' ')} (ou rode de novo com --ajustar).`);
 }
 const W = Number(op.largura ?? 2400);
 const H = Math.round((W * (lat1 - lat0)) / (lon1 - lon0));

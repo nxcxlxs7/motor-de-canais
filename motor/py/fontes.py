@@ -1,6 +1,7 @@
 """Cópias das fontes de um vídeo, para a checagem de fatos (08/12/2026).
 
-Uso:  python -I fontes.py <pasta do vídeo> [--url <URL> ...] [--texto <URL> <arquivo.txt>] [--de-novo]
+Uso:  python -I fontes.py <pasta do vídeo> [--url <URL> ...] [--texto <URL> <arquivo.txt>] [--artigo <URL> <DOI>]
+                         [--de-novo]
       (do canal: node motor.mjs <vídeo> fontes ...)
 
 Lê os links da pesquisa.md do vídeo (e os de --url), baixa cada página ou PDF e guarda o texto em
@@ -11,6 +12,10 @@ fatos/fontes/NN.txt, com a lista em fatos/fontes.json. A checagem cita trechos d
   (--de-novo baixa tudo outra vez).
 - Página que só abre com JavaScript, ou que bloqueia o download, fica "falhou". Nesse caso, copie o texto
   da página pelo navegador para um .txt e registre: --texto <URL> <arquivo.txt> (vira uma fonte "manual").
+- Artigo científico cuja revista bloqueia (verificação anti-robô, 403): se o link tem o DOI, o mesmo artigo vem
+  do Europe PMC, o texto completo quando é de acesso aberto lá, senão o título e o resumo (aprendizado de
+  16/12/2026, com duas revistas de biologia). Link sem o DOI: --artigo <URL> <DOI, PMCID ou PMID>. A cópia diz
+  de onde veio o texto; a URL da fonte continua a da revista.
 - PDF precisa do pypdf (está no requirements.txt do motor).
 """
 from __future__ import annotations
@@ -23,7 +28,9 @@ import io
 import json
 import re
 import sys
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zlib
 from html.parser import HTMLParser
@@ -37,6 +44,8 @@ PULAR = {"script", "style", "noscript", "svg", "template", "iframe", "head", "na
 PRINCIPAL = {"main", "article"}  # se a página tem, fica só o que está dentro (sem menu, rodapé, barra lateral)
 BLOCO = {"p", "div", "br", "li", "tr", "td", "th", "h1", "h2", "h3", "h4", "h5", "h6", "section", "article",
          "header", "footer", "blockquote", "pre", "table", "ul", "ol", "dd", "dt", "figcaption", "caption", "title"}
+DOI = re.compile(r"10\.\d{4,9}/[^\s?#&\"'<>]+")
+EPMC = "https://www.ebi.ac.uk/europepmc/webservices/rest"
 
 
 class Texto(HTMLParser):
@@ -143,12 +152,88 @@ def baixar(url: str) -> tuple[str, str]:
     return "texto", html.unescape(bruto)
 
 
+def do_europe_pmc(caminho: str) -> bytes:
+    """Bytes de uma consulta ao Europe PMC (público, sem chave); servidor ocupado ganha uma nova tentativa."""
+    for tentativa in (1, 2):
+        req = urllib.request.Request(EPMC + caminho, headers={"User-Agent": AGENTE, "Accept-Encoding": "gzip, deflate"})
+        try:
+            with urllib.request.urlopen(req, timeout=40) as r:
+                return descomprimir(r.read(MAX_BYTES), (r.headers.get("Content-Encoding") or "").lower())
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 504) and tentativa == 1:
+                time.sleep(6)
+                continue
+            raise RuntimeError(f"o Europe PMC respondeu {e.code}") from e
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            if tentativa == 1:
+                time.sleep(6)
+                continue
+            raise RuntimeError(f"o Europe PMC não conectou ({getattr(e, 'reason', e)})") from e
+    raise RuntimeError("o Europe PMC não respondeu")
+
+
+def texto_jats(xml: str) -> str:
+    """Texto completo do Europe PMC (XML JATS) → texto corrido, uma linha por parágrafo ou título, sem as referências."""
+    fora = ("ref-list|table-wrap-foot|fn-group|journal-meta|article-id|article-categories|contrib-group|aff|author-notes"
+            "|pub-date|history|permissions|funding-group|kwd-group|counts|custom-meta-group|self-uri|related-article"
+            "|volume|issue|elocation-id|fpage|lpage")
+    xml = re.sub(rf"<({fora})\b[^>]*?(/>|>.*?</\1>)", "", xml, flags=re.S)
+    xml = re.sub(r"</?(p|title|article-title|sec|abstract|caption|label|tr|th|td|list-item)\b[^>]*>", "\n", xml)
+    texto = html.unescape(re.sub(r"<[^>]+>", "", xml))
+    linhas = [re.sub(r"[ \t\u00a0]+", " ", l).strip() for l in texto.split("\n")]
+    return "\n".join(l for l in linhas if l)
+
+
+def doi_do_link(url: str) -> str | None:
+    m = DOI.search(urllib.parse.unquote(url))
+    return m.group(0).rstrip(".,;:)") if m else None
+
+
+def europe_pmc(ident: str) -> tuple[str, str, str]:
+    """O artigo pelo Europe PMC: (tipo, texto, de onde). ident: DOI, PMCID (PMC123) ou PMID (só número). O texto
+    completo quando o artigo é de acesso aberto lá; senão a referência, o título e o resumo."""
+    ident = ident.strip()
+    if re.fullmatch(r"(?i)pmc\d+", ident):
+        consultas = [f"PMCID:{ident.upper()}"]
+    elif ident.isdigit():
+        consultas = [f"EXT_ID:{ident} AND SRC:MED"]
+    else:
+        # link de revista com o DOI no caminho: o que vem depois dele (/12345/titulo-do-artigo) sai aos poucos
+        partes = ident.split("/")
+        consultas = [f'DOI:"{"/".join(partes[:i])}"' for i in range(len(partes), 1, -1)]
+    achou: list = []
+    for q in consultas:
+        dados = json.loads(do_europe_pmc(f"/search?query={urllib.parse.quote(q)}&format=json&resultType=core&pageSize=1"))
+        achou = dados.get("resultList", {}).get("result", [])
+        if achou:
+            break
+    if not achou:
+        raise RuntimeError(f"o Europe PMC não tem {ident}")
+    a = achou[0]
+    nome = a.get("pmcid") or (f"PMID {a['pmid']}" if a.get("pmid") else str(a.get("id", ident)))
+    if a.get("pmcid") and a.get("inEPMC") == "Y":
+        try:
+            texto = texto_jats(do_europe_pmc(f"/{a['pmcid']}/fullTextXML").decode("utf-8", "replace"))
+            if len(texto) >= MIN_TEXTO:
+                return "europepmc", texto, f"{nome}, texto completo"
+        except RuntimeError:
+            pass  # fica o resumo
+    resumo = re.sub(r"[ \t]+", " ", html.unescape(re.sub(r"<[^>]+>", " ", a.get("abstractText") or ""))).strip()
+    if not resumo:
+        raise RuntimeError(f"o Europe PMC tem {nome}, mas sem o texto nem o resumo")
+    revista = (a.get("journalInfo") or {}).get("journal", {}).get("title") or a.get("journalTitle") or ""
+    ref = ". ".join(x for x in (a.get("authorString", "").rstrip("."), a.get("pubYear", ""), revista, f"doi:{a['doi']}" if a.get("doi") else "") if x)
+    return "europepmc-resumo", f"{a.get('title', '').strip()}\n{ref}\n\n{resumo}", f"{nome}, só o resumo"
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="Cópias das fontes de um vídeo (checagem de fatos).")
     ap.add_argument("video")
     ap.add_argument("--url", action="append", default=[], help="link a mais (pode repetir)")
     ap.add_argument("--texto", nargs=2, metavar=("URL", "ARQUIVO"), help="registra o texto salvo à mão de uma página")
+    ap.add_argument("--artigo", nargs=2, action="append", default=[], metavar=("URL", "DOI"),
+                    help="artigo de revista que bloqueia e cujo link não traz o DOI: o DOI, PMCID ou PMID dele (Europe PMC)")
     ap.add_argument("--de-novo", action="store_true", help="baixa outra vez o que já baixou")
     a = ap.parse_args()
 
@@ -159,7 +244,7 @@ def main() -> int:
     lista: list[dict] = json.loads(arq_lista.read_text(encoding="utf-8")) if arq_lista.exists() else []
     por_url = {f["url"]: f for f in lista}
 
-    novos = links_da_pesquisa(video / "pesquisa.md") + a.url + ([a.texto[0]] if a.texto else [])
+    novos = links_da_pesquisa(video / "pesquisa.md") + a.url + ([a.texto[0]] if a.texto else []) + [u for u, _ in a.artigo]
     if not novos and not lista:
         print(f"Nenhum link: a pesquisa.md de {video.name} não tem URL. Ponha a fonte de cada fato (o link da página que diz, não a home).")
         return 1
@@ -168,6 +253,8 @@ def main() -> int:
             f = {"n": len(lista) + 1, "url": url, "status": "novo"}
             lista.append(f)
             por_url[url] = f
+    for url, ident in a.artigo:
+        por_url[url]["artigo"] = ident
 
     agora = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
     for f in lista:
@@ -186,18 +273,33 @@ def main() -> int:
                 raise RuntimeError("página quase sem texto (precisa de JavaScript ou bloqueou)")
             destino.write_text(f"URL: {f['url']}\nBaixado em {agora}\n\n{texto}", encoding="utf-8")
             f.update(status="ok", tipo=tipo, caracteres=len(texto), baixado=agora, motivo=None)
+            f.pop("via", None)
         except Exception as e:  # noqa: BLE001 — um link ruim não para os outros
-            f.update(status="falhou", motivo=str(e), baixado=agora)
+            ident = f.get("artigo") or doi_do_link(f["url"])
+            if not ident:
+                f.update(status="falhou", motivo=str(e), baixado=agora)
+                continue
+            try:
+                tipo, texto, via = europe_pmc(ident)
+            except Exception as e2:  # noqa: BLE001
+                f.update(status="falhou", motivo=f"{e}; pelo Europe PMC: {e2}", baixado=agora)
+                continue
+            destino.write_text(f"URL: {f['url']}\nTexto do mesmo artigo pelo Europe PMC ({via}) em {agora}; o site da revista: {e}\n\n{texto}",
+                               encoding="utf-8")
+            f.update(status="ok", tipo=tipo, caracteres=len(texto), baixado=agora, motivo=None, via=f"Europe PMC ({via})")
     arq_lista.write_text(json.dumps(lista, ensure_ascii=False, indent=2), encoding="utf-8")
 
     ok = [f for f in lista if f["status"] in ("ok", "manual")]
     print(f"{len(ok)} de {len(lista)} fonte(s) com cópia em fatos/fontes/:")
     for f in lista:
         estado = f"{f['tipo']}, {f['caracteres']} caracteres" if f["status"] in ("ok", "manual") else f"FALHOU: {f['motivo']}"
+        if f.get("via"):
+            estado += f", via {f['via']}"
         print(f"  {f['n']:>2}. {f['url'][:90]}  ({estado})")
     if len(ok) < len(lista):
         print('\nPara uma que falhou: abra no navegador, copie o texto para um .txt e rode "fontes --texto <URL> <arquivo.txt>",'
-              " ou ache outra fonte do mesmo fato.")
+              " ou ache outra fonte do mesmo fato. Artigo de revista com o DOI fora do link:"
+              ' "fontes --artigo <URL> <DOI>" (o Europe PMC traz o texto ou o resumo).')
     return 0
 
 

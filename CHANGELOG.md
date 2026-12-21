@@ -4,6 +4,20 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.25 (21/12/2026)
+
+Três aprendizados de um vídeo de 16/12/2026 que ficaram numa cópia de trabalho e não tinham entrado no motor.
+
+**Para o dono do canal**
+- **O mapa avisa quando vai cortar.** A peça `mapa` cobre a tela inteira de 16:9 com a base: numa caixa mais alta que isso, o alto e o baixo ficam fora do vídeo; numa mais larga, as pontas dos lados. Num vídeo, o mapa do Atlântico perdeu as Bahamas assim. Agora o `bin/mapa.mjs` avisa e mostra a caixa que cabe (a menor de 16:9 com o mesmo centro); com `--ajustar`, já desenha nela e diz qual pôr no `caixa` da peça.
+- **Artigo de revista que bloqueia vem do Europe PMC.** Duas revistas de biologia abrem uma verificação anti-robô (403), e a checagem de fatos ficava sem a cópia. Agora o `fontes`, quando o site recusa e o link tem o DOI, busca o mesmo artigo no Europe PMC (público, sem chave): o texto completo quando ele é de acesso aberto lá, senão a referência e o resumo. A cópia diz de onde veio o texto; a URL da fonte continua a da revista. Link sem o DOI: `node motor.mjs <vídeo> fontes --artigo <URL> <DOI, PMCID ou PMID>`.
+- **Imagem de outra espécie leva etiqueta.** Regra nova na `produzir` (passo 7): foto ou clipe de outra espécie, outro modelo ou outro lugar numa fala que nomeia a coisa leva uma `etiqueta` dizendo o que aparece ("na foto, …"), conferida ao escolher a mídia, não só na revisão. Num vídeo, cinco fotos de outra espécie só apareceram nas folhas de quadros.
+- **Como pegar:** `node motor.mjs atualizar --aplicar` troca a `produzir` e o `motor.mjs` (se o canal não mexeu neles). O resto vale na hora, do motor. Nada muda nos vídeos prontos.
+
+**Para quem mexe no motor**
+- `motor/lib/caixa-tela.mjs` (`caixaNaTela`), usada pelo `bin/mapa.mjs`. Teste: `testes/caixa-tela.test.mjs`.
+- `motor/py/fontes.py`: `europe_pmc`, `texto_jats` (o XML do texto completo em texto corrido, sem as referências e os metadados), `doi_do_link` e a opção `--artigo`. Na lista `fatos/fontes.json`, a fonte vinda assim tem `tipo` `europepmc` ou `europepmc-resumo` e o campo `via`.
+
 ## 0.2.24 (21/12/2026)
 
 **Para o dono do canal**

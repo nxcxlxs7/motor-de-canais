@@ -15,7 +15,7 @@
 //   node motor.mjs <vídeo> capa [<imagem> "LINHA 1" ["LINHA 2"]]  capas em saida/ (capa.json do vídeo; docs/CAPA.md do motor)
 //   node motor.mjs <vídeo> modelo [<link>]     o vídeo modelado: modelo.txt e modelo-dados.json (duração, trechos mais repetidos)
 //   node motor.mjs <vídeo> estrutura           o mapa do modelo (estrutura.json) ao lado do nosso roteiro: o que falta, o que saiu do lugar
-//   node motor.mjs <vídeo> fontes [--url <URL>] [--texto <URL> <arquivo.txt>]  cópias das fontes da pesquisa.md (fatos/fontes/)
+//   node motor.mjs <vídeo> fontes [--url <URL>] [--texto <URL> <arquivo.txt>] [--artigo <URL> <DOI>]  cópias das fontes da pesquisa.md (fatos/fontes/)
 //   node motor.mjs <vídeo> print [<nome> <link> "<trecho>" [--pdf <arquivo>]]  print da fonte com marca-texto (docs/PRINT.md do motor); sem nome, lista
 //   node motor.mjs print fonte <link>          o site pode aparecer em print? (governo, ciência, jornalismo sério)
 //   node motor.mjs <vídeo> fatos               confere a checagem de fatos (fatos/checagem.json) contra o roteiro e as cópias
