@@ -1,6 +1,6 @@
 {
   "name": "motor-de-canais",
-  "version": "0.2.23",
+  "version": "0.2.24",
   "private": true,
   "type": "module",
   "description": "Motor de canais do YouTube: do nicho à pasta do canal e aos vídeos prontos, renderizados na própria máquina (Remotion).",
@@ -12,7 +12,7 @@
     "instalar": "node bin/instalar.mjs",
     "checar": "tsc --noEmit",
     "test": "node --test \"testes/*.test.mjs\"",
-    "test:quadros": "node --test testes/quadros.lento.mjs testes/print.lento.mjs"
+    "test:quadros": "node --test testes/quadros.lento.mjs testes/print.lento.mjs testes/desenhos.lento.mjs"
   },
   "dependencies": {
     "@remotion/bundler": "4.0.539",

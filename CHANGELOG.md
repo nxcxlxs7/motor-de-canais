@@ -4,6 +4,19 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.24 (21/12/2026)
+
+**Para o dono do canal**
+- **Os desenhos das animações passam por uma folha só deles antes do render.** Num vídeo sobre orcas, dois desenhos ruins passaram e só você viu, com o vídeo já programado: uma baleia que era uma bolha cinza, mais simples que as orcas da mesma cena, e uma mão do tamanho da orca, com a foca passando entre os dedos. Na folha de quadros o desenho sai pequeno e misturado ao resto. Agora `node motor.mjs <vídeo> desenhos` mostra cada desenho sozinho e grande, na ordem das cenas, e os da mesma cena lado a lado.
+- **Regra nova na produção:** cada bicho é desenhado a partir de uma foto de referência dele, não de memória; mão e corpo humano só na escala certa e segurando de verdade (ou filmagem no lugar); os desenhos de uma cena com o mesmo acabamento; e o que não parece a coisa, ou não se entende sem a fala, é refeito antes do render.
+- **O que não é medido:** se o desenho ficou bom é quem olha a folha que diz. O motor só põe cada um grande na tela.
+
+**Para quem mexe no motor**
+- `motor/lib/desenhos.mjs` (`listarDesenhos`, `htmlDaFolha`, `folhaDesenhos`) e a etapa `desenhos [<nome>…]` no `bin/motor.mjs`: lê o compilado (ou o roteiro, se ele for mais novo), junta as camadas do `diagrama` e os atores da `cena` com o que anda junto deles, deixa de fora o que tem crédito de outra fonte, recorta cada SVG no que ele desenha (`getBBox` no Chrome do Remotion) e grava `saida/desenhos-1.jpg`, `2`… (6 por folha, 1920 × 1080). Avisa o desenho sem crédito e o arquivo que falta. No teste, 77 desenhos em 13 folhas levaram 2 s.
+- `motor/lib/print.mjs` exporta o `chrome()` e o `conectar()`.
+- Molde: a skill `produzir` (passos 7 e 10), o `CLAUDE.md` (o comando e a regra da animação) e a ajuda do `motor.mjs`. Os canais pegam com `node motor.mjs atualizar --aplicar`; no `CLAUDE.md` de um canal que já existe, ponha o comando e a frase nova da regra "Animação no lugar do genérico" à mão.
+- Teste novo: `testes/desenhos.test.mjs` (quem entra, a ordem, o filtro e a folha, sem Chrome) e `testes/desenhos.lento.mjs` (a folha de verdade, no `npm.cmd run test:quadros`).
+
 ## 0.2.23 (19/12/2026)
 
 **Para o dono do canal**

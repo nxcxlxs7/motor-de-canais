@@ -141,7 +141,7 @@ Clipes ou fotos de `midia/`, um depois do outro, com fusão entre eles e zoom le
 - **Valor que troca no meio:** `{"troca": <tempo>, "antes": "…", "depois": "…"}` em qualquer propriedade (ex.: o subtítulo de uma etiqueta que muda no meio da fala).
 - Itens de listas, barras e cartas têm o próprio `em` (entram um por um, na fala).
 - **Print da fonte (14/12/2026):** `print` mostra a página de onde saiu a informação, com um marca-texto passando no trecho. Só de governo, ciência e jornalismo sério. `docs/PRINT.md`.
-- **Animação (10/12/2026):** `cena`, `diagrama` e `mapa` contam como trecho animado. Com `canal.json` › `"animacao": {"cadaMinutos": 2}`, o compilar avisa cada trecho do conteúdo (até a tela final) de mais de 2 minutos sem nenhuma delas e mostra quanto do vídeo é animado. O roteiro troca com `"animacao": {"cadaMinutos": 3}` ou desliga com `"animacao": false`. Canal sem a chave: nada muda.
+- **Animação (10/12/2026):** `cena`, `diagrama` e `mapa` contam como trecho animado. Com `canal.json` › `"animacao": {"cadaMinutos": 2}`, o compilar avisa cada trecho do conteúdo (até a tela final) de mais de 2 minutos sem nenhuma delas e mostra quanto do vídeo é animado. O roteiro troca com `"animacao": {"cadaMinutos": 3}` ou desliga com `"animacao": false`. Canal sem a chave: nada muda. Os desenhos dessas peças se revisam um a um, ampliados, com `node bin/motor.mjs <vídeo> desenhos` (`saida/desenhos-*.jpg`).
 
 ## Efeitos sonoros (`sons`)
 

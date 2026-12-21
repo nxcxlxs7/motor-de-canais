@@ -10,6 +10,8 @@
 //   capa [<imagem> "<linha 1>" ["<linha 2>"] …]: capas do YouTube em saida/ (lê capa.json; docs/CAPA.md). Não pede roteiro.
 //   entregar ["<título>"]: saida/entrega/<título na língua do canal>.mp4, um link para o final.mp4 (é o que vai para o
 //     dono; motor/lib/entrega.mjs). O título vem do pauta.json. Não pede roteiro.
+//   desenhos [<nome>…]: saida/desenhos-1.jpg, 2…: cada desenho das peças cena e diagrama, sozinho e ampliado, na ordem
+//     das cenas, para a revisão antes do render (motor/lib/desenhos.mjs). Com nomes, só os desenhos cujo nome os contém.
 // Exemplo: node bin/motor.mjs C:\projetos\meu-canal\videos\primeiro-video render
 import path from 'node:path';
 import {abrirVideo, MOTOR, python, rodar} from '../motor/lib/caminhos.mjs';
@@ -58,6 +60,13 @@ process.on('uncaughtException', (e) => {
   console.error(e.status !== undefined ? `\na etapa parou (código ${e.status}): veja a mensagem acima.` : `\nerro: ${e.message}`);
   process.exit(1);
 });
+// a folha dos desenhos: os nomes que vêm depois são filtros, não etapas
+if (resto[0] === 'desenhos') {
+  const {folhaDesenhos} = await import('../motor/lib/desenhos.mjs');
+  await folhaDesenhos(video, {so: resto.slice(1)});
+  console.log(`\npronto em ${Math.round((Date.now() - inicio) / 1000)} s`);
+  process.exit(0);
+}
 for (const etapa of etapas) {
   console.log(`\n== ${etapa}`);
   if (etapa === 'narrar') py('narrar.py', video.dir);
