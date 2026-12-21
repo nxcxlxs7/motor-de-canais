@@ -44,14 +44,14 @@ export const recusa = (host) => `"${host}" não está entre as fontes confiávei
 /* ------------------------------------------------------------------ captura */
 
 /** O Chrome que o Remotion já baixou para o render. */
-const chrome = async () => {
+export const chrome = async () => {
   const {ensureBrowser} = await import('@remotion/renderer');
   const b = await ensureBrowser({logLevel: 'error'});
   return b.path ?? b.executablePath;
 };
 
 /** Uma conversa mínima com o Chrome pelo protocolo de depuração (WebSocket do próprio Node). */
-const conectar = async (endereco) => {
+export const conectar = async (endereco) => {
   const ws = new WebSocket(endereco);
   await new Promise((ok, ruim) => {
     ws.onopen = ok;

@@ -110,3 +110,34 @@ export const prepararMidia = (video, banco) => {
   fs.mkdirSync(path.join(video.gerado, 'narracao'), {recursive: true});
   for (const b of tl.beats) ffmpeg('-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=mono', '-t', String(Math.ceil(b.duracao + 1)), '-c:a', 'libmp3lame', '-q:a', '9', path.join(video.gerado, b.arquivo));
 };
+
+/**
+ * Um vídeo só com animações, para a folha dos desenhos (motor/lib/desenhos.mjs): um diagrama com fundo que falta, foto
+ * da Commons e o peixe, e uma cena com o tubarão (e uma nadadeira atrás dele, sem crédito) e o peixe de novo. O mapa e
+ * as outras peças não entram. Com `compilado`, grava também o compilado, com a cena antes do diagrama.
+ */
+export const videoDeDesenhos = (raiz, {compilado = false} = {}) => {
+  const dir = path.join(raiz, 'videos', 'desenhos');
+  const midia = path.join(dir, 'midia');
+  fs.mkdirSync(midia, {recursive: true});
+  const des = path.join(FIXTURE, 'desenhos');
+  fs.copyFileSync(path.join(des, 'peixe.svg'), path.join(midia, 'peixe.svg'));
+  fs.copyFileSync(path.join(des, 'tubarao.svg'), path.join(midia, 'tubarao.svg'));
+  fs.copyFileSync(path.join(des, 'peixe.svg'), path.join(midia, 'nadadeira.svg'));
+  fs.writeFileSync(path.join(midia, 'foto.jpg'), 'não é desenho');
+  fs.writeFileSync(path.join(midia, 'creditos.json'), JSON.stringify({'foto.jpg': {fonte: 'wikimedia', autor: 'X'}, 'peixe.svg': {fonte: 'própria'}, 'tubarao.svg': {fonte: 'Própria'}}));
+  const fx = [
+    {tipo: 'titulo', em: 0.5, ate: 3, linhas: ['Teste']},
+    {tipo: 'diagrama', em: 'b2', ate: 'b2.fim', camadas: [{src: 'midia/fundo.svg'}, {src: 'midia/foto.jpg'}, {src: 'midia/peixe.svg'}]},
+    {tipo: 'mapa', em: 'b3', ate: 'b3.fim', src: 'midia/base.svg', caixa: [0, 0, 10, 10]},
+    {tipo: 'cena', em: 'b1', ate: 'b1.fim', atores: [{src: 'midia/tubarao.svg', sobre: [{src: 'midia/nadadeira.svg', atras: true}]}, {src: 'midia/peixe.svg'}]},
+  ];
+  fs.writeFileSync(path.join(dir, 'roteiro.json'), JSON.stringify({titulo: 'desenhos', fx}));
+  const video = abrirVideo(dir);
+  if (compilado) {
+    const tempo = {b1: [2, 9], b2: [10, 18], b3: [20, 25]};
+    const comp = fx.map((f) => (typeof f.em === 'string' ? {...f, em: tempo[f.em][0], ate: tempo[f.em][1]} : f));
+    fs.writeFileSync(path.join(video.gerado, 'compilado.json'), JSON.stringify({total: 30, fx: comp}));
+  }
+  return video;
+};
