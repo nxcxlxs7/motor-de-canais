@@ -93,7 +93,7 @@ Mudanças no motor chegam por pull request, de quem é colaborador do repositór
 2. Um ramo para a mudança: `git switch -c <nome-curto>`.
 3. `npm test` passando. Mudou algo em `molde/` ou algo que quem tem canal precisa saber? Suba a versão no `package.json` e escreva no `CHANGELOG.md`.
 4. `node bin/varrer.mjs` antes do push. Ele lê cada objeto que vai subir atrás de chave e de nome que não pode ir, porque o repositório é público. As chaves vêm de `~/.motor/chaves.env`; os nomes, dos canais ao lado do motor e de `~/.motor/nomes.txt` (um por linha), que fica só na sua máquina.
-5. `git push -u origin <ramo>` e o pull request. O GitHub roda os testes e a varredura (`.github/workflows/testes.yml`), e o dono do repositório aprova.
+5. `git push -u origin <ramo>` e o pull request. O GitHub roda os testes e a varredura (`.github/workflows/testes.yml`). Não precisa de aprovação: com o teste passando, quem é colaborador junta, ou marca `gh pr merge --auto --squash` e o pedido entra sozinho quando o teste passar. Pedido de uma cópia (fork) entra quando um colaborador junta.
 
 Com o Claude Code, basta pedir: "faz essa mudança no motor e abre um pull request". Depois que entra, todo mundo recebe com `git pull` e `node motor.mjs atualizar --aplicar` nos canais.
 
