@@ -30,6 +30,7 @@ node motor.mjs garimpo capas <folha.jpg> <id> <id> ...              folha com as
 node motor.mjs garimpo legenda <id> --saida <arq.txt>               o texto falado do vídeo (legenda do autor ou a automática original)
 node motor.mjs garimpo comentarios <id> --n 300 --saida <arq.txt>   os comentários mais curtidos; [?] = os que perguntam
 node motor.mjs garimpo mecanismos @origem [@outro ...] --n 200      palavras dos títulos que puxam views (num canal ou num nicho)
+node motor.mjs resultados                                           o que cada vídeo nosso testou e quanto fez contra os outros na mesma idade
 ```
 
 - **Razão:** views do vídeo ÷ mediana dos últimos 30 vídeos do canal. Hit = razão alta com views de verdade.
@@ -74,9 +75,17 @@ Um assunto que estourou em outro nicho e que ninguém do nosso fez:
 
 Exemplo inventado: o hit de outro nicho é "Idade Média: como se vivia sem banheiro"; o tema é a Idade Média, e o subtema, higiene. Num canal de navegação antiga em que a fórmula "{n} meses no mar: {o que ninguém conta}" já se provou, o título nosso fica "6 meses no mar: como se vivia sem banheiro numa caravela".
 
+## O teste de cada pauta (22/12/2026)
+
+O canal só aprende se cada vídeo disser o que mudou e alguém ler o resultado depois (`<motor>/docs/RESULTADOS.md`). Cada pauta leva uma linha de teste:
+- **Uma peça só** em relação aos vídeos que o canal já fez: `assunto`, `roteiro` (a estrutura), `duracao`, `titulo` (a fórmula) ou `capa`. Com duas mudanças, não dá para saber qual funcionou.
+- **Ou nenhum:** a pauta que só repete o que rendeu é boa também, e a maioria deve ser assim. No máximo 2 das 3 a 5 pautas testam algo.
+- **Sai do placar, não da imaginação:** rendeu uma vez, repita a mesma mudança em outro vídeo (com as mesmas palavras no `mudou`: é por elas que o placar junta os dois); fraco duas vezes, pare; nunca testado, só com um motivo (um hit que fez assim, com o link).
+- **Regra só com o dono:** quando o placar sugerir, com 2 vídeos que renderam com a mesma mudança, proponha a ele; com o OK, vai para os "Aprendizados" do `CLAUDE.md` do canal.
+
 ## Passo a passo
 
-1. **Data e rodada.** Rode `date`. Se o relatório de hoje existe, use (com o garimpo agendado, `node motor.mjs agendar`, o da semana já pode estar pronto: até 3 dias serve); senão, rode `garimpo rodar` em segundo plano e espere o aviso de fim (sem ficar olhando o arquivo).
+1. **O placar e a rodada.** Rode `node motor.mjs resultados` (lê as views do dia, uns segundos; na primeira vez, até uns 2 minutos) e diga ao dono, em uma ou duas linhas, o que rendeu e o que foi fraco desde a última vez. "Cedo para dizer" também se diz. Rode `date`. Se o relatório de hoje existe, use (com o garimpo agendado, `node motor.mjs agendar`, o da semana já pode estar pronto: até 3 dias serve); senão, rode `garimpo rodar` em segundo plano e espere o aviso de fim (sem ficar olhando o arquivo).
 2. **Filtrar o JSON do dia.** Fique com o que serve ao canal:
    - assunto do canal;
    - formato que o motor faz: narração com voz sintética, peças do kit, banco grátis e acervo aberto (nada de vlog, gente na câmera, review, reação, jogo, notícia do dia, compilação de vídeos de outros);
@@ -95,7 +104,7 @@ Exemplo inventado: o hit de outro nicho é "Idade Média: como se vivia sem banh
    - **Procura:** com o tema medido, o código diz "com procura" quando a língua tem um vídeo do tema com 10 mil views ou mais, e "sem prova" quando não tem. Língua livre sem prova pode ser língua sem público: diga isso na pauta.
    - Livre com concorrência alta: 🟡, diga quantos vídeos do tema e o maior. Regra do dono (09/12/2026): mirar onde o título não foi feito e a concorrência é pequena.
 5. **Transplante:** procure 1 ou 2 subtemas de outro nicho que caibam no tema do canal (a seção acima). Não achou nenhum bom, diga isso e siga sem.
-6. **Capas** das pautas que sobraram, com `capas` e Read.
+6. **Capas e teste** das pautas que sobraram: a linha de teste de cada uma (a seção acima) e as capas, com `capas` e Read.
 7. **Ranquear de 3 a 5:** livres primeiro (as com procura antes das sem prova), depois a concorrência (baixa na frente), a força na origem, a idade e quanto o dado do país muda o vídeo. Variedade de assunto (10/12/2026): o YouTube olha o canal inteiro, e muitos vídeos seguidos do mesmo assunto parecem fábrica. Se os últimos vídeos e a fila já têm 2 do mesmo assunto, a pauta do mesmo assunto vai para depois de uma diferente (`node motor.mjs variedade` mostra as palavras de título que se repetem). Na dúvida entre duas, `garimpo mecanismos` na origem (e nos canais do mesmo nicho) mostra as palavras que puxam views ali: a pauta com o mecanismo forte vai na frente.
 8. **Lacunas da pauta escolhida:** quando o dono escolher, siga a seção abaixo antes de passar para a `produzir`.
 
@@ -121,9 +130,9 @@ Só para a pauta escolhida (não para a lista toda):
 
 ## Saída
 
-Grave em `pautas/AAAA-MM-DD.md`: melhor pauta numa frase, tabela (título no idioma · tipo · origem com link · views, razão e idade · 🟢/🟡/🔴 · procura) e, para cada pauta, o tipo, se o assunto é do mundo ou de um país, o **tema**, o **subtema** e a **fórmula** (cada um com o link do hit que o provou), a cópia que não pegou (com o link), quando houver, origem, caminho (cópia de quem), formato, buscas feitas, dado do país e jeito da capa. Todo vídeo e canal com link montado dos ids que os comandos devolvem; nunca chute link. As 🟢 entram em `pautas/fila.md`, com "transplante" no Estado quando for o caso; a 🟡 só entra se o dono disser.
+Grave em `pautas/AAAA-MM-DD.md`: melhor pauta numa frase, tabela (título no idioma · tipo · origem com link · views, razão e idade · 🟢/🟡/🔴 · procura) e, para cada pauta, o tipo, se o assunto é do mundo ou de um país, o **tema**, o **subtema** e a **fórmula** (cada um com o link do hit que o provou), a cópia que não pegou (com o link), quando houver, origem, caminho (cópia de quem), formato, buscas feitas, dado do país, jeito da capa e o **teste** (a peça e o que muda, ou nenhum). Todo vídeo e canal com link montado dos ids que os comandos devolvem; nunca chute link. As 🟢 entram em `pautas/fila.md`, com "transplante" no Estado quando for o caso; a 🟡 só entra se o dono disser.
 
-No chat, mande a melhor pauta, a tabela e o link do arquivo, e pergunte qual vira proposta. **Regra do dono (27/11/2026): cada pauta vai no chat com o link do vídeo gringo que vamos modelar** (`https://www.youtube.com/watch?v=…`, por extenso, na própria linha da pauta), e com o link da cópia ou da versão de outro país quando citar uma. No transplante vão os dois: o do hit do subtema e o do hit da fórmula. Embaixo de cada pauta, uma linha: tema · subtema · fórmula · do mundo ou de um país. A proposta segue na skill `produzir`.
+No chat, mande a melhor pauta, a tabela e o link do arquivo, e pergunte qual vira proposta. **Regra do dono (27/11/2026): cada pauta vai no chat com o link do vídeo gringo que vamos modelar** (`https://www.youtube.com/watch?v=…`, por extenso, na própria linha da pauta), e com o link da cópia ou da versão de outro país quando citar uma. No transplante vão os dois: o do hit do subtema e o do hit da fórmula. Embaixo de cada pauta, uma linha: tema · subtema · fórmula · do mundo ou de um país · teste. A proposta segue na skill `produzir`.
 
 ## Ajustar
 

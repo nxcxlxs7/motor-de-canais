@@ -4,6 +4,21 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.27 (22/12/2026)
+
+Pedido do dono depois de estudar um canal que cresceu mudando uma coisa por vez e lendo o resultado: o motor publicava e esquecia.
+
+**Para o dono do canal**
+- **O registro de testes.** Cada pauta diz o que muda em relação aos vídeos anteriores, uma peça só (assunto, estrutura do roteiro, duração, título ou capa), ou que não testa nada. Depois de publicado, `node motor.mjs resultados` lê as views do canal e mostra quanto cada vídeo fez contra os outros **na mesma idade** (2, 7 e 28 dias): rendeu, igual, fraco ou cedo para dizer. Rendeu é 2× a mediana dos vizinhos ou mais, e acima de 3 em cada 4 deles. A mudança que rendeu em 2 vídeos é proposta a você como regra.
+- **No começo quase tudo é "cedo para dizer".** O YouTube só mostra as views de agora, então as de 2 e 7 dias só existem para o que for lido daqui em diante. A leitura sai sozinha quando a skill `pautas` roda e depois de publicar; para não depender disso, `node motor.mjs agendar --leitura --instalar` põe a leitura de todo dia no Agendador do Windows.
+- **O que não é medido:** cliques na capa e minutos por visualização, que só o Studio mostra. Dá para anotar: `node motor.mjs resultados studio <vídeo> --cliques 5,8 --minutos 6:20`.
+- **Como pegar:** `node motor.mjs atualizar --aplicar` troca a `pautas`, a `produzir` e o `motor.mjs` (se o canal não mexeu neles). No `CLAUDE.md` do canal, ponha à mão a regra "Um teste por vídeo" e os três comandos `resultados`. Na primeira vez, `node motor.mjs resultados` leva até uns 2 minutos, porque lê a data exata de cada vídeo. Nada muda nos vídeos prontos.
+
+**Para quem mexe no motor**
+- `motor/lib/resultados.mjs` (a regra, os limites e o `resultados.json` do canal), `bin/resultados.mjs` (o comando) e `docs/RESULTADOS.md`. O `render.mjs` e o `apagar-sobras` chamam o `registrarFeito`; o `conferir` cobra o formato do `teste` do `pauta.json` (sem o campo, só sai em "não medido").
+- `garimpo.py datas <id>…`: a data exata de cada vídeo, dez por consulta. `agendar.mjs --leitura`: a tarefa diária, separada da do garimpo.
+- Teste novo: `testes/resultados.test.mjs`.
+
 ## 0.2.26 (21/12/2026)
 
 Decisões do dono depois de um estudo de títulos (21/12/2026): a cópia que não pegou deixa de tirar a pauta, a conferência diz se a língua tem público, e o tema e o subtema ganham a definição certa.

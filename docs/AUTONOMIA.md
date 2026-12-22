@@ -18,6 +18,7 @@ Sem `autonomia` no `canal.json`, nada muda: o dono aprova a proposta e a narraç
 | Item | Confere |
 |---|---|
 | pauta | `pauta.json` com título (até 100 caracteres), link do modelo, título conferido inédito no idioma há no máximo 3 dias, e não sensível |
+| teste | o campo `teste` do `pauta.json` é uma peça só, com o que mudou, ou `null` ([`RESULTADOS.md`](RESULTADOS.md)). Sem o campo, não trava: sai em "não medido" |
 | proposta | `proposta.md` gravada |
 | duração | caracteres ÷ `voz.ritmo` entre 60% e 150% da duração do modelo |
 | modelo | menos de 3% de sequências de 6 palavras iguais à transcrição do modelo (`modelo.txt`) |
@@ -31,7 +32,8 @@ Sem `autonomia` no `canal.json`, nada muda: o dono aprova a proposta e a narraç
 
 ```json
 {"titulo": "…", "modelo": "https://www.youtube.com/watch?v=…", "tituloModelo": "…", "duracaoModelo": 612,
- "inedito": "2026-12-08", "sensivel": false, "sequencia": false}
+ "inedito": "2026-12-08", "sensivel": false, "sequencia": false,
+ "teste": {"peca": "assunto", "mudou": "primeiro vídeo sobre netos"}}
 ```
 
 ## Sempre com o dono

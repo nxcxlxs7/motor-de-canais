@@ -7,6 +7,8 @@
 //   pauta      videos/<vídeo>/pauta.json: título (até 100 caracteres), link do modelo, título conferido inédito no
 //              idioma há no máximo 3 dias ("inedito": "AAAA-MM-DD", gravado depois do "garimpo checar"), e não é
 //              tema sensível ("sensivel": true sempre volta ao dono; docs/DIRETRIZES.md §5)
+//   teste      o que este vídeo muda de propósito ("teste": {"peca", "mudou"}, ou null): uma peça só, para o resultado
+//              dizer alguma coisa (motor/lib/resultados.mjs). Sem o campo, não trava: sai em "não medido"
 //   proposta   proposta.md gravada (no automático, o dono lê depois)
 //   duração    caracteres ÷ ritmo da voz (canal.json › voz.ritmo) perto da do modelo ("duracaoModelo", em segundos): 60% a 150%
 //   modelo     o roteiro não repete o modelo.txt (sequências de 6 palavras iguais; só pega a mesma língua)
@@ -20,7 +22,8 @@
 // Grava conferencia.json no vídeo; sai com 1 se sobrar pendência. O que não dá para medir sai em "não medido".
 //
 // pauta.json: {"titulo": "...", "modelo": "https://www.youtube.com/watch?v=...", "tituloModelo": "...",
-//              "duracaoModelo": 612, "inedito": "2026-12-08", "sensivel": false, "sequencia": false}
+//              "duracaoModelo": 612, "inedito": "2026-12-08", "sensivel": false, "sequencia": false,
+//              "teste": {"peca": "assunto", "mudou": "primeiro vídeo sobre netos"}}
 import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,6 +31,7 @@ import {abrirVideo, lerRoteiro, MOTOR, python} from '../motor/lib/caminhos.mjs';
 import {compilar} from '../motor/lib/compilar.mjs';
 import {estruturaDaPasta, jaNarrado} from '../motor/lib/estrutura.mjs';
 import {blocosDoRoteiro, conferir as conferirFatos, normal} from '../motor/lib/fatos.mjs';
+import {erroNoTeste, PECAS} from '../motor/lib/resultados.mjs';
 import {conferirVariedade, entradaDaPasta, lerMemoria} from '../motor/lib/variedade.mjs';
 
 const args = process.argv.slice(2);
@@ -66,6 +70,9 @@ else {
   else if (dias > 3.5) pend('pauta', `o título foi conferido inédito há ${Math.floor(dias)} dias: confira de novo (garimpo paises ou checar)`);
   else ok('pauta', `título conferido inédito em ${pauta.inedito}`);
   if (pauta.sensivel) pend('pauta', 'tema sensível (docs/DIRETRIZES.md §5): o dono decide, nunca no automático');
+  if (pauta.teste === undefined) naoMedido.push('o que este vídeo testa (falta o "teste" no pauta.json; null quando não testa nada)');
+  else if (erroNoTeste(pauta.teste)) pend('teste', erroNoTeste(pauta.teste));
+  else ok('teste', pauta.teste ? `${PECAS[pauta.teste.peca]}: ${pauta.teste.mudou}` : 'este vídeo não testa nada');
 }
 
 // proposta

@@ -23,6 +23,9 @@
 //   node motor.mjs <vídeo> variedade           o roteiro contra a memória do canal: frase fixa, CTA, abertura, fecho, mídia repetida
 //   node motor.mjs variedade [semear]          o placar do canal (o que se repete); semear: o que já está no ar entra na memória
 //   node motor.mjs variedade auditar @canal    o placar de outro canal, pelas legendas
+//   node motor.mjs resultados [--sem-rede]     as views de cada vídeo contra os outros na mesma idade, e o que cada um testou
+//   node motor.mjs resultados anotar <vídeo> <assunto|roteiro|duracao|titulo|capa> "<o que mudou>"   o teste de um vídeo já publicado
+//   node motor.mjs resultados studio <vídeo> [--cliques 5,8] [--minutos 6:20]   o que só o YouTube Studio mostra
 //   node motor.mjs <vídeo> entregar ["<título>"]  o arquivo que vai para o dono, com o título na língua do canal (saida/entrega/)
 //   node motor.mjs <vídeo> apagar-sobras [publicado] [--apagar]  só o final e a thumb ficam (depois do render; publicado: depois de publicar)
 //   node motor.mjs limpar [--apagar]           o que ocupa disco por causa do motor (só mostra; --apagar apaga o seguro)
@@ -30,6 +33,7 @@
 //   node motor.mjs atualizar [--aplicar]       o que o molde novo do motor muda neste canal (só mostra; --aplicar grava)
 //   node motor.mjs consumo [--dias 7]          tokens do Claude Code gastos nesta pasta, por dia e por modelo
 //   node motor.mjs agendar [--dia SEG] [--hora 07:30] [--instalar | --remover]   garimpo da semana sozinho (Agendador do Windows)
+//   node motor.mjs agendar --leitura [--hora 08:00] [--instalar | --remover]     a leitura diária das views (resultados)
 import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -68,6 +72,7 @@ else if (primeiro === 'garimpo') {
   const [cmd, nome, ...r] = resto;
   rodar(py, ['-I', path.join(MOTOR, 'motor', 'py', 'midia.py'), cmd, video(nome), ...r]);
 } else if (primeiro === 'estado') rodarNoMotor([path.join(MOTOR, 'bin', 'estado.mjs'), AQUI, ...resto]);
+else if (primeiro === 'resultados') rodarNoMotor([path.join(MOTOR, 'bin', 'resultados.mjs'), AQUI, ...resto]);
 else if (primeiro === 'agendar') rodarNoMotor([path.join(MOTOR, 'bin', 'agendar.mjs'), AQUI, ...resto]);
 else if (primeiro === 'consumo') rodarNoMotor([path.join(MOTOR, 'bin', 'consumo.mjs'), '--pasta', AQUI, ...resto]);
 else if (primeiro === 'atualizar') rodarNoMotor([path.join(MOTOR, 'bin', 'atualizar.mjs'), AQUI, ...resto]);

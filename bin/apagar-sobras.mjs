@@ -10,7 +10,8 @@
 //                      trilha, roteiro, pesquisa, proposta, transcrições, folhas de quadros e a prévia. Ficam
 //                      saida/final.mp4, as thumbs (saida/capa*), o publicacao.md (título e descrição) e o
 //                      midia/creditos.json (os créditos da descrição), até publicar.
-//   Antes de apagar, o vídeo entra na memória do canal (variedade.json, na pasta do canal; motor/lib/variedade.mjs).
+//   Antes de apagar, o vídeo entra na memória do canal (variedade.json, na pasta do canal; motor/lib/variedade.mjs) e no
+//   registro de testes (resultados.json; motor/lib/resultados.mjs), que lê o resultado dele depois de publicado.
 //   ... publicado      depois que o dono publica: apaga também o publicacao.md e os créditos. Ficam só o final e as
 //                      thumbs, e uma linha em saida/publicado.txt com a data.
 //
@@ -19,6 +20,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {apagarPasta} from '../motor/lib/leve.mjs';
+import {registrarFeito} from '../motor/lib/resultados.mjs';
 import {registrar} from '../motor/lib/variedade.mjs';
 
 const args = process.argv.slice(2);
@@ -94,6 +96,8 @@ if (!apagar) {
 // antes de o roteiro sair, o vídeo entra na memória do canal (se o render já não pôs): a variedade compara com ele
 const memoria = registrar(dir);
 if (memoria) console.log(`  ${memoria}`);
+const feito = registrarFeito(dir);
+if (feito) console.log(`  ${feito}`);
 let falhou = 0;
 for (const p of sai) if (!apagarPasta(p)) falhou++;
 // pastas que ficaram vazias (ex.: midia/ depois de publicar)
