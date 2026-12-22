@@ -37,6 +37,8 @@ Uso (de qualquer pasta; o python é o do .venv do motor):
       novo depois: continua de onde parou)
   garimpo.py canal <@handle | id | link> [--n 120] [--json]
       lista os vídeos longos recentes do canal pela razão, para achar os formatos que se repetem (--json: a lista crua)
+  garimpo.py datas <id> [<id> ...]
+      a data exata de cada vídeo, em JSON (a lista do canal só diz "2 weeks ago"); usado pelo registro de testes
   garimpo.py capas <saída.jpg> <id> [<id> ...]
       junta as capas dos vídeos numa folha (para olhar as capas antes de usar um formato)
   garimpo.py legenda <vídeo> [--saida <arq.txt>]
@@ -514,6 +516,27 @@ def data_exata(vid: str) -> int | None:
             return int(saida[0])
         time.sleep(4 * (tentativa + 1))
     return None
+
+
+def datas(args: list[str]) -> None:
+    """A data exata de cada vídeo ({id: timestamp}, em JSON), para o registro de testes (bin/resultados.mjs). Se o YouTube
+    recusar no meio, imprime as que já leu e sai com o código 4."""
+    achadas, recusa = {}, None
+    for i in range(0, len(args), 10):  # dez por consulta: abrir o yt-dlp para cada vídeo levava 3 s a mais em cada um
+        time.sleep(2 if i else 0)
+        try:
+            r = yt(["--skip-download", "--no-warnings", "--ignore-errors", "--print", "%(id)s %(timestamp)s",
+                    *(f"https://www.youtube.com/watch?v={vid}" for vid in args[i:i + 10])])
+        except YouTubeRecusou as erro:
+            recusa = erro
+            break
+        for linha_ in r.stdout.splitlines():
+            vid, _, ts = linha_.strip().partition(" ")
+            if ts.isdigit():
+                achadas[vid] = int(ts)
+    print(json.dumps(achadas), flush=True)
+    if recusa:
+        raise recusa
 
 
 def acertar_idade(c: dict, dias_max: int) -> bool | None:
@@ -2083,7 +2106,7 @@ def paises(args: list[str]) -> None:
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
-    comandos = {"rodar": rodar, "novos": novos, "checar": checar, "idiomas": idiomas, "canal": ler_canal, "capas": capas,
+    comandos = {"rodar": rodar, "novos": novos, "checar": checar, "idiomas": idiomas, "canal": ler_canal, "capas": capas, "datas": datas,
                 "legenda": legenda, "modelo": modelo, "comentarios": comentarios, "mecanismos": mecanismos, "paises": paises, "vigia": vigia_cmd}
     if len(sys.argv) > 1 and sys.argv[1] in comandos:
         try:

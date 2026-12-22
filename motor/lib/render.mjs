@@ -182,6 +182,10 @@ const renderizarIsolado = async (video, opcoes, tempDir) => {
   const {registrar} = await import('./variedade.mjs');
   const memoria = registrar(video.dir);
   if (memoria) console.log(memoria);
+  // e no registro de testes: o que ele mudou, para ler o resultado depois de publicado
+  const {registrarFeito} = await import('./resultados.mjs');
+  const feito = registrarFeito(video.dir);
+  if (feito) console.log(feito);
 };
 
 /**
