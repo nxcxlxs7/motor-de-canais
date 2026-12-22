@@ -4,6 +4,22 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.26 (21/12/2026)
+
+Decisões do dono depois de um estudo de títulos (21/12/2026): a cópia que não pegou deixa de tirar a pauta, a conferência diz se a língua tem público, e o tema e o subtema ganham a definição certa.
+
+**Para o dono do canal**
+- **Só a cópia que pegou tira a pauta.** Até aqui, um clone com 15 views já tirava o país. No estudo, cópias pequenas não impediram a seguinte de estourar, na mesma língua, mais de uma vez. Agora a busca continua mostrando toda cópia, com o link, mas a cor sai das views e da idade dela: com 10 mil views ou mais, 🔴 tomado; com menos e mais de 7 dias, ela não pegou, o país fica livre e a cópia vai na linha dele ("cópia que não pegou"); com menos e até 7 dias, ou sem a data, 🟡 a ver, e você decide. As views e a data vêm da página de cada cópia pequena (a busca não traz a data, e a busca na língua do país às vezes lê as views errado).
+- **Livre com procura ou sem prova.** Língua sem concorrente pode ser língua sem público. Cada país livre diz agora se a língua tem um vídeo do tema com 10 mil views ou mais ("com procura") ou não ("sem prova"), e os com procura vêm primeiro; entre eles, a ordem segue o RPM dividido pela concorrência.
+- **Tema e subtema corrigidos.** O tema é o assunto principal com o lugar ou a época quando o título diz ("a vida na Idade Média", "os aposentados na Alemanha"), não só o "onde/quando". O subtema é a ideia que o título promete, numa palavra (higiene, durabilidade, descoberta), mesmo quando ela não vem escrita.
+- **Do mundo ou de um país.** Cada pauta diz qual é. O assunto que é igual em todo país vai traduzido; o de um país (a marca, a loja, o órgão, a lei, o lugar) troca a peça pela do país do canal, com a página que prova o caso. Sem ela, não há pauta.
+- **O ano trocado não faz outro título:** "(2026)" que virou "(2027)" é cópia.
+- **Como pegar:** `node motor.mjs atualizar --aplicar` troca a `pautas`, a `produzir`, a `niche-bending` e o agente `paises` (se o canal não mexeu neles). O `CLAUDE.md` do canal não é trocado: as regras "Título" e "País livre" de lá ainda falam da regra antiga; troque as duas pelas do `molde/CLAUDE.md`. O garimpo vale na hora, do motor. As pautas já conferidas não mudam de cor sozinhas: rode o `garimpo paises` de novo.
+
+**Para quem mexe no motor**
+- `motor/py/garimpo.py`: `PEGOU`, `CEDO_DIAS` e `PROCURA` (10 mil, 7 dias, 10 mil); `situacao_copia` e `idade_copia`; `ler_copias` (as views e a data das cópias citadas com menos de 10 mil views na busca, pela página do vídeo, uma vez só, gravadas no `idiomas.json` com o dia); o `ler_video` lê também as views e a data (`ficha`). O país ganha o estado `"a ver"` e os campos `procura`, `a_ver` e `nao_pegou`; o código de saída é 0 com algum país livre ou a ver. O `paises.json` do agente não muda.
+- Testes: `testes/unidade.test.mjs` (a régua da cópia, a leitura das cópias pequenas e a procura).
+
 ## 0.2.25 (21/12/2026)
 
 Três aprendizados de um vídeo de 16/12/2026 que ficaram numa cópia de trabalho e não tinham entrado no motor.

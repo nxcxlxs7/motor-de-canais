@@ -30,9 +30,11 @@ Uso (de qualquer pasta; o python é o do .venv do motor):
       cada país de linguas.json é conferido com o título dele, e a versão de um país não tira os vizinhos da mesma língua
       (--linguas de = só a Alemanha; de-AT = a Áustria; todos = todos). Cada chamada faz a etapa seguinte: lê o hit
       (hit.json); confere o buscas.json do agente e busca o título de cada país (idiomas.json); confere o paises.json do
-      agente (cada ≈ decidido, cada cópia com o país dela); faz as buscas do tema só nas línguas com país livre (a
-      concorrência) e grava o ranking em paises.md. Código 0: algum país livre; 1: nenhum; 2: falta um arquivo do
-      agente; 3: o arquivo do agente tem problema; 4: o YouTube recusou (rode de novo depois: continua de onde parou)
+      agente (cada ≈ decidido, cada cópia com o país dela); lê as views e a data de cada cópia pequena (só a que pegou,
+      com 10 mil views ou mais, tira o país; com menos e até 7 dias, é "a ver"); faz as buscas do tema só nas línguas
+      com país não tomado (a concorrência e a procura) e grava o ranking em paises.md. Código 0: algum país livre ou a
+      ver; 1: nenhum; 2: falta um arquivo do agente; 3: o arquivo do agente tem problema; 4: o YouTube recusou (rode de
+      novo depois: continua de onde parou)
   garimpo.py canal <@handle | id | link> [--n 120] [--json]
       lista os vídeos longos recentes do canal pela razão, para achar os formatos que se repetem (--json: a lista crua)
   garimpo.py capas <saída.jpg> <id> [<id> ...]
@@ -969,14 +971,18 @@ def nota(n_tema: int, soma: int, maior: int) -> str:
 
 AUDIO: dict = {}  # id do vídeo -> língua do áudio ("en", "de-de"...; "" quando o YouTube não informa)
 SOBRE: dict = {}  # id do vídeo -> o começo da descrição e as tags (de que país o vídeo fala)
+FICHA: dict = {}  # id do vídeo -> {"views", "data"}: as views certas e o dia da publicação (AAAAMMDD), da página do vídeo
 
 
 def ler_video(vid: str) -> None:
-    """A língua do áudio, a descrição e as tags, numa consulta por vídeo, guardadas durante a rodada."""
+    """A língua do áudio, a descrição, as tags, as views e o dia da publicação, numa consulta por vídeo, guardados
+    durante a rodada."""
     r = yt(["--skip-download", "--no-warnings", "--print", "%(language)s", "--print", "%(description)j", "--print", "%(tags)j",
-            f"https://www.youtube.com/watch?v={vid}"])
-    linhas = [] if r.returncode else (r.stdout or "").strip().splitlines()[-3:]
-    audio, desc, tags = linhas if len(linhas) == 3 else ("", "null", "null")
+            "--print", "%(view_count)s", "--print", "%(upload_date)s", f"https://www.youtube.com/watch?v={vid}"])
+    linhas = [] if r.returncode else (r.stdout or "").strip().splitlines()[-5:]
+    audio, desc, tags, views, data = linhas if len(linhas) == 5 else ("", "null", "null", "", "")
+    FICHA[vid] = {"views": int(views) if views.strip().isdigit() else None,
+                  "data": data.strip() if re.fullmatch(r"\d{8}", data.strip()) else None}
 
     def ler(x):
         try:
@@ -1000,6 +1006,14 @@ def sobre(vid: str) -> str:
     if vid not in SOBRE:
         ler_video(vid)
     return SOBRE[vid]
+
+
+def ficha(vid: str) -> dict:
+    """As views e o dia da publicação, pela página do vídeo (a busca não traz a data, e as views da busca na língua do
+    país podem vir erradas: na interface em francês, "19 k" já veio como 19)."""
+    if vid not in FICHA:
+        ler_video(vid)
+    return FICHA[vid]
 
 
 def quantas(comuns: set[str]) -> int:
@@ -1469,8 +1483,9 @@ def idiomas(args: list[str]) -> None:
 
     buscas.json: {"titulo": "<título original>", "de": {"titulo": "<título traduzido>", "buscas": ["…", "…"]}, …}
     (a forma antiga, "de": ["…", "…"], ainda vale, mas sem o título traduzido o título não é conferido nesse idioma).
-    Quem decide se o país está livre é quem lê (a regra: a versão daquele país já publicada, com quaisquer views, tira o
-    país; a cópia na mesma língua sobre outro país não tira, nem tema igual com título bem diferente). O script busca,
+    Quem decide se o país está livre é quem lê (a regra: a versão daquele país já publicada tira o país se pegou, com 10
+    mil views ou mais; com menos e mais de 7 dias, não pegou; com menos e até 7 dias, o dono decide. A cópia na mesma
+    língua sobre outro país não tira, nem tema igual com título bem diferente). O script busca,
     marca o que parece o título e mede o tema. Só o país principal de cada língua; os outros são do comando paises.
     """
     soltos, ops = opcoes(args, ("--janela", "--original", "--top", "--saida"))
@@ -1504,8 +1519,9 @@ def idiomas(args: list[str]) -> None:
         for e in x["parecidos"]:
             print(f"     ≈ {k(e.get('view_count'))} views · {e.get('channel') or '?'} · https://www.youtube.com/watch?v={e['id']} · {e.get('title')}")
     print("\nO ≈ é parecido pelas palavras, não certeza: se for o mesmo título traduzido, sobre este país ou sem país nenhum,"
-          " o país está tomado (com quaisquer views); cópia sobre outro país não tira, nem tema igual com título bem"
-          " diferente. Na dúvida, abra o link.")
+          " o país está tomado se a cópia pegou (10 mil views ou mais); com menos e mais de 7 dias, não pegou e não tira; com"
+          " menos e até 7 dias, o dono decide. Cópia sobre outro país não tira, nem tema igual com título bem diferente. Na"
+          " dúvida, abra o link.")
     if ops.get("--saida"):
         Path(ops["--saida"]).write_text(json.dumps([{"lingua": x["lingua"]["codigo"], "pais": x["lingua"]["pais"],
             "titulo": rotulo[estado(x)], "nota": x["nota"], "tema": x["tema"], "mil": x["mil"], "maior": x["maior"], "soma": x["soma"],
@@ -1534,7 +1550,19 @@ def idiomas(args: list[str]) -> None:
 # Irlanda'"): quem diz se o país está livre é o código, pelo país de cada cópia. A cópia sobre o país tira o país; a que
 # não fala de país nenhum serve para todos e tira todos os da língua; a que fala de outro país não tira: 🟡, o dono
 # decide. Por isso a língua do hit também entra, sem o país dele.
-ESTADOS = ("livre", "tomado")
+# A cópia que não pegou (regra do dono, 21/12/2026): toda cópia é citada, com quaisquer views, mas só a que pegou tira o
+# país. Cópia pequena de alguém não impediu a seguinte de estourar, na mesma língua, mais de uma vez. Com PEGOU views ou
+# mais, tira (🔴). Com menos e mais de CEDO_DIAS dias, não pegou e não tira (vai na linha do país). Com menos e até
+# CEDO_DIAS dias, ou sem a data, ainda não dá para saber: 🟡 "a ver", o dono decide. As views e a data são as da página do
+# vídeo, no dia da conferência.
+ESTADOS = ("livre", "tomado")  # o que o agente pode escrever no "estado" da língua (pela regra antiga: a cópia tira)
+A_VER = "a ver"
+PEGOU = 10_000
+CEDO_DIAS = 7
+# A procura (21/12/2026): língua sem concorrente pode ser língua sem público. Com um vídeo do tema de PROCURA views ou
+# mais na língua (≈ ou +, nas buscas do tema), "com procura"; sem nenhum, "sem prova". Entre os livres, os com procura vêm
+# primeiro; entre eles, a nota (o RPM dividido pela concorrência).
+PROCURA = 10_000
 NENHUM = "nenhum"
 NAO_MEDIDO_PAISES = ["se a tradução é a melhor para ir ao ar",
                      "se cada ≈ descartado é mesmo outro título, e de que país cada cópia fala (quem diz é o agente; o link está no paises.md)",
@@ -1542,7 +1570,10 @@ NAO_MEDIDO_PAISES = ["se a tradução é a melhor para ir ao ar",
                      "a concorrência em cada país da mesma língua: ela é medida uma vez por língua (no YouTube, a busca com o país "
                      "trocado traz quase os mesmos vídeos)",
                      "o RPM do nicho (o de linguas.json é a média de todos os nichos, de pagamentos informados por criadores)",
-                     "o tamanho do público de cada país: país pequeno tem menos concorrência e também menos gente para assistir"]
+                     "o tamanho do público de cada país: país pequeno tem menos concorrência e também menos gente para assistir",
+                     f"se a cópia que não pegou vai pegar depois (a régua, {PEGOU // 1000} mil views e {CEDO_DIAS} dias, é a do "
+                     "dono, ainda não medida nos nossos canais)",
+                     "a procura de cada país: ela é medida uma vez por língua, pelo maior vídeo do tema que as buscas trouxeram"]
 APELIDO_PAIS = {"eua": "estados unidos", "usa": "estados unidos", "estados unidos da america": "estados unidos", "holanda": "paises baixos",
                 "inglaterra": "reino unido", "gra-bretanha": "reino unido", "escocia": "reino unido", "pais de gales": "reino unido",
                 "coreia": "coreia do sul", "republica tcheca": "tchequia"}
@@ -1701,6 +1732,43 @@ def juntar(xs: list[dict]) -> dict:
     return res
 
 
+def idade_copia(r: dict, quando: str | None = None) -> int | None:
+    """Dias entre a publicação de um resultado (r["data"], AAAAMMDD) e o dia em que as views dele foram lidas."""
+    d = str(r.get("data") or "")
+    if not re.fullmatch(r"\d{8}", d):
+        return None
+    try:
+        ref = date.fromisoformat(str(r.get("lido") or quando or "")[:10])
+    except ValueError:
+        ref = date.today()
+    return max((ref - date(int(d[:4]), int(d[4:6]), int(d[6:]))).days, 0)
+
+
+def situacao_copia(r: dict, quando: str | None = None) -> str:
+    """"pegou" (tira o país), "não pegou" (menos de PEGOU views com mais de CEDO_DIAS dias: não tira) ou A_VER (menos de
+    PEGOU views e até CEDO_DIAS dias, ou sem a data ou sem as views: o dono decide)."""
+    v, idade = r.get("views"), idade_copia(r, quando)
+    if v is not None and v >= PEGOU:
+        return "pegou"
+    return "não pegou" if v is not None and idade is not None and idade > CEDO_DIAS else A_VER
+
+
+def ler_copias(idiomas: dict, paises: dict) -> bool:
+    """As views e a data de cada cópia citada que a busca deu com menos de PEGOU views, pela página do vídeo (uma consulta
+    por cópia, uma vez só: fica no idiomas.json, com o dia). Devolve se mudou alguma coisa."""
+    mudou, hoje = False, date.today().isoformat()
+    for x in idiomas["linguas"]:
+        d = paises.get(lingua_base(x["codigo"]))
+        citadas = {c.get("id") for c in (d.get("copias") or []) if isinstance(c, dict)} if isinstance(d, dict) else set()
+        for r in x["resultados"]:
+            if r["id"] not in citadas or r.get("lido") or (r.get("views") or 0) >= PEGOU:
+                continue
+            f = ficha(r["id"])
+            r.update({"views": f["views"] if f["views"] is not None else r.get("views"), "data": f["data"], "lido": hoje})
+            mudou = True
+    return mudou
+
+
 def conferir_paises(idiomas: dict, paises: dict) -> dict:
     """Confere o paises.json do agente contra o idiomas.json da rodada e diz que países estão livres. Sem modelo: todo ≈
     decidido, todo vídeo citado está nos resultados daquela língua, toda cópia diz o país dela, nenhuma é de outra língua
@@ -1749,23 +1817,29 @@ def conferir_paises(idiomas: dict, paises: dict) -> dict:
             if r["marca"] == "≈" and r["id"] not in decididos:
                 prob.append(f'{l}: o ≈ {r["id"]} ("{r["titulo"]}") ficou sem decisão; cite em "copias", com o país dele, '
                             'ou em "descartados", com o motivo')
+        quando = idiomas.get("data")
         com = lambda cs: [{**{k_: res[c["id"]][k_] for k_ in ("id", "titulo", "views", "canal", "marca")}, "motivo": c.get("motivo", ""),
+                           "idade": idade_copia(res[c["id"]], quando), "situacao": situacao_copia(res[c["id"]], quando),
                            **({"pais": c["pais"]} if c.get("pais") else {})} for c in cs if c.get("id") in res]
         medida = next((x for x in xs if x.get("etapa", 2) == 2), None)  # idiomas.json de antes de 17/12/2026: sem etapa, tudo medido
         linguas[l] = {"copias": com(copias), "descartados": com(desc), "nota": d.get("nota") or ""}
         estados = set()
         for x in xs:
-            tira = [c for c in copias if {nome_pais(x["pais"]), NENHUM} & set(paises_da_copia(c))]
-            estado = "tomado" if tira else "livre"
-            estados.add(estado)
+            tira = com([c for c in copias if {nome_pais(x["pais"]), NENHUM} & set(paises_da_copia(c))])
+            estados.add("tomado" if tira else "livre")  # pela regra antiga, a que o agente pode escrever
+            so = lambda s: [c for c in tira if c["situacao"] == s]
+            estado = "tomado" if so("pegou") else A_VER if so(A_VER) else "livre"
             m = medida or x
             rpm = x["rpm"] if x.get("rpm") is not None else motor.get(x["codigo"], {}).get("rpm", 0)
             canais = m.get("canais_mil", m["canais"])
+            ids_tira = {c["id"] for c in tira}
             linhas.append({**{c: x[c] for c in ("codigo", "nome", "pais", "pos", "traduzido", "buscas")},
                            **{c: m[c] for c in ("nota", "tema", "mil", "maior", "soma", "canais")},
                            "lingua": l, "canais_mil": canais, "rpm": rpm, "etapa": 2 if medida else 1,
-                           "pontos": nota_final(rpm, canais) if estado == "livre" and medida else None, "estado": estado,
-                           "copias": com(tira), "outro_pais": com([c for c in copias if c not in tira])})
+                           "pontos": nota_final(rpm, canais) if estado != "tomado" and medida else None, "estado": estado,
+                           "procura": m["maior"] >= PROCURA if medida else None,
+                           "copias": so("pegou"), "a_ver": so(A_VER), "nao_pegou": so("não pegou"),
+                           "outro_pais": com([c for c in copias if c.get("id") not in ids_tira])})
         if d.get("estado") and d["estado"] not in estados and all(paises_da_copia(c) for c in copias):
             prob.append(f'{l}: "{d["estado"]}" não bate com o país das cópias citadas' +
                         ("" if copias else ': cite em "copias" o vídeo com o título traduzido e o país dele'))
@@ -1775,9 +1849,11 @@ def conferir_paises(idiomas: dict, paises: dict) -> dict:
                 prob.append(f'"{l}" é um país; a decisão é por língua: ponha em "{lingua_base(l)}", com o "pais" em cada cópia')
             else:
                 avis.append(f"{l}: fora das línguas desta rodada; ignorado")
-    ranking = sorted(linhas, key=lambda x: (x["estado"] == "tomado", -(x["pontos"] or 0), x["pos"]))
+    ordem = {"livre": 0, A_VER: 1, "tomado": 2}
+    ranking = sorted(linhas, key=lambda x: (ordem[x["estado"]], x["procura"] is not True, -(x["pontos"] or 0), x["pos"]))
     return {"ok": not prob, "problemas": prob, "avisos": avis, "ranking": ranking, "linguas": linguas,
-            "livres": sum(x["estado"] == "livre" for x in linhas), "nao_medido": NAO_MEDIDO_PAISES}
+            "livres": sum(x["estado"] == "livre" for x in linhas), "a_ver": sum(x["estado"] == A_VER for x in linhas),
+            "nao_medido": NAO_MEDIDO_PAISES}
 
 
 def link(vid: str) -> str:
@@ -1791,30 +1867,43 @@ def relatorio_paises(hit: dict, idiomas: dict, r: dict, hoje: str) -> str:
     cita = lambda cs: ", ".join(f"[{c['id']}]({link(c['id'])})" for c in cs)
     nome = lambda c: ", ".join(c["pais"]) if isinstance(c.get("pais"), list) else c.get("pais") or "?"
     cita_outros = lambda cs: "; ".join(f"{p}: {cita([c for c in cs if nome(c) == p])}" for p in dict.fromkeys(map(nome, cs)))
+    dias = lambda c: f"em {c['idade']} dia(s)" if c.get("idade") is not None else "sem a data"
+    cita_idade = lambda cs: ", ".join(f"[{c['id']}]({link(c['id'])}), {k(c['views'])} views {dias(c)}" for c in cs)
     partes = [f"# Países: {hit['titulo']}", "",
               f"[{hit['titulo']}]({link(hit['id'])}) · {hit.get('canal') or '?'} · {k(hit.get('views'))} views · publicado em {data}"
               f" · áudio: {hit.get('lingua') or '?'}" + (f" · fala de: {hit['pais']}" if hit.get("pais") else ""), "",
               f"Conferido em {hoje}: as buscas são do código (janela: {idiomas['janela']}, {idiomas['top']} resultados por busca), "
               "cada ≈ foi decidido pelo agente `paises`, com o país de que cada cópia fala, e o código conferiu as decisões. "
-              "Conta o país, não só a língua: 🔴 já fizeram a versão deste país (ou uma que não fala de país nenhum); 🟡 livre, "
-              "mas há cópia na língua sobre outro país (o dono decide); 🟢 livre. O título de cada país foi buscado; as buscas "
-              "do tema, uma vez por língua, só onde há país livre. Livre primeiro; entre os livres, a nota: o RPM dividido "
-              "pela concorrência, os canais do nicho na língua com vídeo do tema de mil views ou mais (sem canal, o RPM "
-              "inteiro; com 3, a metade; com 6, um terço). RPM em US$ por mil views, média de todos os nichos "
+              f"Conta o país, não só a língua, e só a cópia que pegou tira: 🔴 já fizeram a versão deste país (ou uma que não "
+              f"fala de país nenhum) e ela passou de {k(PEGOU)} views; 🟡 a ver: a cópia tem menos que isso e até {CEDO_DIAS} "
+              f"dias (ou sem a data), ainda não dá para saber, e o dono decide; 🟡 livre, mas há cópia na língua sobre outro "
+              f"país (o dono decide); 🟢 livre. A cópia com menos de {k(PEGOU)} views e mais de {CEDO_DIAS} dias não pegou: "
+              "não tira, e vai na linha do país. As views e a data de cada cópia pequena vêm da página do vídeo. O título de "
+              "cada país foi buscado; as buscas do tema, uma vez por língua, só onde o país não está tomado. Procura: com "
+              f"procura quando a língua tem um vídeo do tema de {k(PROCURA)} views ou mais; sem prova quando não tem (língua "
+              "sem concorrente pode ser língua sem público). Livre primeiro, e entre os livres os com procura; depois, a nota: "
+              "o RPM dividido pela concorrência, os canais do nicho na língua com vídeo do tema de mil views ou mais (sem "
+              "canal, o RPM inteiro; com 3, a metade; com 6, um terço). RPM em US$ por mil views, média de todos os nichos "
               "(`motor/garimpo/linguas.json`, com a fonte).", "",
-              "| # | País | Título traduzido | Título | Canais do nicho | RPM | Nota |", "|---|---|---|---|---|---|---|"]
+              "| # | País | Título traduzido | Título | Procura | Canais do nicho | RPM | Nota |", "|---|---|---|---|---|---|---|---|"]
     for i, x in enumerate(r["ranking"], 1):
         estado = (f"🔴 tomado: {cita(x['copias'])}" if x["estado"] == "tomado" else
+                  f"🟡 a ver, cópia nova ou sem a data: {cita_idade(x['a_ver'])}" if x["estado"] == A_VER else
                   f"🟡 livre, com cópia sobre outro país ({cita_outros(x['outro_pais'])})" if x["outro_pais"] else "🟢 livre")
+        if x["estado"] != "tomado" and x.get("nao_pegou"):
+            estado += f" · cópia que não pegou: {cita_idade(x['nao_pegou'])}"
+        procura = ("—" if x.get("procura") is None or x["estado"] == "tomado" else
+                   f"com procura (maior do tema: {k(x['maior'])})" if x["procura"] else f"sem prova (maior do tema: {k(x['maior'])})")
         canais = f"{x['canais_mil']} ({x['nota']}: {tema(x)})" if x["pontos"] is not None else "—"
-        partes.append(f"| {i} | {x['pais']} ({x['codigo']}) | {x['traduzido']} | {estado} | {canais} | {us(x['rpm'])} | "
+        partes.append(f"| {i} | {x['pais']} ({x['codigo']}) | {x['traduzido']} | {estado} | {procura} | {canais} | {us(x['rpm'])} | "
                       f"{us(x['pontos']) if x['pontos'] is not None else '—'} |")
     fala = lambda c: f"fala de: {nome(c)} · " if c.get("pais") else ""
     for titulo, chave in (("Cópias, com o país de cada uma", "copias"), ("Parecidos (≈) que o agente descartou", "descartados")):
         itens = [(l, c) for l, d in r["linguas"].items() for c in d[chave]]
         if itens:
             partes += ["", f"## {titulo}", ""]
-            partes += [f"- {l}: [{c['titulo']}]({link(c['id'])}) · {k(c['views'])} views · {c['canal'] or '?'} · {fala(c)}{c['motivo']}"
+            situ = lambda c: ("" if chave != "copias" else "pegou · " if c["situacao"] == "pegou" else f"{c['situacao']} ({dias(c)}) · ")
+            partes += [f"- {l}: [{c['titulo']}]({link(c['id'])}) · {k(c['views'])} views · {c['canal'] or '?'} · {fala(c)}{situ(c)}{c['motivo']}"
                        for l, c in itens]
     notas = [(l, d["nota"]) for l, d in r["linguas"].items() if d["nota"]]
     if notas:
@@ -1937,18 +2026,22 @@ def paises(args: list[str]) -> None:
     except json.JSONDecodeError as erro:
         print(f"\nO paises.json não é um JSON válido: {erro}")
         sys.exit(3)
+    if ler_copias(idiomas, decisoes):
+        gravar("idiomas.json", idiomas)
     r = conferir_paises(idiomas, decisoes)
     if r["ok"]:
         # 5. as buscas completas, uma vez por língua, no país livre de RPM maior: a concorrência do tema (e algum vídeo com
         # o título traduzido que a busca do título não trouxe: ele também precisa de decisão)
         medir: dict = {}
         for x in sorted(r["ranking"], key=lambda x: x["pos"]):
-            if x["estado"] == "livre" and x["etapa"] == 1:
+            if x["estado"] != "tomado" and x["etapa"] == 1:
                 medir.setdefault(x["lingua"], x["codigo"])
         livres = list(medir)
         if livres:
-            print(f"\nBuscas do tema em {len(livres)} língua(s) com país livre ({', '.join(livres)}); de 1 a 2 min por língua.", flush=True)
+            print(f"\nBuscas do tema em {len(livres)} língua(s) com país livre ou a ver ({', '.join(livres)}); de 1 a 2 min por língua.", flush=True)
             medir_paises(hit, buscas, janela, top, ordem, idiomas, gravar, list(medir.values()))
+            if ler_copias(idiomas, decisoes):
+                gravar("idiomas.json", idiomas)
             r = conferir_paises(idiomas, decisoes)
             if not r["ok"]:
                 print(f"\nAs buscas do tema trouxeram vídeos para decidir nos livres (a rodada é a mesma, {idiomas['rodada']}): "
@@ -1959,7 +2052,7 @@ def paises(args: list[str]) -> None:
                 sys.exit(3)
     hoje = date.today().isoformat()
     gravar("resultado.json", {"data": hoje, "hit": hit, "rodada": idiomas["rodada"],
-                              **{c: r[c] for c in ("ok", "problemas", "avisos", "livres", "linguas", "nao_medido")},
+                              **{c: r[c] for c in ("ok", "problemas", "avisos", "livres", "a_ver", "linguas", "nao_medido")},
                               "ranking": [{c: v for c, v in x.items() if c != "buscas"} for x in r["ranking"]]})
     for a in r["avisos"]:
         print(f"aviso: {a}")
@@ -1971,18 +2064,20 @@ def paises(args: list[str]) -> None:
         lista_para_decidir(idiomas)
         sys.exit(3)
     (pasta / "paises.md").write_text(relatorio_paises(hit, idiomas, r, hoje), encoding="utf-8")
-    print("\n # país                        título   canais do nicho   RPM    nota")
+    print("\n # país                        título   procura      canais do nicho   RPM    nota")
     for i, x in enumerate(r["ranking"], 1):
         livre = x["pontos"] is not None
         canais = f"{x['canais_mil']} ({x['nota']})" if livre else "—"
-        copias = " ".join(link(c["id"]) for c in x["copias"])
-        outras = " ".join(link(c["id"]) for c in x["outro_pais"])
-        fim = copias or (f"cópia sobre outro país: {outras}" if outras else "")
-        print(f"{i:>2} {x['pais'] + ' (' + x['codigo'] + ')':<27} {x['estado']:<8} {canais:<17} {us(x['rpm']):>5}  "
+        procura = "—" if x.get("procura") is None or not livre else "com procura" if x["procura"] else "sem prova"
+        lista = lambda cs: " ".join(link(c["id"]) for c in cs)
+        fim = "; ".join(f"{nome}: {lista(x[c])}" for nome, c in (("cópia", "copias"), ("cópia nova", "a_ver"),
+                        ("não pegou", "nao_pegou"), ("cópia sobre outro país", "outro_pais")) if x.get(c))
+        print(f"{i:>2} {x['pais'] + ' (' + x['codigo'] + ')':<27} {x['estado']:<8} {procura:<12} {canais:<17} {us(x['rpm']):>5}  "
               f"{us(x['pontos']) if livre else '—':>5}  {fim}")
-    print(f"\nConferido: {r['livres']} de {len(r['ranking'])} país(es) livre(s). Tabela e links: {pasta / 'paises.md'}")
+    print(f"\nConferido: {r['livres']} de {len(r['ranking'])} país(es) livre(s)" + (f" e {r['a_ver']} a ver (cópia nova: o dono decide)"
+          if r["a_ver"] else "") + f". Tabela e links: {pasta / 'paises.md'}")
     print(f"Não medido: {'; '.join(r['nao_medido'])}.")
-    sys.exit(0 if r["livres"] else 1)
+    sys.exit(0 if r["livres"] or r["a_ver"] else 1)
 
 
 if __name__ == "__main__":
