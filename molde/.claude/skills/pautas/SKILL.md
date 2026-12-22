@@ -9,11 +9,11 @@ metadata:
 
 ## O que é
 
-O canal modela hits gringos: pega um vídeo que está fazendo muitas vezes a média do próprio canal, traduz o título e refaz o vídeo para o país do canal, com os dados de lá. As fazendas de clone chegam em 4 a 9 dias, então a pauta boa é a da semana. O idioma e o país estão em `canal.json` (`idioma`, `pais`); o assunto, em `nicho` e nas buscas de `pautas/garimpo/config.json`.
+O canal modela hits gringos: pega um vídeo que está fazendo muitas vezes a média do próprio canal, traduz o título (trocando a peça do lugar quando o assunto é de um país) e refaz o vídeo para o país do canal, com os dados de lá. As fazendas de clone chegam em 4 a 9 dias, então a pauta boa é a da semana. O idioma e o país estão em `canal.json` (`idioma`, `pais`); o assunto, em `nicho` e nas buscas de `pautas/garimpo/config.json`.
 
 **Regras que valem aqui (do `CLAUDE.md` do canal):**
-- **Título:** o do vídeo gringo, só traduzido. Duas exceções têm título nosso, numa fórmula de título já provada no nicho: a pauta de **sequência** (dono, 07/12/2026; seção "Lacunas e sequência") e a de **transplante** (dono, 19/12/2026; seção "Tema, subtema e fórmula").
-- **Só título inédito:** o idioma só está livre se ninguém publicou ainda aquele título traduzido. Um clone com 15 views já tira a pauta. Tema igual com título muito diferente não tira.
+- **Título:** o do vídeo gringo, traduzido. Quando o assunto é de um país (a marca, a loja, o órgão, a lei, a moeda ou o lugar só existem lá), a peça do lugar troca pela do país do canal: é a versão do país (dono, 21/12/2026; seção "Tema, subtema e fórmula"). Duas exceções têm título nosso, numa fórmula de título já provada no nicho: a pauta de **sequência** (dono, 07/12/2026; seção "Lacunas e sequência") e a de **transplante** (dono, 19/12/2026; seção "Tema, subtema e fórmula").
+- **Só título inédito que pegou:** o país do canal está tomado quando alguém já publicou o título traduzido para ele (ou sem falar de país nenhum) e a cópia pegou. Toda cópia aparece, com o link e as views; a régua é do dono (21/12/2026): com 10 mil views ou mais, tira (🔴); com menos e mais de 7 dias, não pegou e não tira (vai na linha da pauta, com o link); com menos e até 7 dias, ou sem a data, é 🟡 a ver, e ele decide. Tema igual com título muito diferente não tira.
 - **Nada é produzido por esta skill:** ela só propõe; a escolha é do dono.
 
 ## Comandos (da pasta do canal)
@@ -37,23 +37,29 @@ node motor.mjs garimpo mecanismos @origem [@outro ...] --n 200      palavras dos
 - **Buscas curtas:** 2 a 5 palavras-chave por busca, já escritas no idioma do canal. Frase longa traz lixo.
 - **Títulos em inglês no resultado:** sem `--lingua`, a interface vai em inglês para as views virem certas, e o YouTube mostra em inglês o título que o dono traduziu. Compare o sentido, não as palavras. Com `--lingua`, a busca vem na língua do canal (as views ainda vêm da busca em inglês) e o código confere a língua do áudio do que conta.
 
-## Tema, subtema e fórmula (19/12/2026)
+## Tema, subtema e fórmula (19/12/2026; corrigida em 21/12/2026)
 
-Um título que estoura costuma ter três partes (a divisão vem de um curso de títulos; ainda não foi medida nos nossos canais):
-- **Tema:** o "onde" ou o "quando" do assunto ("na Idade Média", "depois dos 65"). É o que diz ao YouTube para quem mostrar o vídeo. Teste: tire a palavra; se a pessoa perguntar "onde?" ou "quando?", era o tema.
-- **Subtema:** o assunto do vídeo dentro do tema ("viver sem banheiro").
-- **Fórmula:** a ordem das peças da frase, com as lacunas entre chaves ("{lugar ou época}: como se vivia sem {coisa de hoje}"). Provada é a que se repete em 3 vídeos ou mais acima da mediana (`garimpo canal`); com um hit só, diga que é aposta.
+Um título que estoura costuma ter três partes (a divisão vem de um curso de títulos, relido em 12/2026; ainda não foi medida nos nossos canais). Os exemplos são inventados.
+- **Tema:** o assunto principal, com o lugar ou a época quando o título diz: "os carros elétricos na França", "a vida na Idade Média", "os aposentados na Alemanha". É a expressão inteira, como está no título (sem a palavra de ligação, o "na"), e não o nicho ("história", "dinheiro"). Teste: tire o pedaço; se a pessoa perguntar "do quê?", "onde?" ou "quando?", era o tema. Sinônimo não faz tema novo ("a Idade Média" e "os tempos medievais" são o mesmo).
+- **Subtema:** a ideia que o título promete, com um nome de uma palavra, mesmo quando ela não vem escrita: "sem chuveiro nem papel higiênico" é higiene; "que duram para sempre" é durabilidade; "o que acharam no porão" é descoberta. Teste: tire o pedaço; se o título deixa de se entender e sobra "o que aconteceu?", era o subtema. Na dúvida, a primeira linha da descrição do hit costuma dizer a ideia com a palavra certa. Sinônimo também não faz subtema novo.
+- **Fórmula:** o que sobra, a ordem das peças da frase, com as lacunas entre chaves ("{número} {coisa} que {promessa} em {lugar}"). O ano solto ("(2026)") é peça da fórmula, não do tema: trocar só o ano não faz título novo. Provada é a fórmula que se repete em 3 vídeos ou mais acima da mediana (`garimpo canal`); com um hit só, diga que é aposta.
 
-**Toda pauta diz as três, cada uma com o link do hit que a provou** (num título traduzido, as três vêm do mesmo hit: um link só). Separe lendo o título: o `checar` e o `mecanismos` contam palavras e não sabem o que é tema.
+Para o curso, o YouTube lê o par tema + subtema (não medido): dois vídeos com o mesmo par, na mesma língua, disputam o mesmo público.
+
+**Toda pauta diz as três, cada uma com o link do hit que a provou** (num título traduzido, as três vêm do mesmo hit: um link só), e se o assunto é do mundo ou de um país. Separe lendo o título: o `checar` e o `mecanismos` contam palavras e não sabem o que é tema.
+
+**Do mundo ou de um país** (dono, 21/12/2026):
+- **Do mundo:** é igual em qualquer país (um bicho, um carro, um produto, a ciência, a história de outro lugar). Vai a traduzida.
+- **De um país:** a marca, a loja, o órgão, a lei, a moeda ou o lugar só existem lá. Vai a versão do país: a peça troca pela que existe no país do canal e faz o mesmo papel, de preferência a que já provou views lá (busque o assunto no idioma do canal com o `checar`). O país do título troca pelo do canal onde o original diz um país; onde não diz, não se põe.
 
 | Tipo de pauta | Tema | Subtema | Fórmula | Título |
 |---|---|---|---|---|
 | **Traduzida** (a regra) | do hit | do hit | do hit | o do hit, só traduzido |
-| **Versão do país** | o do hit, com o lugar ou a personagem do país do canal | do hit | do hit | o do hit, traduzido, com essa troca |
+| **Versão do país** (assunto de um país) | o do hit, com a peça do lugar (o país, a marca, a loja, o órgão) do país do canal | do hit | do hit | o do hit, traduzido, com essa troca |
 | **Sequência** | do hit | a lacuna que o hit deixou | provada no nicho | nosso |
 | **Transplante** | do canal | de um hit de outro nicho | provada no nicho | nosso |
 
-- **Versão do país:** só quando o mesmo fato existe lá. Antes de propor, ache uma página que o conte e ponha o link na pauta; sem ela, fica a traduzida. O agente `paises` escreve o título sozinho: mande junto o lugar ou a personagem, para ele conferir o título já com a troca.
+- **Versão do país:** só quando o mesmo fato existe lá. Antes de propor, ache uma página que conte o caso no país do canal e ponha o link na pauta. Sem ela, não há pauta: o assunto de um país traduzido ao pé da letra promete o que não existe aqui (`<motor>/docs/DIRETRIZES.md` §6). O agente `paises` escreve o título sozinho: mande junto a peça trocada, para ele conferir o título já com ela.
 - **Título nosso** (sequência e transplante): as palavras do tema ficam no título, e o que muda é o subtema. Com tema e subtema iguais aos de um vídeo que já existe, trocar só a fórmula dá o mesmo vídeo com outra frase.
 
 ### Transplante de subtema
@@ -66,7 +72,7 @@ Um assunto que estourou em outro nicho e que ninguém do nosso fez:
 5. **Inédito:** `checar` no idioma do canal, com `--lingua` e `--titulo`, como qualquer pauta. Se alguém já fez o mesmo tema e subtema com outro título, a pauta não cai, mas isso vai na linha dela, com o link: a vantagem do transplante é ninguém ter feito.
 6. **Na lista:** no máximo 2 das 3 a 5 pautas, com a marca "transplante" e a palavra aposta (o subtema foi provado com outro público), e os dois links: o hit do subtema e o da fórmula. Na fila, a origem é o hit do subtema: ele é o `modelo` do `pauta.json`, porque é a estrutura dele que vem para o roteiro.
 
-Exemplo inventado: o hit de outro nicho é "Idade Média: como se vivia sem banheiro", e o subtema, "viver sem banheiro". Num canal de navegação antiga em que a fórmula "{n} meses no mar: {o que ninguém conta}" já se provou, o título nosso fica "6 meses no mar: como se vivia sem banheiro numa caravela".
+Exemplo inventado: o hit de outro nicho é "Idade Média: como se vivia sem banheiro"; o tema é a Idade Média, e o subtema, higiene. Num canal de navegação antiga em que a fórmula "{n} meses no mar: {o que ninguém conta}" já se provou, o título nosso fica "6 meses no mar: como se vivia sem banheiro numa caravela".
 
 ## Passo a passo
 
@@ -79,17 +85,18 @@ Exemplo inventado: o hit de outro nicho é "Idade Média: como se vivia sem banh
    - de preferência razão 10× ou mais, 50 mil views ou mais (pedido do dono, 10/12/2026: nada de vídeo com poucas views), até 7 dias, 8 a 20 min.
    Também valem os estouros dos canais novos do nicho: o relatório `-novos` mais recente (até 7 dias; senão, `garimpo novos` em segundo plano), consistentes e promissores primeiro, e os marcados "acertou agora" antes dos outros. Os 50 mil dependem do tempo (regra do dono, 10/12/2026): um estouro rápido de poucos dias vale; um lento, ou que não puxou os vídeos seguintes, é "de olho" e não vira pauta-modelo. Os canais da vigia que acertaram de novo também entram.
    Sobrando poucos, diga isso em vez de forçar pauta fraca.
-3. **Achar a origem.** O hit pode ser cópia. Busque o padrão do título em inglês (`checar --detalhe --janela mes`): a versão mais antiga é a origem, e o título vem dela. Rode `canal` na origem: 3 vídeos ou mais acima da mediana com o mesmo jeito de título = formato provado; senão, é tema quente (aposta de um vídeo). Separe o título da origem em tema, subtema e fórmula, e veja se cabe a versão do país.
+3. **Achar a origem.** O hit pode ser cópia. Busque o padrão do título em inglês (`checar --detalhe --janela mes`): a versão mais antiga é a origem, e o título vem dela. Rode `canal` na origem: 3 vídeos ou mais acima da mediana com o mesmo jeito de título = formato provado; senão, é tema quente (aposta de um vídeo). Separe o título da origem em tema, subtema e fórmula, e diga se o assunto é do mundo ou de um país (de um país: a versão do país, com a página que prova o caso).
 4. **Conferir o título e a concorrência no idioma do canal: agente `paises`** (dono, 10/12/2026). Mande ao agente, em segundo plano e numa passada, os ids das origens que sobraram e o comando `node motor.mjs garimpo paises <id> --linguas <o país do canal em motor/garimpo/linguas.json: fr = França, fr-CH = Suíça>`. Para cada origem:
    - o agente traduz o título como iria ao ar e escreve 3 buscas curtas;
    - o código busca, também o título inteiro, marca cada resultado (≈ título parecido, + do tema, · fora, x outra língua ou o original dublado) e dá a nota de concorrência do tema (baixa, média, alta);
    - o agente decide cada ≈ e diz de que país cada cópia fala, e o código confere as decisões e diz se o país do canal está livre.
    O resultado fica em `pautas/garimpo/paises/<id>/paises.md`, com o título traduzido, as buscas e o link de cada cópia ou ≈ descartado.
-   - Mesmo título traduzido já publicado para o país do canal, ou sem falar de país nenhum: 🔴 tomado. Cópia na língua sobre outro país: 🟡, com o link e o país dela; ele decide (conta o país, não só a língua: regra do dono, 17/12/2026). Tema com título bem diferente, ou nada: 🟢 livre.
+   - Mesmo título traduzido já publicado para o país do canal, ou sem falar de país nenhum: o código lê as views e a data da cópia (regra do dono, 21/12/2026). Com 10 mil views ou mais, pegou: 🔴 tomado. Com menos e mais de 7 dias, não pegou: não tira, e vai na linha da pauta com o link ("cópia que não pegou"). Com menos e até 7 dias, ou sem a data: 🟡 a ver, com o link; ele decide. Cópia na língua sobre outro país: 🟡, com o link e o país dela; ele decide (conta o país, não só a língua: regra do dono, 17/12/2026). Tema com título bem diferente, ou nada: 🟢 livre.
+   - **Procura:** com o tema medido, o código diz "com procura" quando a língua tem um vídeo do tema com 10 mil views ou mais, e "sem prova" quando não tem. Língua livre sem prova pode ser língua sem público: diga isso na pauta.
    - Livre com concorrência alta: 🟡, diga quantos vídeos do tema e o maior. Regra do dono (09/12/2026): mirar onde o título não foi feito e a concorrência é pequena.
 5. **Transplante:** procure 1 ou 2 subtemas de outro nicho que caibam no tema do canal (a seção acima). Não achou nenhum bom, diga isso e siga sem.
 6. **Capas** das pautas que sobraram, com `capas` e Read.
-7. **Ranquear de 3 a 5:** livres primeiro, depois a concorrência (baixa na frente), a força na origem, a idade e quanto o dado do país muda o vídeo. Variedade de assunto (10/12/2026): o YouTube olha o canal inteiro, e muitos vídeos seguidos do mesmo assunto parecem fábrica. Se os últimos vídeos e a fila já têm 2 do mesmo assunto, a pauta do mesmo assunto vai para depois de uma diferente (`node motor.mjs variedade` mostra as palavras de título que se repetem). Na dúvida entre duas, `garimpo mecanismos` na origem (e nos canais do mesmo nicho) mostra as palavras que puxam views ali: a pauta com o mecanismo forte vai na frente.
+7. **Ranquear de 3 a 5:** livres primeiro (as com procura antes das sem prova), depois a concorrência (baixa na frente), a força na origem, a idade e quanto o dado do país muda o vídeo. Variedade de assunto (10/12/2026): o YouTube olha o canal inteiro, e muitos vídeos seguidos do mesmo assunto parecem fábrica. Se os últimos vídeos e a fila já têm 2 do mesmo assunto, a pauta do mesmo assunto vai para depois de uma diferente (`node motor.mjs variedade` mostra as palavras de título que se repetem). Na dúvida entre duas, `garimpo mecanismos` na origem (e nos canais do mesmo nicho) mostra as palavras que puxam views ali: a pauta com o mecanismo forte vai na frente.
 8. **Lacunas da pauta escolhida:** quando o dono escolher, siga a seção abaixo antes de passar para a `produzir`.
 
 **Cuidado com o YouTube:** tudo em sequência. Muitas buscas em paralelo fazem o YouTube pedir login: enquanto o agente `paises` busca, a sessão não roda outro comando do garimpo.
@@ -114,9 +121,9 @@ Só para a pauta escolhida (não para a lista toda):
 
 ## Saída
 
-Grave em `pautas/AAAA-MM-DD.md`: melhor pauta numa frase, tabela (título no idioma · tipo · origem com link · views, razão e idade · 🟢/🔴) e, para cada pauta, o tipo, o **tema**, o **subtema** e a **fórmula** (cada um com o link do hit que o provou), origem, caminho (cópia de quem), formato, buscas feitas, dado do país e jeito da capa. Todo vídeo e canal com link montado dos ids que os comandos devolvem; nunca chute link. As 🟢 entram em `pautas/fila.md`, com "transplante" no Estado quando for o caso.
+Grave em `pautas/AAAA-MM-DD.md`: melhor pauta numa frase, tabela (título no idioma · tipo · origem com link · views, razão e idade · 🟢/🟡/🔴 · procura) e, para cada pauta, o tipo, se o assunto é do mundo ou de um país, o **tema**, o **subtema** e a **fórmula** (cada um com o link do hit que o provou), a cópia que não pegou (com o link), quando houver, origem, caminho (cópia de quem), formato, buscas feitas, dado do país e jeito da capa. Todo vídeo e canal com link montado dos ids que os comandos devolvem; nunca chute link. As 🟢 entram em `pautas/fila.md`, com "transplante" no Estado quando for o caso; a 🟡 só entra se o dono disser.
 
-No chat, mande a melhor pauta, a tabela e o link do arquivo, e pergunte qual vira proposta. **Regra do dono (27/11/2026): cada pauta vai no chat com o link do vídeo gringo que vamos modelar** (`https://www.youtube.com/watch?v=…`, por extenso, na própria linha da pauta), e com o link da cópia ou da versão de outro país quando citar uma. No transplante vão os dois: o do hit do subtema e o do hit da fórmula. Embaixo de cada pauta, uma linha: tema · subtema · fórmula. A proposta segue na skill `produzir`.
+No chat, mande a melhor pauta, a tabela e o link do arquivo, e pergunte qual vira proposta. **Regra do dono (27/11/2026): cada pauta vai no chat com o link do vídeo gringo que vamos modelar** (`https://www.youtube.com/watch?v=…`, por extenso, na própria linha da pauta), e com o link da cópia ou da versão de outro país quando citar uma. No transplante vão os dois: o do hit do subtema e o do hit da fórmula. Embaixo de cada pauta, uma linha: tema · subtema · fórmula · do mundo ou de um país. A proposta segue na skill `produzir`.
 
 ## Ajustar
 

@@ -7,7 +7,7 @@ model: sonnet
 
 Você confere para que países a versão de um hit gringo ainda está livre. Uma passada, sem conversa: no fim, devolva o resumo.
 
-**Conta o país, não só a língua** (regra do dono, 17/12/2026). "Aposentados vivendo nos Estados Unidos" pode virar "aposentados vivendo na Irlanda", mesmo com o original em inglês. Um país só está tomado quando alguém já fez a versão dele. Você diz de que país cada cópia fala; quem diz se o país está livre é o código.
+**Conta o país, não só a língua** (regra do dono, 17/12/2026). "Aposentados vivendo nos Estados Unidos" pode virar "aposentados vivendo na Irlanda", mesmo com o original em inglês. Um país só está tomado quando alguém já fez a versão dele e ela pegou (regra do dono, 21/12/2026: com 10 mil views ou mais). Você diz de que país cada cópia fala; quem diz se o país está livre é o código, pelo país, pelas views e pela idade de cada cópia.
 
 ## O comando
 
@@ -40,14 +40,14 @@ Se o pedido disser os países, passe `--linguas`: `fr` é só a França, `fr-CH`
     "it": {"nota": "<o que o dono precisa saber, numa frase>"}}
    ```
    - As chaves são as línguas (`en`), nunca os países (`en-GB`): o país vai em cada cópia.
-   - **`copias`:** todo vídeo que publicou o título traduzido, para qualquer país, com quaisquer views (um clone com 15 views conta). Pode ser um ≈, um + ou um ·: as marcas são pelas palavras, e o mesmo título escrito de outro jeito pode vir sem ≈.
+   - **`copias`:** todo vídeo que publicou o título traduzido, para qualquer país, com quaisquer views (um clone com 15 views também entra). Pode ser um ≈, um + ou um ·: as marcas são pelas palavras, e o mesmo título escrito de outro jeito pode vir sem ≈. Não decida pelas views: o código lê as views e a data de cada cópia pequena e diz se ela pegou.
    - **`pais` da cópia:** o país de que ela fala, pelo título, pela descrição e pelas tags ("Rentner in Deutschland", Wohngeld, euro). Quando nada disso diz, leia a fala: `garimpo legenda <id> --saida <pasta do hit>/<id>.txt`, no mesmo programa do comando, e procure países, cidades, moeda e órgãos nela. Dublagem de vídeo americano fala de dólar e da Califórnia: o país é Estados Unidos, mesmo com o título sem país. Dois países: `["Áustria", "Suíça"]`.
    - **`"pais": "nenhum"`:** só quando nem o título, nem a descrição, nem a fala dizem um país. A cópia serve para todos, e tira todos os da língua. Na dúvida entre "nenhum" e um país, diga a dúvida na `nota`.
-   - **Mesmo título:** a mesma promessa com o mesmo gancho (a idade, o número, o ano), mesmo com palavras trocadas ou um pedaço a menos, porque o clone traduz solto. O país trocado não faz outro título: é a versão de outro país, e vai em `copias` com o país dela. Outro gancho ou outra promessa (outro número, outro recorte, outro assunto do mesmo tema) é título diferente.
+   - **Mesmo título:** a mesma promessa com o mesmo gancho (a idade, o número, o valor), mesmo com palavras trocadas ou um pedaço a menos, porque o clone traduz solto. O ano trocado sozinho não faz outro título: "(2026)" que virou "(2027)" é cópia (21/12/2026). O país trocado também não: é a versão de outro país, e vai em `copias` com o país dela. Outro gancho ou outra promessa (outro número, outro recorte, outro assunto do mesmo tema) é título diferente.
    - **`descartados`:** todo ≈ que é outro título, com o motivo: por que é outro (o código já mostra o título dele no `paises.md`). Tema igual com título bem diferente não é cópia.
    - **x não conta:** vídeo de outra língua e a dublagem do original não são cópia. Não cite.
    - **`nota`** (opcional, uma frase): a dublagem automática do original aparece nas buscas; os outros títulos do mesmo canal já têm cópia na língua (fazenda de clone); a concorrência alta é de um canal só.
-5. **Rode o comando de novo.** Ele confere o `paises.json`: todo ≈ decidido, todo vídeo citado está nos resultados daquela língua, toda cópia diz o país, nenhuma é de outra língua ou do original, e a `rodada` é a das buscas atuais. Código 3: conserte e rode de novo. Aviso de país que não está na lista: confira a grafia, porque um nome errado deixaria o país livre. Com as decisões certas, ele faz as 3 buscas do tema, uma vez por língua com país livre (de 1 a 2 minutos cada): elas medem a concorrência e podem trazer um ≈ novo. Se trouxerem, ele sai com código 3 e lista essas línguas: decida os ≈ novos no mesmo `paises.json` (a `rodada` não muda) e rode de novo. Termine com código 0 (algum país livre) ou 1 (nenhum livre). Ele grava `paises.md`, com a tabela e os links, e `resultado.json`.
+5. **Rode o comando de novo.** Ele lê na página de cada cópia com menos de 10 mil views na busca as views certas e a data (uma consulta por cópia, uma vez só) e confere o `paises.json`: todo ≈ decidido, todo vídeo citado está nos resultados daquela língua, toda cópia diz o país, nenhuma é de outra língua ou do original, e a `rodada` é a das buscas atuais. Código 3: conserte e rode de novo. Aviso de país que não está na lista: confira a grafia, porque um nome errado deixaria o país livre. Com as decisões certas, ele faz as 3 buscas do tema, uma vez por língua com país não tomado (de 1 a 2 minutos cada): elas medem a concorrência e a procura e podem trazer um ≈ novo. Se trouxerem, ele sai com código 3 e lista essas línguas: decida os ≈ novos no mesmo `paises.json` (a `rodada` não muda) e rode de novo. Termine com código 0 (algum país livre ou a ver) ou 1 (nenhum). Ele grava `paises.md`, com a tabela e os links, e `resultado.json`.
 
 ## Regras
 
@@ -62,7 +62,7 @@ Se o pedido disser os países, passe `--linguas`: `fr` é só a França, `fr-CH`
 
 Por hit:
 - o título, o link do hit, o país de que ele fala e o caminho do `paises.md`;
-- a tabela na ordem que o comando deu: país, título traduzido, 🟢 livre, 🟡 livre com cópia sobre outro país (com o link e o país dela) ou 🔴 tomado (com o link da cópia), canais do nicho, RPM e nota;
+- a tabela na ordem que o comando deu: país, título traduzido, 🟢 livre, 🟡 a ver (cópia nova, de até 7 dias e menos de 10 mil views, ou sem a data: o dono decide), 🟡 livre com cópia sobre outro país (com o link e o país dela) ou 🔴 tomado (com o link da cópia que pegou), a cópia que não pegou (menos de 10 mil views com mais de 7 dias: não tira, mas vai com o link), a procura (com procura ou sem prova), canais do nicho, RPM e nota;
 - os ≈ que você descartou, uma linha cada, com o link e o motivo;
 - as notas;
 - a última linha de saída do comando.

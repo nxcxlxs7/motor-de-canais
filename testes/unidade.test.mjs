@@ -255,11 +255,11 @@ r["ruins"] = [len(p), len(a), any(x.startswith("de: falta") for x in p), any("in
 # a rodada muda quando muda uma busca
 outra = json.loads(json.dumps(boas)); outra["fr"]["buscas"][2] = "stock concession"
 r["rodada"] = [g.rodada_de(hit, boas, "ano", 8) == g.rodada_de(hit, json.loads(json.dumps(boas)), "ano", 8), g.rodada_de(hit, boas, "ano", 8) == g.rodada_de(hit, outra, "ano", 8)]
-res = lambda *xs: [{"id": i, "titulo": t, "views": 10, "canal": "c", "marca": m, "obs": o} for i, t, m, o in xs]
+res = lambda *xs: [{"id": i, "titulo": t, "views": (v[0] if v else 10), "canal": "c", "marca": m, "obs": o} for i, t, m, o, *v in xs]
 base = {"nota": "baixa", "tema": 1, "mil": 0, "maior": 10, "soma": 10, "canais": 1, "buscas": ["x"]}
 idiomas = {"rodada": "R1", "janela": "ano", "top": 8, "linguas": [
   {**base, "codigo": "de", "nome": "alemão", "pais": "Alemanha", "pos": 0, "traduzido": "Warum niemand diese Autos kauft", "nota": "alta", "canais_mil": 6,
-   "resultados": res(("d1", "Warum niemand diese Autos kauft", "≈", ""), ("d2", "Autos im Ausland", "+", ""), ("d3", "Why Nobody Buys", "x", "áudio em en"))},
+   "resultados": res(("d1", "Warum niemand diese Autos kauft", "≈", "", 20000), ("d2", "Autos im Ausland", "+", ""), ("d3", "Why Nobody Buys", "x", "áudio em en"))},
   {**base, "codigo": "fr", "nome": "francês", "pais": "França", "pos": 1, "traduzido": "Pourquoi personne n'achète ces voitures",
    "resultados": res(("f1", "Pourquoi personne n'achète la Twingo", "≈", ""), ("f2", "Le parking des voitures invendues", "+", ""))}]}
 certo = {"rodada": "R1", "de": {"copias": [{"id": "d1", "pais": "Alemanha", "motivo": "mesmo título traduzido"}]},
@@ -280,7 +280,35 @@ ambos = {"rodada": "R1", "de": {"descartados": [{"id": "d1", "motivo": "outro t�
 c = g.conferir_paises(idiomas, ambos)
 r["ordem"] = [x["codigo"] for x in c["ranking"]]
 r["md"] = "| 1 | França (fr) |" in g.relatorio_paises(hit, idiomas, c, "2026-12-10")
-print(json.dumps(r))
+# a cópia que não pegou (regra do dono, 21/12/2026): com menos de 10 mil views e mais de 7 dias, não tira; até 7 dias, ou
+# sem a data, é "a ver" (o dono decide); com 10 mil, tira
+def regua(views, data):
+    ids = json.loads(json.dumps(idiomas))
+    ids["data"] = "2026-12-20T10:00:00"
+    for rr in ids["linguas"][0]["resultados"]:
+        if rr["id"] == "d1":
+            rr.update({"views": views, "data": data})
+    c = g.conferir_paises(ids, certo)
+    de = next(x for x in c["ranking"] if x["codigo"] == "de")
+    return [de["estado"], len(de["nao_pegou"]), len(de["a_ver"]), de["pontos"] is not None, c["livres"], c["a_ver"]], g.relatorio_paises(hit, ids, c, "2026-12-20")
+(r["velha"], md), (r["nova"], md2), (r["sem_data"], _), (r["pegou"], _) = regua(300, "20261201"), regua(300, "20261216"), regua(300, None), regua(10000, "20261216")
+r["md_regua"] = ["cópia que não pegou: [d1]" in md, "300 views em 19 dia(s)" in md, "🟡 a ver, cópia nova ou sem a data: [d1]" in md2]
+# as views e a data das cópias pequenas vêm da página do vídeo, uma vez só (fica no idiomas.json, com o dia)
+lidos = []
+g.ficha = lambda v: lidos.append(v) or {"views": 300, "data": "20261201"}
+ids = json.loads(json.dumps(idiomas))
+ids["linguas"][0]["resultados"][0]["views"] = 500
+copia = {"de": {"copias": [{"id": "d1", "pais": "Alemanha"}]}}
+r["ler"] = [g.ler_copias(ids, copia), g.ler_copias(ids, copia), lidos, {k: ids["linguas"][0]["resultados"][0].get(k) for k in ("views", "data")},
+            "lido" in ids["linguas"][0]["resultados"][1], g.ler_copias(json.loads(json.dumps(idiomas)), copia)]
+# a procura: com um vídeo do tema de 10 mil views ou mais na língua, o livre com procura vem antes do sem prova, mesmo com a nota menor
+ids = json.loads(json.dumps(idiomas))
+ids["linguas"][0]["maior"] = 52000
+c = g.conferir_paises(ids, ambos)
+r["procura"] = [[x["codigo"], x["procura"]] for x in c["ranking"]]
+md = g.relatorio_paises(hit, ids, c, "2026-12-10")
+r["md_procura"] = ["com procura (maior do tema: 52 mil)" in md, "sem prova (maior do tema: 10)" in md]
+print(json.dumps(r, ensure_ascii=False))
 `;
   const r = JSON.parse(execFileSync(python(), ['-I', '-c', codigo, path.join(MOTOR, 'motor', 'py')], {encoding: 'utf-8'}));
   assert.deepEqual(r.boas, [[], []]);
@@ -291,6 +319,16 @@ print(json.dumps(r))
   assert.deepEqual(r.estado, [true, true]);
   assert.deepEqual(r.ordem, ['fr', 'de']);
   assert.equal(r.md, true);
+  // a cópia de 300 views: com 19 dias não pegou (o país fica livre); com 4 dias, ou sem a data, é "a ver"; com 10 mil, tira
+  assert.deepEqual(r.velha, ['livre', 1, 0, true, 2, 0]);
+  assert.deepEqual(r.nova, ['a ver', 0, 1, true, 1, 1]);
+  assert.deepEqual(r.sem_data, ['a ver', 0, 1, true, 1, 1]);
+  assert.deepEqual(r.pegou, ['tomado', 0, 0, false, 1, 0]);
+  assert.deepEqual(r.md_regua, [true, true, true]);
+  // só a cópia citada com menos de 10 mil views é lida, e uma vez só; a de 20 mil não
+  assert.deepEqual(r.ler, [true, false, ['d1'], {views: 300, data: '20261201'}, false, false]);
+  assert.deepEqual(r.procura, [['de', true], ['fr', false]]);
+  assert.deepEqual(r.md_procura, [true, true]);
 });
 
 test('garimpo paises: conta o país, não só a língua (a versão da Áustria não tira a Alemanha), sem rede', async () => {
@@ -320,7 +358,7 @@ r["titulos"] = [g.validar_buscas(h3, dois)[0], g.validar_buscas(h3, {"de": {"tit
 chamadas = []
 def falso(buscas, janela, top, original, detalhe, cache, lingua=None, titulo=None, titulo_original=None, so_titulo=False):
     chamadas.append([lingua, titulo, so_titulo])
-    return [{"id": "v1", "title": titulo, "view_count": 50, "channel": "c", "channel_id": "UC1"}], {"v1": ("≈", "")}
+    return [{"id": "v1", "title": titulo, "view_count": 50000, "channel": "c", "channel_id": "UC1"}], {"v1": ("≈", "")}
 g.pesquisar, g.sobre, g.PAUSA = falso, (lambda v: "Rentner in Österreich"), 0
 def medir(titulo):
     chamadas.clear()
@@ -452,6 +490,7 @@ def falso(buscas, janela, top, original, detalhe, cache, lingua=None, titulo=Non
         marcas[lingua + "2"] = ("≈", "")
     return ents, marcas
 g.pesquisar, g.sobre = falso, (lambda v: "")
+g.ficha = lambda v: {"views": 20000, "data": "20261201"}  # a página do vídeo: as cópias pequenas da busca pegaram
 def rodar():  # a saída do comando fica guardada, fora do JSON do teste
     try:
         with contextlib.redirect_stdout(io.StringIO()):
