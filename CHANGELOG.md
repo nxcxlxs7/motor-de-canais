@@ -4,6 +4,19 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.29 (24/12/2026)
+
+Decisão do dono depois de um estudo de títulos: na versão do país, a peça do lugar já trocava no título, e nada mandava trocar na capa.
+
+**Para o dono do canal**
+- **A capa também troca a peça do país.** Quando o assunto é de um país, a marca, a loja, a placa, o dinheiro e o texto que só existem no país do modelo viram os do país do canal, como no título. Da capa do modelo fica a ideia (a composição, a expressão, a seta), nunca a imagem. A capa só mostra do caso o que a página que o prova diz. Assunto do mundo não muda.
+- **Onde aparece:** a pauta diz a peça que sai e a que entra, a proposta mostra a capa já com a troca, e a entrega da capa diz o que trocou.
+- **O que não é medido:** nenhum comando sabe o que a imagem mostra; a troca se confere olhando a folha da capa. E nos casos do estudo em que a versão do país rendeu, título e capa trocaram juntos: não dá para dizer quanto foi da capa.
+- **Como pegar:** `node motor.mjs atualizar --aplicar` troca a `pautas`, a `produzir` e a `niche-bending` (se o canal não mexeu nelas). No `CLAUDE.md` do canal, ponha à mão a frase nova da regra "Capa", do `molde/CLAUDE.md`. Nada muda nas capas prontas.
+
+**Para quem mexe no motor**
+- Só texto: as três skills, o `molde/CLAUDE.md` e uma nota em `docs/CAPA.md`.
+
 ## 0.2.28 (23/12/2026)
 
 Pedido do dono: usar o mesmo canal em dois computadores.
