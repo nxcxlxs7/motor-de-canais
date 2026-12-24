@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Atalho do motor de canais para este canal. O motor fica em canal.json › motor.caminho.
+// Atalho do motor de canais para este canal. O motor fica em canal.json › motor.caminho;
+// se essa pasta não existir neste computador, vale a motor-de-canais ao lado da pasta do canal.
 //
 //   node motor.mjs <vídeo> [etapas]            o vídeo em videos/<vídeo>: narrar, trilha, compilar, contato, render, studio
 //   node motor.mjs marca [logo banner prancha] logo, banner e prancha em marca/ (a partir de canal.json)
@@ -40,9 +41,11 @@ import path from 'node:path';
 
 const AQUI = import.meta.dirname;
 const canal = JSON.parse(fs.readFileSync(path.join(AQUI, 'canal.json'), 'utf-8'));
-const MOTOR = canal.motor?.caminho;
-if (!MOTOR || !fs.existsSync(path.join(MOTOR, 'bin', 'motor.mjs'))) {
-  console.error(`Não achei o motor em "${MOTOR}". Ponha o caminho certo em canal.json › motor.caminho (a pasta onde está bin/motor.mjs).`);
+// O canal.json vai junto quando o canal é usado em dois computadores, e o caminho salvo só existe num deles (23/12/2026).
+const AO_LADO = path.join(path.dirname(AQUI), 'motor-de-canais');
+const MOTOR = [canal.motor?.caminho, AO_LADO].find((p) => p && fs.existsSync(path.join(p, 'bin', 'motor.mjs')));
+if (!MOTOR) {
+  console.error(`Não achei o motor em "${canal.motor?.caminho}" nem em "${AO_LADO}". Baixe o motor ao lado da pasta do canal ou ponha o caminho certo em canal.json › motor.caminho (a pasta onde está bin/motor.mjs).`);
   process.exit(1);
 }
 const py = process.platform === 'win32' ? path.join(MOTOR, '.venv', 'Scripts', 'python.exe') : path.join(MOTOR, '.venv', 'bin', 'python');

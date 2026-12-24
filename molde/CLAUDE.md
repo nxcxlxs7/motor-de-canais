@@ -2,7 +2,7 @@
 
 Canal em {{idioma}}. País: {{pais}}. Nicho: {{nicho}}. Modelo de origem: {{referencias}}. Criado em {{data}} pelo motor de canais.
 
-**Você está na pasta de um canal, não no motor.** O motor que narra, monta e renderiza fica em `{{motor}}` (`canal.json` › `motor.caminho`). Daqui, tudo passa pelo atalho `node motor.mjs …`. Não edite o motor desta pasta: se algo serviria para qualquer canal, anote em "Aprendizados" e avise o dono.
+**Você está na pasta de um canal, não no motor.** O motor que narra, monta e renderiza fica em `{{motor}}` (`canal.json` › `motor.caminho`; se essa pasta não existir neste computador, é a `motor-de-canais` ao lado da pasta do canal). Daqui, tudo passa pelo atalho `node motor.mjs …`. Não edite o motor desta pasta: se algo serviria para qualquer canal, anote em "Aprendizados" e avise o dono.
 
 ## Como trabalhar aqui
 

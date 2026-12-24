@@ -4,6 +4,17 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.28 (23/12/2026)
+
+Pedido do dono: usar o mesmo canal em dois computadores.
+
+**Para o dono do canal**
+- **O canal acha o motor em qualquer computador.** O `canal.json` guarda o caminho do motor no computador em que o canal nasceu. Se essa pasta não existir, o `node motor.mjs` usa agora a `motor-de-canais` ao lado da pasta do canal. Quando o caminho salvo existe, nada muda, e o `canal.json` não é reescrito a cada troca de computador.
+- **Como pegar:** `node motor.mjs atualizar --aplicar` troca o `motor.mjs`, a `produzir` e o agente `peca-nova` (se o canal não mexeu neles). Se o atalho antigo não achar o motor, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal> --aplicar`.
+
+**Para quem mexe no motor**
+- Teste novo: `testes/atalho.test.mjs`.
+
 ## 0.2.27 (22/12/2026)
 
 Pedido do dono depois de estudar um canal que cresceu mudando uma coisa por vez e lendo o resultado: o motor publicava e esquecia.

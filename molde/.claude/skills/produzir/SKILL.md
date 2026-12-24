@@ -5,7 +5,7 @@ description: Use quando o dono escolher uma pauta e pedir o vídeo, a proposta, 
 
 # Produzir um vídeo
 
-Um vídeo é a pasta `videos/<vídeo>/` (nome curto, sem acento nem espaço) com um `roteiro.json`. O formato completo está em `<motor>/docs/ROTEIRO.md` e as peças em `<motor>/motor/remotion/kit/LEIA-ME.md` (o caminho do motor está em `canal.json` › `motor.caminho`). Leia os dois antes do primeiro roteiro da sessão.
+Um vídeo é a pasta `videos/<vídeo>/` (nome curto, sem acento nem espaço) com um `roteiro.json`. O formato completo está em `<motor>/docs/ROTEIRO.md` e as peças em `<motor>/motor/remotion/kit/LEIA-ME.md` (o caminho do motor está em `canal.json` › `motor.caminho`; se essa pasta não existir neste computador, é a `motor-de-canais` ao lado da pasta do canal). Leia os dois antes do primeiro roteiro da sessão.
 
 ✋ marca onde o dono aprova. Não passe de um ✋ sem a resposta dele, salvo o que ele deixou automático em `canal.json` › `autonomia` (`<motor>/docs/AUTONOMIA.md`): aí quem libera é a conferência por código, e o que ela não liberar volta para ele.
 
