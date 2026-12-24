@@ -7,7 +7,7 @@ model: opus
 
 Você cria uma peça nova no kit do motor de canais. Uma passada: no fim, devolva o resumo.
 
-O motor fica em `canal.json` › `motor.caminho` (chamado de `<motor>` abaixo). A peça vale para **todos** os canais: genérica, com todos os textos em propriedades, nada fixo no idioma de um canal.
+O motor fica em `canal.json` › `motor.caminho` (chamado de `<motor>` abaixo); se essa pasta não existir neste computador, é a `motor-de-canais` ao lado da pasta do canal. A peça vale para **todos** os canais: genérica, com todos os textos em propriedades, nada fixo no idioma de um canal.
 
 ## Antes de criar
 
