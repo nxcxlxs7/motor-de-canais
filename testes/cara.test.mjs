@@ -147,6 +147,28 @@ test('cara: o novo-canal recusa a marca parecida e leva música, edição e mold
   assert.equal(fs.existsSync(path.join(canais, 'dois')), false);
 });
 
+test('cara: o novo-canal copia a música pronta para o canal; sem o arquivo, não cria', () => {
+  const pastaMarca = path.join(raiz, 'pronta');
+  const canais = path.join(raiz, 'canais-pronta');
+  fs.mkdirSync(path.join(pastaMarca, 'som'), {recursive: true});
+  fs.mkdirSync(canais, {recursive: true});
+  const marca = path.join(pastaMarca, 'marca.json');
+  fs.writeFileSync(marca, JSON.stringify({nome: 'Pronta', simbolo: {tipo: 'iniciais', texto: 'P'}, musica: {arquivo: 'som/calma.mp3', credito: 'teste'}}));
+  const criar = () => spawnSync(process.execPath, [path.join(MOTOR, 'bin/novo-canal.mjs'), path.join(canais, 'um'), '--nome', 'Pronta', '--idioma', 'sv-SE', '--marca', marca, '--sem-git'], {encoding: 'utf-8', env: {...process.env, MOTOR_CANAIS: canais}});
+  const falta = criar();
+  assert.equal(falta.status, 1);
+  assert.match(falta.stderr, /não achei a música som\/calma.mp3/);
+  assert.equal(fs.existsSync(path.join(canais, 'um')), false);
+  fs.writeFileSync(path.join(pastaMarca, 'som', 'calma.mp3'), 'x');
+  const r = criar();
+  assert.equal(r.status, 0, r.stderr);
+  const canal = JSON.parse(fs.readFileSync(path.join(canais, 'um', 'canal.json'), 'utf-8'));
+  assert.deepEqual(canal.musica, {arquivo: 'trilha/calma.mp3', credito: 'teste'});
+  assert.deepEqual([canal.musicaAbaixoDaVoz, canal.musicaForaDaVoz], [30, true]);
+  assert.ok(fs.existsSync(path.join(canais, 'um', 'trilha', 'calma.mp3')));
+  assert.equal(caraDe(canal).musica, 'calma');
+});
+
 test('música: a tabela, o tom e o andamento; cada música toca, no volume certo e diferente por vídeo', () => {
   const codigo = `
 import sys, json

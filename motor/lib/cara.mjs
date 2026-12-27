@@ -47,8 +47,15 @@ export const edicaoDoVideo = (canal, rot, avisos = []) => {
 /** O molde da marca (marca.molde), ou null se o canal não escolheu. */
 export const moldeDaMarca = (marca, avisos = []) => (marca?.molde ? limpar(MOLDES, marca.molde, 'marca.molde', avisos) : null);
 
-/** O nome da música: a chave "musica" do canal é um nome ou {nome, tom, andamento} (motor/py/musica.py confere o resto). */
-export const nomeDaMusica = (pedido) => (typeof pedido === 'string' ? pedido : pedido?.nome) ?? MUSICA_PADRAO;
+/** Os arquivos da música pronta do canal ({"arquivo": "x.mp3"} ou uma lista), ou []. */
+export const arquivosDaMusica = (pedido) => [pedido?.arquivo ?? []].flat();
+
+/** O nome da música: um nome, {nome, tom, andamento} ou {arquivo} (motor/py/musica.py confere o resto). */
+export const nomeDaMusica = (pedido) => {
+  if (typeof pedido === 'string') return pedido;
+  const [arq] = arquivosDaMusica(pedido);
+  return pedido?.nome ?? (arq ? path.parse(arq).name : MUSICA_PADRAO);
+};
 
 /**
  * Marca com "troca" os planos que começam junto com um bloco: é onde entra a transição do canal. `fundo` já em segundos.

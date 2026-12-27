@@ -4,7 +4,7 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
-## 0.2.29 (24/12/2026)
+## 0.2.30 (27/12/2026)
 
 Decisão do dono depois de um estudo de títulos: na versão do país, a peça do lugar já trocava no título, e nada mandava trocar na capa.
 
@@ -16,6 +16,19 @@ Decisão do dono depois de um estudo de títulos: na versão do país, a peça d
 
 **Para quem mexe no motor**
 - Só texto: as três skills, o `molde/CLAUDE.md` e uma nota em `docs/CAPA.md`.
+
+## 0.2.29 (27/12/2026)
+
+Pedido do dono: ao criar um canal, perguntar primeiro se a pessoa já tem voz e trilha; e o canal poder usar uma música pronta, sempre baixa.
+
+**Para quem cria um canal**
+- **A `criar-canal` pergunta antes de sugerir voz e trilha.** Quem já tem só diz quais são e preenche a chave do serviço. Quem não tem diz se quer paga (e recebe as opções) ou grátis (as vozes da Microsoft e as músicas do motor). Antes, ela gerava amostra da voz grátis e das músicas do motor sem perguntar.
+- **O canal pode tocar uma música pronta.** `"musica": {"arquivo": "trilha/calma.mp3", "credito": "…"}` no `canal.json`. Com uma lista de arquivos, cada vídeo toca 3 (`porVideo`), as menos usadas e sem as do vídeo anterior; o `trilha/uso.json` do canal guarda o rodízio. O motor emenda e repete a música até o fim do vídeo, e ela toca sempre a 30 dB ou mais da voz, fora da faixa da fala, mesmo que o número pedido seja menor. `docs/CARA.md`.
+- **Aviso de trilha alta.** Canal sem `musicaAbaixoDaVoz`, ou com menos de 30, recebe um aviso na etapa `trilha`. O som dele não muda.
+- Canal que já existe não muda; para usar, basta o `git pull` no motor.
+
+**Para quem mexe no motor**
+- `achar`, `rodizio` e `tocar_prontas` no `motor/py/musica.py`; `PRONTA_ABAIXO` lá e no `motor/lib/volume.mjs`; `arquivosDaMusica` no `motor/lib/cara.mjs`; o `novo-canal` copia o arquivo para `trilha/` do canal.
 
 ## 0.2.28 (23/12/2026)
 

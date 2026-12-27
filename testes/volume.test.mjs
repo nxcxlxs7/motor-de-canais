@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {test} from 'node:test';
 import {MOTOR, python} from '../motor/lib/caminhos.mjs';
-import {abaixoDaVoz, filtroFinal, medirLufs} from '../motor/lib/volume.mjs';
+import {abaixoDaVoz, filtroFinal, medirLufs, PRONTA_ABAIXO} from '../motor/lib/volume.mjs';
 
 // o GitHub não tem ffmpeg (o workflow só testa o motor, sem render): lá os testes com som são pulados
 const SEM_FFMPEG = spawnSync('ffmpeg', ['-version']).status !== 0 && 'sem ffmpeg nesta máquina';
@@ -19,6 +19,17 @@ test('volume: o roteiro troca a distância do canal; sem ela, o loudnorm de semp
   assert.equal(abaixoDaVoz({musicaAbaixoDaVoz: 30}, {}), 30);
   assert.equal(abaixoDaVoz({musicaAbaixoDaVoz: 30}, {musicaAbaixoDaVoz: 26}), 26);
   assert.match(filtroFinal('nada.wav', false), /^loudnorm=I=-14:/);
+});
+
+test('volume: a música pronta nunca toca a menos de 30 dB da voz, com ou sem a chave', () => {
+  const musica = {arquivo: 'trilha/x.mp3'};
+  assert.equal(abaixoDaVoz({musica}, {}), 30);
+  assert.equal(abaixoDaVoz({musica, musicaAbaixoDaVoz: 20}, {}), 30);
+  assert.equal(abaixoDaVoz({musica, musicaAbaixoDaVoz: 36}, {}), 36);
+  assert.equal(abaixoDaVoz({}, {trilha: {musica}, musicaAbaixoDaVoz: 10}), 30);
+  assert.equal(abaixoDaVoz({musica}, {trilha: {musica: 'varanda'}}), null); // o vídeo trocou por uma do motor
+  const py = fs.readFileSync(path.join(MOTOR, 'motor', 'py', 'musica.py'), 'utf-8');
+  assert.equal(Number(/^PRONTA_ABAIXO = ([\d.]+)/m.exec(py)[1]), PRONTA_ABAIXO); // o trilha.py e o render na mesma conta
 });
 
 test('volume: o final linear chega perto de −14 LUFS', {skip: SEM_FFMPEG}, () => {

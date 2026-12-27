@@ -5,8 +5,10 @@ a "documentario", feita pelo motor/py/trilha.py, igual byte a byte à de sempre.
 longo), baixo, voz (o instrumento que se reconhece) e bateria leve, com o trecho tenso (pulso e tambores) no andamento
 da música. A harmonia, o andamento e os timbres são do canal; a melodia muda de um vídeo para o outro (semente = nome
 do vídeo), para dois vídeos do mesmo canal não terem a mesma trilha nota por nota.
+Desde a 0.2.29, a música também pode ser um arquivo pronto do criador ({"arquivo": …}; tocar_prontas).
 """
 import json
+import subprocess
 import zlib
 from pathlib import Path
 
@@ -27,6 +29,11 @@ TIPOS = {
 NOTAS = {"C": 0, "C#": 1, "Db": 1, "D": 2, "D#": 3, "Eb": 3, "E": 4, "F": 5, "F#": 6, "Gb": 6, "G": 7, "G#": 8, "Ab": 8,
          "A": 9, "A#": 10, "Bb": 10, "B": 11}
 PADRAO = "documentario"
+#: a música pronta toca pelo menos a tantos dB da voz (regra do dono, 27/12/2026: "a trilha sempre tem que ser baixa");
+#: motor/lib/volume.mjs tem o mesmo número (um teste confere)
+PRONTA_ABAIXO = 30.0
+POR_VIDEO = 3  # quantas da lista tocam em cada vídeo (pedido do dono, 27/12/2026)
+CRUZA = 4.0  # segundos em que o fim de uma música pronta se mistura com o começo da seguinte (ou dela mesma)
 
 
 def tabela() -> dict:
@@ -34,11 +41,17 @@ def tabela() -> dict:
 
 
 def escolher(pedido) -> dict:
-    """"varanda" ou {"nome", "tom", "andamento"} -> a música pronta para tocar. Vazio: a de sempre. Erro: ValueError."""
+    """"varanda", {"nome", "tom", "andamento"} ou {"arquivo"} -> a música a tocar. Vazio: a de sempre. Erro: ValueError."""
     if not pedido:
         pedido = PADRAO
     if isinstance(pedido, str):
         pedido = {"nome": pedido}
+    if pedido.get("arquivo"):
+        arqs = pedido["arquivo"] if isinstance(pedido["arquivo"], list) else [pedido["arquivo"]]
+        quantas = pedido.get("porVideo", POR_VIDEO)
+        if not isinstance(quantas, int) or quantas < 1:
+            raise ValueError(f'"porVideo" é quantas músicas tocam em cada vídeo, de 1 para cima (veio {quantas!r})')
+        return {"nome": pedido.get("nome") or Path(arqs[0]).stem, "arquivos": arqs, "porVideo": quantas, "credito": pedido.get("credito")}
     todas = tabela()
     nome = pedido.get("nome", PADRAO)
     if nome not in todas:
@@ -324,6 +337,90 @@ def lufs(x: np.ndarray) -> float:
         return -70.0
     e = e[e > e.mean() / 10]
     return float(-0.691 + 10 * np.log10(e.mean()))
+
+
+def achar(arqs: list[str], bases: list[Path]) -> list[Path]:
+    """Os arquivos da música pronta: caminho inteiro, ou relativo a uma das `bases` (o vídeo, depois o canal)."""
+    achados = []
+    for a in arqs:
+        p = next((b / a for b in bases if (b / a).is_file()), None)
+        if p is None:
+            raise ValueError(f'não achei a música "{a}" (procurei em {", ".join(str(b) for b in bases)})')
+        achados.append(p)
+    return achados
+
+
+def _abrir(arq: Path) -> np.ndarray:
+    """O som do arquivo, em mono, sem o silêncio das pontas e no volume das músicas do motor."""
+    p = subprocess.run(["ffmpeg", "-v", "error", "-i", str(arq), "-vn", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True)
+    x = np.frombuffer(p.stdout, dtype="<f4").copy()
+    if p.returncode or not len(x):
+        raise ValueError(f'não consegui abrir a música "{arq.name}": {p.stderr.decode("utf-8", "replace").strip()[-200:] or "sem áudio"}')
+    j = SR // 20
+    e = np.sqrt(np.mean(x[: len(x) // j * j].reshape(-1, j) ** 2, axis=1))
+    soa = np.flatnonzero(e > e.max() * 0.01) if len(e) and e.max() > 0 else []
+    x = x[soa[0] * j : (soa[-1] + 1) * j] if len(soa) else x[:0]
+    if len(x) < SR * 20:
+        raise ValueError(f'a música "{arq.name}" tem só {len(x) / SR:.0f} s de som: repetida, cansa (use uma de 20 s ou mais)')
+    return nivelar(x)
+
+
+def rodizio(arqs: list[str], quantas: int, video: str, livro: Path | None) -> list[str]:
+    """As músicas deste vídeo: as menos usadas no canal, sem as do vídeo anterior (se der), na ordem sorteada pelo nome
+    do vídeo. O `livro` (trilha/uso.json do canal) guarda o que cada vídeo tocou; refazer a trilha dá as mesmas."""
+    quantas = min(quantas, len(arqs))
+    uso = json.loads(livro.read_text(encoding="utf-8")) if livro and livro.exists() else {}
+    ja = uso.pop(video, None)
+    if ja and len(ja) == quantas and set(ja) <= set(arqs):
+        return ja
+    tocadas = [a for l in uso.values() for a in l]
+    ultimas = list(uso.values())[-1] if uso else []
+    escolhidas = sorted(arqs, key=lambda a: (tocadas.count(a), a in ultimas, zlib.crc32(f"{video}|{a}".encode("utf-8"))))[:quantas]
+    if livro:
+        livro.parent.mkdir(parents=True, exist_ok=True)
+        livro.write_text(json.dumps({**uso, video: escolhidas}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return escolhidas
+
+
+def _fatias(tams: list[int], n: int, f: int) -> list[int]:
+    """Quanto tocar de cada música para todas entrarem em `n` amostras; se nem inteiras dão, inteiras (e repetem)."""
+    falta = n + f * (len(tams) - 1)
+    if sum(tams) <= falta:
+        return tams
+    for i, t in enumerate(sorted(tams)):
+        parte = -(-falta // (len(tams) - i))
+        if t >= parte:
+            return [min(x, parte) for x in tams]
+        falta -= t
+    return tams
+
+
+def tocar_prontas(arqs: list[Path], dur: float) -> np.ndarray:
+    """Música pronta com `dur` segundos: todas, uma depois da outra, emendadas com fusão, repetindo até o fim."""
+    n, f = int(SR * dur), int(SR * CRUZA)
+    sobe = np.sin(np.linspace(0, np.pi / 2, f, dtype=np.float32))
+    abertas = [_abrir(a) for a in arqs]
+    abertas = [x[:t] for x, t in zip(abertas, _fatias([len(x) for x in abertas], n, f))]
+    saida = np.zeros(n, dtype=np.float32)
+    pos = i = 0
+    while True:
+        x = abertas[i % len(abertas)]
+        ultima = pos + len(x) >= n
+        y = x[: n - pos].copy()
+        if i:
+            k = min(f, len(y))
+            y[:k] *= sobe[:k]
+        if not ultima:
+            y[-f:] *= sobe[::-1]
+        saida[pos : pos + len(y)] += y
+        if ultima:
+            break
+        pos += len(y) - f
+        i += 1
+    entra, sai = min(n, int(SR * 1.5)), min(n, int(SR * 4))
+    saida[:entra] *= np.linspace(0, 1, entra, dtype=np.float32)
+    saida[-sai:] *= np.linspace(1, 0, sai, dtype=np.float32)
+    return saida
 
 
 def nivelar(x: np.ndarray, alvo: float = ALVO_LUFS, teto: float = 0.9) -> np.ndarray:

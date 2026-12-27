@@ -13,8 +13,14 @@ import {spawnSync} from 'node:child_process';
 
 export const ALVO_LUFS = -14;
 
+/** A música pronta ({"arquivo": …}) toca pelo menos a tantos dB da voz (o PRONTA_ABAIXO do motor/py/musica.py). */
+export const PRONTA_ABAIXO = 30;
+
 /** dB entre a voz e a trilha, ou null (o volume de antes). O roteiro troca num vídeo só. */
-export const abaixoDaVoz = (canal = {}, rot = {}) => rot.musicaAbaixoDaVoz ?? canal.musicaAbaixoDaVoz ?? null;
+export const abaixoDaVoz = (canal = {}, rot = {}) => {
+  const pedido = rot.musicaAbaixoDaVoz ?? canal.musicaAbaixoDaVoz ?? null;
+  return (rot.trilha?.musica || canal.musica)?.arquivo ? Math.max(PRONTA_ABAIXO, Number(pedido ?? 0)) : pedido;
+};
 
 /** Volume integrado (LUFS, BS.1770) de um arquivo de áudio ou vídeo, pelo ffmpeg; com `filtro`, depois dele. */
 export const medirLufs = (arq, filtro = '') => {
