@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {semMarcadores} from './fatos.mjs';
+import {contarMoldes, gestosDoFecho, jeitoDaAbertura, SEM_JEITO} from './moldes.mjs';
 
 export const ARQUIVO = 'variedade.json';
 
@@ -28,6 +29,12 @@ export const LIMITES = {
   dentro: 3, // vezes que um trecho de 5 palavras volta no mesmo roteiro (aviso)
   estrutura: 0.8, // parecença da sequência de peças com um dos 5 últimos (aviso)
   assunto: 2, // vídeos recentes do mesmo assunto que o título já tem (com este, o 3º: aviso)
+  // 27/12/2026: o que passava porque nenhuma frase inteira se repetia (só aviso, com 5 vídeos recentes ou mais)
+  curta: 3, // palavras de uma expressão curta ("ce soir-là")
+  curtaFracao: 0.5, // fração dos recentes com a expressão, se ela tem 2 palavras que dizem algo…
+  curtaFracaoComum: 0.8, // …ou só uma ("le jour où")
+  molde: 0.6, // fração dos recentes com o mesmo gesto na despedida, ou que começam do mesmo jeito
+  voltas: 5, // cenas com "repetir": true a partir das quais vale olhar se todas são de propósito
 };
 
 /** Palavras que não dizem nada sozinhas (as línguas dos canais do motor). Um trecho só conta com 2 palavras fora daqui. */
@@ -75,6 +82,12 @@ const mascara = (permitidas = []) => {
 };
 const fortes = (g) => g.split(' ').filter((w) => !VAZIAS.has(w) && !/^\d+$/.test(w)).length;
 const conjunto = (ws, n) => new Set(ngramas(ws, n));
+/** Do dia a dia da língua: estão em quase todo texto e não são jeito de ninguém. */
+const COMUNS = new Set([
+  'todo o mundo', 'ao mesmo tempo', 'se você tem', 'todo el mundo', 'al mismo tiempo', 'si usted tiene', 'the same time', 'if you have',
+  'tout le monde', 'en même temps', 'tout de suite', 'il n\'y a', 'n\'y a pas', 'il y a plus', 'si vous avez', 'si vous voulez',
+  'zum ersten mal', 'wenn sie einen', 'allo stesso tempo', 'un gruppo di', 'tutto quello che',
+]);
 const jaccard = (a, b) => {
   let comum = 0;
   for (const x of a) if (b.has(x)) comum++;
@@ -92,15 +105,60 @@ const doNicho = (videos) => {
   return new Set(videos.length >= 5 ? [...conta].filter(([, c]) => c / videos.length >= 0.4).map(([w]) => w) : []);
 };
 
-/** Dois registros do mesmo vídeo (o do render e o das legendas do YouTube)? Pelo id do YouTube ou pelo título. */
-export const mesmoVideo = (a, b) =>
-  (a.youtube && b.youtube && a.youtube === b.youtube) || (a.id === b.id) || jaccard(new Set(palavras(a.titulo)), new Set(palavras(b.titulo))) >= 0.7;
+/** Dois registros do mesmo vídeo (o do render e o das legendas do YouTube)? Pelo id do YouTube ou pelo título. Dois
+ *  registros de roteiro são de duas pastas, então são dois vídeos, a não ser que o título seja o mesmo: em 27/12/2026,
+ *  dois vídeos com o mesmo link gravado por engano nunca eram comparados um com o outro. */
+export const mesmoVideo = (a, b) => {
+  if (a.id === b.id) return true;
+  const titulos = jaccard(new Set(palavras(a.titulo)), new Set(palavras(b.titulo)));
+  if (a.fonte === 'roteiro' && b.fonte === 'roteiro') return titulos === 1;
+  return Boolean(a.youtube && b.youtube && a.youtube === b.youtube) || titulos >= 0.7;
+};
+
+const LINK = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^\s)]*&)?v=|shorts\/|live\/))([\w-]{11})(?![\w-])/;
+const ROTULO = /(?:\*\*|^[\s*-]*)(?:programad[oa]|publicad[oa]|no ar|no studio|no youtube|link)\b/i;
+
+/**
+ * O id do NOSSO vídeo no publicacao.md: o link da linha "**Programado para …:**" (ou Publicado, No ar, No Studio, Link),
+ * ou um link sozinho no começo da linha. Os outros links do arquivo são do modelo, dos parecidos e da tela final: até
+ * 27/12/2026 valia o primeiro que aparecesse, e o vídeo ainda não programado era gravado com o link do modelo.
+ */
+export const linkProprio = (texto) => {
+  const linhas = String(texto ?? '').split(/\r?\n/);
+  for (const l of linhas) {
+    const r = ROTULO.exec(l);
+    const id = r && LINK.exec(l.slice(r.index))?.[1];
+    if (id) return id;
+  }
+  return linhas.map((l) => /^[\s*<-]*https?:/.test(l) && LINK.exec(l)?.[1]).find(Boolean) || null;
+};
+
+/**
+ * Acerta o link de cada registro pelo publicacao.md da pasta dele. Só mexe no que o arquivo explica: sem link, põe o
+ * nosso; com um link que o arquivo dá a outro vídeo (o modelo), troca pelo nosso ou tira. O que veio do YouTube fica.
+ * `lerPub(id)` devolve o texto do publicacao.md, ou null. Devolve [{id, de, para}].
+ */
+export const acertarLinks = (videos, lerPub) => {
+  const trocas = [];
+  for (const v of videos) {
+    const texto = lerPub(v.id);
+    if (!texto) continue;
+    const nosso = linkProprio(texto);
+    const velho = v.youtube ?? null;
+    if (nosso === velho || (velho && !texto.includes(velho))) continue;
+    if (nosso) v.youtube = nosso;
+    else delete v.youtube;
+    trocas.push({id: v.id, de: velho, para: nosso});
+  }
+  return trocas;
+};
 
 /** O que um vídeo deixa na memória, a partir do roteiro (e do pauta.json e do midia/creditos.json, se houver). */
 export const entradaDoRoteiro = ({id, roteiro, pauta = null, creditos = {}, data, youtube = null, inicios = {}}) => {
   const beats = roteiro.beats ?? [];
   const texto = (b) => semMarcadores(b.texto).replace(/\s+/g, ' ').trim();
   const usados = new Set((roteiro.fundo ?? []).map((f) => f.midia).filter(Boolean));
+  const voltas = (roteiro.fundo ?? []).filter((f) => f?.midia && f.repetir).length;
   return {
     id,
     titulo: pauta?.titulo ?? roteiro.titulo ?? id,
@@ -116,6 +174,7 @@ export const entradaDoRoteiro = ({id, roteiro, pauta = null, creditos = {}, data
     midia: Object.entries(creditos)
       .filter(([arq, c]) => usados.has(arq) && c && c.fonte !== 'própria' && c.pagina)
       .map(([arquivo, c]) => ({arquivo, fonte: c.fonte, pagina: c.pagina})),
+    ...(voltas ? {voltas} : {}),
   };
 };
 
@@ -169,6 +228,23 @@ const parecencaSeq = (a, b) => {
   return 1 - d[a.length][b.length] / Math.max(a.length, b.length);
 };
 
+/** As expressões de 3 palavras que estão em boa parte destes vídeos, da mais usada à menos ([{frase, videos}]). Com
+ *  `so`, só as que estão nele (as do roteiro que está sendo conferido). As que se encaixam saem numa frase só. */
+const expressoesCurtas = (videos, pw, so = null) => {
+  const L = LIMITES;
+  if (videos.length < 5) return [];
+  const conta = new Map();
+  for (const v of videos) for (const g of conjunto(pw(v.texto), L.curta)) if (!so || so.has(g)) conta.set(g, (conta.get(g) ?? 0) + 1);
+  const passa = ([g, n]) => {
+    const f = fortes(g);
+    return f && !COMUNS.has(g) && n >= videos.length * (f >= 2 ? L.curtaFracao : L.curtaFracaoComum);
+  };
+  const boas = [...conta].filter(passa).sort((a, b) => b[1] - a[1]).map(([g]) => g);
+  return juntar(boas, L.curta)
+    .map((frase) => ({frase, videos: Math.min(...ngramas(frase.split(' '), L.curta).map((t) => conta.get(t)))}))
+    .sort((a, b) => b.videos - a.videos);
+};
+
 /** Os vídeos da memória que vêm antes deste (sem ele mesmo e sem registro duplicado), do mais antigo ao mais novo. */
 export const anteriores = (memoria, entrada) => {
   const lista = [];
@@ -184,8 +260,9 @@ export const anteriores = (memoria, entrada) => {
 /**
  * Confere um vídeo contra a memória do canal. Devolve {pendencias, avisos, naoMedido}: cada item {tipo, msg}.
  * `permitidas`: frases do nicho que podem repetir (nome de órgão, de lei), em canal.json › variedade.permitidas.
+ * `idioma`: o do canal, para os moldes de abertura e despedida (sem ele, ou numa língua sem lista, saem "não medido").
  */
-export const conferirVariedade = ({entrada, memoria, permitidas = []}) => {
+export const conferirVariedade = ({entrada, memoria, permitidas = [], idioma = null}) => {
   const L = LIMITES;
   const ant = anteriores(memoria, entrada);
   const recentes = ant.slice(-L.recentes);
@@ -266,28 +343,61 @@ export const conferirVariedade = ({entrada, memoria, permitidas = []}) => {
     if (vs.length) (vs.length >= 2 ? pend : avisos).push({tipo: 'mídia repetida', msg: `${m.arquivo} (${m.pagina}) já foi usado em ${nomes(vs)}: troque por outro`});
   }
 
+  // 10. expressão curta que virou costume: em metade dos vídeos recentes
+  const curtas = expressoesCurtas(recentes, pw, new Set(ngramas(ws, L.curta))).filter(({frase}) => !ditas.some((f) => f.includes(frase)));
+  if (curtas.length) avisos.push({tipo: 'expressão curta', msg: `voltam em boa parte dos ${recentes.length} últimos vídeos: ${curtas.slice(0, 8).map((c) => `"${c.frase}" (${c.videos})`).join(', ')}; troque as que não são do assunto nem do dia a dia da língua`});
+
+  // 11. o molde: a despedida que faz os mesmos gestos e a abertura que começa do mesmo jeito, com outras palavras
+  const moldes = contarMoldes(recentes, idioma);
+  if (moldes) {
+    const batidos = gestosDoFecho(entrada.texto, idioma).map((g) => [g, moldes.gestos.get(g) ?? 0]).filter(([, n]) => recentes.length >= 5 && n >= recentes.length * L.molde);
+    if (batidos.length) avisos.push({tipo: 'molde da despedida', msg: `ela faz o mesmo que a dos ${recentes.length} últimos: ${batidos.map(([g, n]) => `${g} (${n})`).join(', ')}; termine de outro jeito, não só com outras palavras`});
+    const jeito = jeitoDaAbertura(entrada.texto, idioma);
+    const iguais = moldes.jeitos.get(jeito) ?? 0;
+    if (jeito !== SEM_JEITO && moldes.comPontuacao >= 5 && iguais >= moldes.comPontuacao * L.molde) avisos.push({tipo: 'molde da abertura', msg: `começa ${jeito}, como ${iguais} dos ${moldes.comPontuacao} últimos; se a cena não for o que segura este vídeo, comece de outro jeito`});
+  }
+
+  // 12. muita imagem voltando no vídeo, mesmo marcada como de propósito
+  if ((entrada.voltas ?? 0) >= L.voltas) avisos.push({tipo: 'imagem que volta', msg: `${entrada.voltas} cenas estão com "repetir": true (a mesma imagem de novo): veja se todas são de propósito`});
+
   return {
     anteriores: ant.length,
     pendencias: pend,
     avisos,
-    naoMedido: ['imagem parecida de outra fonte (só a mesma página de origem é medida)', 'sinônimo e paráfrase (só palavras iguais)'],
+    naoMedido: ['imagem parecida de outra fonte (só a mesma página de origem é medida)', 'sinônimo e paráfrase (só palavras iguais)', ...(moldes ? [] : [`o molde da abertura e da despedida (${idioma ? `sem lista para "${idioma}"` : 'sem o "idioma" do canal'})`])],
   };
 };
 
-/** A mesma mídia em duas cenas do fundo (sem "repetir": true na que volta). */
-export const midiaRepetidaNoVideo = (fundo = []) => {
+/** A página de um banco de imagem é de um clipe só. As outras não dizem nada: de um mergulho inteiro de um acervo saem 20
+ *  trechos diferentes, de um artigo, 12 figuras, e de uma gravura do Commons, a vista geral e os detalhes. */
+const clipeDaPagina = (pagina) => {
+  const m = /^https?:\/\/([^/?#]+)([^?#]*)/i.exec(pagina ?? '');
+  if (!m) return null;
+  const [, host, caminho] = m;
+  return /(?:^|\.)(?:pexels|pixabay|storyblocks|envato)\.com$/i.test(host) ? `${host.replace(/^www\./i, '')}${caminho.replace(/\/+$/, '')}`.toLowerCase() : null;
+};
+
+/** A mesma mídia em duas cenas do fundo (sem "repetir": true na que volta). Com os `creditos` (midia/creditos.json), pega
+ *  também o mesmo clipe baixado duas vezes com nomes diferentes: `outroNome` é o nome que ele tinha na primeira vez. */
+export const midiaRepetidaNoVideo = (fundo = [], creditos = {}) => {
   const vistos = new Map();
   const rep = [];
   fundo.forEach((f, i) => {
     if (!f?.midia) return;
-    if (vistos.has(f.midia) && !f.repetir) rep.push({midia: f.midia, primeira: vistos.get(f.midia), de_novo: i});
-    if (!vistos.has(f.midia)) vistos.set(f.midia, i);
+    const chaves = [f.midia, clipeDaPagina(creditos[f.midia]?.pagina)].filter(Boolean);
+    const chave = chaves.find((c) => vistos.has(c));
+    if (chave && !f.repetir) {
+      const primeira = vistos.get(chave);
+      const outro = fundo[primeira].midia;
+      rep.push({midia: f.midia, primeira, de_novo: i, ...(outro !== f.midia ? {outroNome: outro} : {})});
+    }
+    for (const c of chaves) if (!vistos.has(c)) vistos.set(c, i);
   });
   return rep;
 };
 
 /** O placar de um canal inteiro (a auditoria): o que se repete entre os vídeos da memória. */
-export const placar = (memoria, permitidas = []) => {
+export const placar = (memoria, permitidas = [], idioma = null) => {
   const pw = mascara(permitidas);
   const vs = anteriores(memoria, null);
   const n = vs.length;
@@ -323,6 +433,13 @@ export const placar = (memoria, permitidas = []) => {
   const nicho = doNicho(vs);
   for (const v of vs.slice(-LIMITES.recentes)) for (const w of assunto(v.titulo)) if (!nicho.has(w)) conta.set(w, (conta.get(w) ?? 0) + 1);
   saida.assuntos = [...conta].filter(([, c]) => c >= 3).sort((a, b) => b[1] - a[1]).map(([w, c]) => ({palavra: w, videos: c}));
+  // o costume dos 10 últimos: as expressões curtas e o molde da despedida e da abertura
+  const ultimos = vs.slice(-LIMITES.recentes);
+  saida.recentes = ultimos.length;
+  saida.curtas = expressoesCurtas(ultimos, pw);
+  const m = contarMoldes(ultimos, idioma);
+  const emOrdem = (x) => [...x].sort((a, b) => b[1] - a[1]).map(([nome, videos]) => ({nome, videos}));
+  saida.moldes = m && {despedida: emOrdem(m.gestos), abertura: emOrdem(m.jeitos), aberturasLidas: m.comPontuacao};
   return saida;
 };
 
@@ -356,7 +473,7 @@ export const entradaDaPasta = (dir, data = new Date().toISOString().slice(0, 10)
   if (!roteiro) return null;
   // o link do vídeo no ar, se o dono já programou (a linha "Programado para…" do publicacao.md, a mesma do estado)
   const pub = path.join(dir, 'publicacao.md');
-  const youtube = fs.existsSync(pub) ? /(?:youtu\.be\/|[?&]v=|\/shorts\/)([\w-]{11})/.exec(fs.readFileSync(pub, 'utf-8'))?.[1] ?? null : null;
+  const youtube = fs.existsSync(pub) ? linkProprio(fs.readFileSync(pub, 'utf-8')) : null;
   const inicios = Object.fromEntries((ler('gerado', 'timeline.json')?.beats ?? []).map((b) => [b.id, b.inicio]));
   return entradaDoRoteiro({id: path.basename(dir), roteiro, pauta: ler('pauta.json'), creditos: ler('midia', 'creditos.json') ?? {}, data, youtube, inicios});
 };
@@ -368,11 +485,26 @@ export const canalDoVideo = (dir) => {
   return path.basename(acima) === 'videos' && fs.existsSync(path.join(canal, 'canal.json')) ? canal : null;
 };
 
+/** O publicacao.md de um vídeo do canal, pelo nome da pasta (para o acertarLinks), ou null. */
+export const lerPublicacao = (canalDir) => (id) => {
+  const arq = path.join(canalDir, 'videos', String(id), 'publicacao.md');
+  return fs.existsSync(arq) ? fs.readFileSync(arq, 'utf-8') : null;
+};
+
+/** Acerta os links da memória no disco (semear e registrar chamam). Devolve as trocas. */
+export const acertarMemoria = (canalDir) => {
+  const m = lerMemoria(canalDir);
+  const trocas = acertarLinks(m.videos, lerPublicacao(canalDir));
+  if (trocas.length) fs.writeFileSync(path.join(canalDir, ARQUIVO), JSON.stringify({_leia: LEIA, videos: m.videos}, null, 1));
+  return trocas;
+};
+
 /** Grava o vídeo na memória do canal (render e apagar-sobras chamam). Devolve a mensagem, ou null fora de um canal. */
 export const registrar = (dir) => {
   const canalDir = canalDoVideo(dir);
   const e = canalDir && entradaDaPasta(dir);
   if (!e) return null;
+  acertarMemoria(canalDir);
   const n = gravarNaMemoria(canalDir, e);
   return `memória do canal: ${e.id} registrado (${palavras(e.texto).length} palavras, ${e.midia.length} mídia(s) com origem; ${n} vídeo(s) na memória)`;
 };

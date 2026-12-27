@@ -11,7 +11,7 @@
 // Aqui fica a regra (sem rede, para os testes chamarem direto) e, no fim, a leitura e a gravação.
 import fs from 'node:fs';
 import path from 'node:path';
-import {canalDoVideo, lerMemoria, mesmoVideo, palavras} from './variedade.mjs';
+import {acertarLinks, canalDoVideo, lerMemoria, lerPublicacao, linkProprio, mesmoVideo, palavras} from './variedade.mjs';
 
 export const ARQUIVO = 'resultados.json';
 
@@ -205,7 +205,7 @@ export const feitoDaPasta = (dir) => {
   return {
     id: path.basename(dir),
     titulo: pauta.titulo ?? roteiro.titulo ?? path.basename(dir),
-    youtube: fs.existsSync(pub) ? /(?:youtu\.be\/|[?&]v=|\/shorts\/)([\w-]{11})/.exec(fs.readFileSync(pub, 'utf-8'))?.[1] : undefined,
+    youtube: (fs.existsSync(pub) && linkProprio(fs.readFileSync(pub, 'utf-8'))) || undefined,
     modelo: pauta.modelo,
     duracao: total ? Math.round(total) : undefined,
     duracaoModelo: pauta.duracaoModelo,
@@ -213,12 +213,30 @@ export const feitoDaPasta = (dir) => {
   };
 };
 
+/** Tira do registro o link do modelo gravado como se fosse o nosso (até a 0.2.30), e a data que veio com ele. O vídeo
+ *  com views lidas fica como está: o link dele veio da lista do canal. Devolve as trocas; quem chama grava. */
+export const acertarRegistro = (reg, canalDir) => {
+  const semLeitura = reg.videos.filter((v) => !v.leituras?.length);
+  const trocas = acertarLinks(semLeitura, lerPublicacao(canalDir));
+  for (const t of trocas.filter((x) => x.de)) {
+    const v = semLeitura.find((x) => x.id === t.id);
+    delete v.publicado;
+    delete v.exata;
+  }
+  return trocas;
+};
+
+/** Os vídeos no ar (com views lidas) que a memória da variedade não tem: nada é comparado com eles. */
+export const foraDaMemoria = (videos, memoria) =>
+  videos.filter((v) => v.leituras?.length && !memoria.videos.some((m) => mesmoVideo(m, {id: v.id, youtube: v.youtube, titulo: v.titulo})));
+
 /** Grava no registro o que o vídeo fez (render e apagar-sobras chamam). Devolve a mensagem, ou null fora de um canal. */
 export const registrarFeito = (dir) => {
   const canalDir = canalDoVideo(dir);
   const feito = canalDir && feitoDaPasta(dir);
   if (!feito) return null;
   const reg = lerRegistro(canalDir);
+  acertarRegistro(reg, canalDir);
   const v = juntarFeito(reg.videos, feito);
   gravarRegistro(canalDir, reg);
   const t = v.teste ? `testa ${PECAS[v.teste.peca]}: ${v.teste.mudou}` : v.teste === null ? 'não testa nada' : 'sem o "teste" no pauta.json';

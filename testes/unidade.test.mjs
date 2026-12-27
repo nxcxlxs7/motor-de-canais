@@ -594,6 +594,87 @@ test('variedade: o roteiro contra a memória do canal (frase fixa, vício, CTA, 
   assert.deepEqual(p.midia.map((m) => m.videos), [['v0', 'v1']]);
 });
 
+test('variedade: o mesmo clipe de banco com dois nomes', async () => {
+  const {midiaRepetidaNoVideo} = await import('../motor/lib/variedade.mjs');
+  const cred = {
+    'chuva-0.mp4': {fonte: 'pixabay', pagina: 'https://pixabay.com/videos/id-30533/'}, 'beiral-1.mp4': {fonte: 'pixabay', pagina: 'https://pixabay.com/videos/id-30533'},
+    'mergulho-a.mp4': {fonte: 'NOAA', pagina: 'https://oceanexplorer.noaa.gov/x/'}, 'mergulho-b.mp4': {fonte: 'NOAA', pagina: 'https://oceanexplorer.noaa.gov/x/'},
+  };
+  const f = (...nomes) => nomes.map((midia) => ({midia}));
+  assert.deepEqual(midiaRepetidaNoVideo(f('chuva-0.mp4', 'casa.jpg', 'beiral-1.mp4'), cred), [{midia: 'beiral-1.mp4', primeira: 0, de_novo: 2, outroNome: 'chuva-0.mp4'}]);
+  // dois trechos da mesma página de um acervo são imagens diferentes; sem os créditos, só o nome é comparado
+  assert.deepEqual(midiaRepetidaNoVideo(f('mergulho-a.mp4', 'mergulho-b.mp4'), cred), []);
+  assert.deepEqual(midiaRepetidaNoVideo(f('chuva-0.mp4', 'beiral-1.mp4')), []);
+  assert.deepEqual(midiaRepetidaNoVideo([{midia: 'chuva-0.mp4'}, {midia: 'beiral-1.mp4', repetir: true}], cred), []);
+});
+
+test('variedade: o link do nosso vídeo no publicacao.md, nunca o do modelo', async () => {
+  const {acertarLinks, anteriores, linkProprio, mesmoVideo} = await import('../motor/lib/variedade.mjs');
+  const {acertarRegistro, foraDaMemoria} = await import('../motor/lib/resultados.mjs');
+  const modelo = '- **Modelo (estrutura e título):** https://www.youtube.com/watch?v=MODELO00001, do canal X (33 mil views)';
+  const final = '**Tela final:** importar do vídeo anterior, https://youtu.be/ANTERIOR001';
+  assert.equal(linkProprio(`# Título\n\n${modelo}\n${final}`), null); // ainda não programado: antes, valia o do modelo
+  assert.equal(linkProprio(`${modelo}\n\n**Programado para 18/12/2026 às 15h30:** https://youtu.be/NOSSO-00001 (a pedido do dono)\n${final}`), 'NOSSO-00001');
+  assert.equal(linkProprio('**Data:** 26/12/2026. **Programado em 21/12/2026** (o dono subiu o arquivo): https://youtu.be/NOSSO-00001'), 'NOSSO-00001');
+  assert.equal(linkProprio('**Programado:** para 16/12, 18:00. Link: https://www.youtube.com/watch?v=NOSSO-00001'), 'NOSSO-00001');
+  assert.equal(linkProprio(`${modelo}\nhttps://youtu.be/NOSSO-00001`), 'NOSSO-00001'); // o link sozinho na linha
+  assert.equal(linkProprio(null), null);
+  // a memória gravada com o link errado se acerta; o link que o arquivo não explica (veio do YouTube) fica
+  const pubs = {a: `${modelo}\n**Programado para 18/12:** https://youtu.be/NOSSO-00001`, b: modelo, c: modelo};
+  const videos = [{id: 'a', youtube: 'MODELO00001'}, {id: 'b', youtube: 'MODELO00001'}, {id: 'c', youtube: 'DOYOUTUBE01'}, {id: 'semPasta', youtube: 'MODELO00001'}];
+  assert.deepEqual(acertarLinks(videos, (id) => pubs[id] ?? null), [{id: 'a', de: 'MODELO00001', para: 'NOSSO-00001'}, {id: 'b', de: 'MODELO00001', para: null}]);
+  assert.deepEqual(videos.map((v) => v.youtube), ['NOSSO-00001', undefined, 'DOYOUTUBE01', 'MODELO00001']);
+  // no registro de testes, a data que veio do modelo sai junto; o vídeo com views lidas não muda
+  const canal = fs.mkdtempSync(path.join(os.tmpdir(), 'motor-links-'));
+  for (const id of ['novo', 'noar']) {
+    fs.mkdirSync(path.join(canal, 'videos', id), {recursive: true});
+    fs.writeFileSync(path.join(canal, 'videos', id, 'publicacao.md'), modelo);
+  }
+  const reg = {videos: [{id: 'novo', youtube: 'MODELO00001', publicado: '2026-10-09', exata: true, leituras: []}, {id: 'noar', youtube: 'MODELO00001', publicado: '2026-12-01', exata: true, leituras: [{em: '2026-12-02', views: 5}]}]};
+  assert.equal(acertarRegistro(reg, canal).length, 1);
+  assert.deepEqual(reg.videos[0], {id: 'novo', leituras: []});
+  assert.equal(reg.videos[1].youtube, 'MODELO00001');
+  fs.rmSync(canal, {recursive: true, force: true});
+  // dois roteiros com o mesmo link gravado por engano são dois vídeos, e um é comparado com o outro
+  const [x, y] = [{id: 'x', titulo: 'O voo cheio demais', fonte: 'roteiro', youtube: 'IGUAL000001'}, {id: 'y', titulo: 'A volta que some', fonte: 'roteiro', youtube: 'IGUAL000001'}];
+  assert.equal(mesmoVideo(x, y), false);
+  assert.equal(mesmoVideo(x, {...y, fonte: 'legenda'}), true);
+  assert.deepEqual(anteriores({videos: [x, y]}, y).map((v) => v.id), ['x']);
+  // o que está no ar (com views) e a memória não tem
+  const noAr = (id, titulo) => ({id, youtube: id, titulo, leituras: [{em: '2026-12-02', views: 5}]});
+  assert.deepEqual(foraDaMemoria([noAr('AAAAAAAAAAA', 'O voo cheio demais'), noAr('BBBBBBBBBBB', 'Outro assunto'), {id: 'z', titulo: 'Não saiu'}], {videos: [x]}).map((v) => v.id), ['BBBBBBBBBBB']);
+});
+
+test('variedade: a expressão curta e o molde da abertura e da despedida (avisos)', async () => {
+  const {conferirVariedade, placar} = await import('../motor/lib/variedade.mjs');
+  const {gestosDoFecho, jeitoDaAbertura} = await import('../motor/lib/moldes.mjs');
+  assert.deepEqual(gestosDoFecho('Merci de nous avoir lus. Deux histoires attendent, choisissez. À demain.', 'fr-FR'), ['agradecer', 'mandar escolher um vídeo', 'marcar o próximo encontro']);
+  assert.deepEqual(gestosDoFecho('Iscriviti, il video è qui accanto.', 'it'), []); // a inscrição e a tela final são o CTA do canal
+  assert.equal(gestosDoFecho('시청해 주셔서 감사합니다', 'ko'), null);
+  assert.equal(jeitoDaAbertura('Mardi matin, à Brest, un couple ouvre une enveloppe.', 'fr'), 'numa cena com dia ou hora');
+  assert.equal(jeitoDaAbertura('Vous avez déjà signé ce papier.', 'fr'), 'falando com quem assiste');
+  assert.equal(jeitoDaAbertura('Warum fliegt sie noch immer? Die Antwort liegt in Seattle.', 'de'), 'com uma pergunta');
+  assert.equal(jeitoDaAbertura('La maison est vide depuis longtemps.', 'fr'), 'de outro jeito');
+  const cheio = (i, n = 90) => Array.from({length: n}, (_, k) => `mot${i}x${k}`).join(' ');
+  const dias = ['Lundi', 'Mardi', 'Jeudi', 'Samedi', 'Dimanche', 'Vendredi'];
+  const v = (i) => ({id: `v${i}`, titulo: `titre${i}`, data: `2026-12-0${i + 1}`, fonte: 'roteiro', texto: `${dias[i]} ${cheio(i)} ce soir-là ${cheio(i + 20)} merci ${cheio(i + 40, 5)}`, cta: [], pecas: [], midia: []});
+  const memoria = {videos: [0, 1, 2, 3, 4].map(v)};
+  const novo = conferirVariedade({entrada: v(5), memoria, idioma: 'fr-FR'});
+  assert.deepEqual(novo.pendencias, []); // nada disso trava a narração
+  assert.deepEqual(novo.avisos.map((a) => a.tipo), ['expressão curta', 'molde da despedida', 'molde da abertura']);
+  assert.match(novo.avisos[0].msg, /"ce soir là" \(5\)/);
+  assert.match(novo.avisos[1].msg, /agradecer \(5\)/);
+  assert.deepEqual(conferirVariedade({entrada: v(5), memoria, idioma: 'fr', permitidas: ['ce soir-là']}).avisos.map((a) => a.tipo), ['molde da despedida', 'molde da abertura']);
+  // com 4 vídeos é cedo para falar em costume; escrito de outro jeito, nada; sem o idioma, sai "não medido"
+  assert.deepEqual(conferirVariedade({entrada: v(5), memoria: {videos: memoria.videos.slice(1)}, idioma: 'fr'}).avisos, []);
+  assert.deepEqual(conferirVariedade({entrada: {...v(5), texto: cheio(5)}, memoria, idioma: 'fr'}).avisos, []);
+  assert.ok(conferirVariedade({entrada: v(5), memoria}).naoMedido.some((x) => x.includes('molde')));
+  assert.deepEqual(conferirVariedade({entrada: {...v(5), texto: cheio(5), voltas: 9}, memoria, idioma: 'fr'}).avisos.map((a) => a.tipo), ['imagem que volta']);
+  const p = placar(memoria, [], 'fr');
+  assert.deepEqual(p.curtas, [{frase: 'ce soir là', videos: 5}]);
+  assert.deepEqual(p.moldes, {despedida: [{nome: 'agradecer', videos: 5}], abertura: [{nome: 'numa cena com dia ou hora', videos: 5}], aberturasLidas: 5});
+});
+
 test('garimpo: o yt-dlp é atualizado uma vez por dia, antes da primeira consulta ao YouTube, sem rede', async () => {
   const {python} = await import('../motor/lib/caminhos.mjs');
   const {execFileSync} = await import('node:child_process');
