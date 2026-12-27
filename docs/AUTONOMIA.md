@@ -23,7 +23,7 @@ Sem `autonomia` no `canal.json`, nada muda: o dono aprova a proposta e a narraç
 | duração | caracteres ÷ `voz.ritmo` entre 60% e 150% da duração do modelo |
 | modelo | menos de 3% de sequências de 6 palavras iguais à transcrição do modelo (`modelo.txt`) |
 | estrutura | o mapa do modelo (`estrutura.json`) está bom, e o roteiro traz os pontos dele na ordem, com as promessas abertas cedo e pagas, e sem trecho longo parado (`docs/ESTRUTURA.md`). Vídeo liberado ou narrado antes da 0.2.13 passa sem este item |
-| variedade | o roteiro contra a memória do canal (`variedade.json`; `motor/lib/variedade.mjs`): frase de 6 palavras já dita em 3 vídeos, expressão que está em metade dos vídeos, pedido ou fechamento com trecho de um dos 10 últimos, abertura ou fecho parecidos com um dos 10 últimos, mídia já usada em 2 vídeos. Termo do nicho que precisa repetir (nome de órgão, de lei): `canal.json` › `"variedade": {"permitidas": ["…"]}` |
+| variedade | o roteiro contra a memória do canal (`variedade.json`; `motor/lib/variedade.mjs`): frase de 6 palavras já dita em 3 vídeos, expressão que está em metade dos vídeos, pedido ou fechamento com trecho de um dos 10 últimos, abertura ou fecho parecidos com um dos 10 últimos, mídia já usada em 2 vídeos. Só avisam, sem travar: expressão curta em metade dos 10 últimos, despedida com os mesmos gestos, abertura que começa do mesmo jeito e muitas cenas com `"repetir": true`. Termo do nicho que precisa repetir (nome de órgão, de lei): `canal.json` › `"variedade": {"permitidas": ["…"]}` |
 | fatos | a checagem de fatos sem pendência, na versão atual do roteiro |
 | compilar | sem erro nem aviso, com a narração do ensaio |
 | crédito | os caracteres novos cabem no teto e no saldo da conta |

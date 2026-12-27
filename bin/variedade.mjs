@@ -17,7 +17,8 @@ import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {MOTOR, python} from '../motor/lib/caminhos.mjs';
-import {conferirVariedade, entradaDaLegenda, entradaDaPasta, gravarNaMemoria, lerMemoria, mesmoVideo, placar, registrar} from '../motor/lib/variedade.mjs';
+import {foraDaMemoria, lerRegistro} from '../motor/lib/resultados.mjs';
+import {acertarMemoria, conferirVariedade, entradaDaLegenda, entradaDaPasta, gravarNaMemoria, lerMemoria, mesmoVideo, placar, registrar} from '../motor/lib/variedade.mjs';
 
 const args = process.argv.slice(2);
 const soltos = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1] === '--n'));
@@ -57,8 +58,8 @@ const legendasDoCanal = (alvo, jaTem) => {
   return {canal: c, novos};
 };
 
-const mostrarPlacar = (memoria, nome, permitidas = []) => {
-  const p = placar(memoria, permitidas);
+const mostrarPlacar = (memoria, nome, permitidas = [], idioma = null) => {
+  const p = placar(memoria, permitidas, idioma);
   if (comoJson) return console.log(JSON.stringify(p, null, 1));
   console.log(`\n${nome}: ${p.videos} vídeo(s) na memória`);
   if (p.videos < 2) return console.log('Com menos de 2 vídeos não há o que comparar.');
@@ -72,8 +73,21 @@ const mostrarPlacar = (memoria, nome, permitidas = []) => {
     for (const m of p.midia.slice(0, 15)) console.log(`  ${m.videos.length} vídeos (${m.videos.join(', ')}): ${m.pagina}`);
   }
   if (p.assuntos.length) console.log(`\nPalavras do título em 3+ dos 10 últimos vídeos: ${p.assuntos.map((a) => `${a.palavra}… (${a.videos})`).join(', ')}`);
+  if (p.curtas.length) console.log(`\nExpressões curtas em metade ou mais dos ${p.recentes} últimos: ${p.curtas.slice(0, 15).map((c) => `"${c.frase}" (${c.videos})`).join(', ')}`);
+  if (p.moldes) {
+    const lista = (xs) => xs.map((x) => `${x.nome} (${x.videos})`).join(', ') || 'nada que se repita';
+    console.log(`\nDespedida dos ${p.recentes} últimos: ${lista(p.moldes.despedida)}`);
+    if (p.moldes.aberturasLidas) console.log(`Abertura dos ${p.moldes.aberturasLidas} últimos feitos no motor: ${lista(p.moldes.abertura)}`);
+  }
   console.log('\nO que pesa: a mesma frase do narrador em muitos vídeos (pedido de inscrição, aviso, fecho) e o mesmo esqueleto com outro assunto colado.');
   console.log('Não medido: imagem parecida de outra fonte, sinônimo e paráfrase. Das legendas: transcrição automática, sem pontuação.');
+};
+
+/** O que está no ar e a memória não tem (pelas views já lidas; sem rede). */
+const avisarFora = (canalDir) => {
+  const fora = foraDaMemoria(lerRegistro(canalDir).videos, lerMemoria(canalDir));
+  if (fora.length && !comoJson) console.log(`\nNo ar e fora da memória (nada é comparado com eles): ${fora.length}. Para pôr: node motor.mjs variedade semear`);
+  if (!comoJson) for (const v of fora) console.log(`  ${v.youtube}: ${v.titulo}`);
 };
 
 const alvo = soltos[0];
@@ -102,12 +116,14 @@ if (fs.existsSync(path.join(dir, 'canal.json'))) {
       console.error('Falta o "handle" (@canal) no canal.json.');
       process.exit(1);
     }
+    for (const t of acertarMemoria(dir)) console.log(`link acertado: ${t.id} (${t.de ?? 'sem link'} → ${t.para ?? 'sem link, ainda não programado'})`);
     const memoria = lerMemoria(dir);
     const {novos} = legendasDoCanal(canal.handle, (v) => memoria.videos.some((x) => mesmoVideo(x, v)));
     for (const e of novos) gravarNaMemoria(dir, e);
     console.log(`${novos.length} vídeo(s) entraram na memória (${lerMemoria(dir).videos.length} no total): ${path.join(dir, 'variedade.json')}`);
   }
-  mostrarPlacar(lerMemoria(dir), canal.nome ?? path.basename(dir), canal.variedade?.permitidas);
+  mostrarPlacar(lerMemoria(dir), canal.nome ?? path.basename(dir), canal.variedade?.permitidas, canal.idioma);
+  avisarFora(dir);
   process.exit(0);
 }
 
@@ -122,7 +138,7 @@ if (soltos[1] === 'registrar') {
 const canalDir = path.dirname(path.dirname(dir));
 const canal = fs.existsSync(path.join(canalDir, 'canal.json')) ? JSON.parse(fs.readFileSync(path.join(canalDir, 'canal.json'), 'utf-8')) : {};
 const memoria = lerMemoria(canalDir);
-const r = conferirVariedade({entrada: entradaDaPasta(dir), memoria, permitidas: canal.variedade?.permitidas});
+const r = conferirVariedade({entrada: entradaDaPasta(dir), memoria, permitidas: canal.variedade?.permitidas, idioma: canal.idioma});
 if (comoJson) console.log(JSON.stringify(r, null, 1));
 else {
   console.log(`${path.basename(dir)}: variedade contra ${r.anteriores} vídeo(s) da memória do canal`);
@@ -134,5 +150,6 @@ else {
   }
   if (!r.pendencias.length && !r.avisos.length) console.log('Nada repete o canal.');
   console.log(`\nNão medido: ${r.naoMedido.join('; ')}.`);
+  if (fs.existsSync(path.join(canalDir, 'canal.json'))) avisarFora(canalDir);
 }
 process.exit(r.pendencias.length ? 1 : 0);

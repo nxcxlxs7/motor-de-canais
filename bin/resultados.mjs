@@ -16,7 +16,7 @@ import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {MOTOR, python} from '../motor/lib/caminhos.mjs';
-import {erroNoTeste, gravarRegistro, juntarLeitura, lerRegistro, LIMITES, memoriaDoCanal, PECAS, placar, semDataExata} from '../motor/lib/resultados.mjs';
+import {acertarRegistro, erroNoTeste, gravarRegistro, juntarLeitura, lerRegistro, LIMITES, memoriaDoCanal, PECAS, placar, semDataExata} from '../motor/lib/resultados.mjs';
 
 const args = process.argv.slice(2);
 const COM_VALOR = ['--cliques', '--minutos'];
@@ -31,6 +31,7 @@ const pasta = path.resolve(soltos[0] ?? '.');
 if (!fs.existsSync(path.join(pasta, 'canal.json'))) parar(`Não achei canal.json em ${pasta}. Uso: node bin/resultados.mjs <pasta do canal> [anotar | studio]`);
 const canal = JSON.parse(fs.readFileSync(path.join(pasta, 'canal.json'), 'utf-8'));
 const reg = lerRegistro(pasta);
+if (acertarRegistro(reg, pasta).length) gravarRegistro(pasta, reg);
 
 const mil = (n) => (n === null || n === undefined ? '—' : n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.', ',')} mi` : n >= 1e4 ? `${Math.round(n / 1e3)} mil` : n >= 1e3 ? `${(n / 1e3).toFixed(1).replace('.', ',')} mil` : String(n));
 const vezes = (r) => r < 0.1 ? 'menos de 0,1×' : `${(r >= 10 ? r.toFixed(0) : r.toFixed(1)).replace('.', ',')}×`;

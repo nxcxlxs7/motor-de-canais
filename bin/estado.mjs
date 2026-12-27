@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {hora, lerFila} from '../motor/lib/fila.mjs';
+import {linkProprio} from '../motor/lib/variedade.mjs';
 
 const args = process.argv.slice(2);
 const pasta = path.resolve(args.find((a) => !a.startsWith('--')) ?? '.');
@@ -54,7 +55,8 @@ const lerVideo = (dir) => {
   const v = {id, tamanho: tamanho(dir), capas: capas.length, esperando: []};
 
   const programado = pub && /\*\*Programado([^*]*)\*\*:?\s*(https:\/\/youtu\.be\/\S+)/i.exec(pub);
-  const link = pub && /https:\/\/youtu\.be\/[\w-]+/.exec(pub)?.[0];
+  const nosso = pub && linkProprio(pub); // o do modelo e o da tela final não contam
+  const link = nosso && `https://youtu.be/${nosso}`;
   const capaEscolhida = pub && /\*\*Capa \(escolhida/i.test(pub);
   if (publicado) v.etapa = `publicado, sobras apagadas (${publicado.trim().replace(/;.*$/, '')})`;
   else if (tem('saida', 'final.mp4') && !tem('roteiro.json')) {

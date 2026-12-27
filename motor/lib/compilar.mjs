@@ -103,7 +103,7 @@ export const compilar = (video) => {
   if (semCredito.length) avisos.push(`${semCredito.length} arquivo(s) de midia/ sem crédito em midia/creditos.json (origem e licença; docs/DIRETRIZES.md §4): ${semCredito.join(', ')}`);
   // a mesma imagem ou clipe voltando no vídeo é o que o YouTube chama de repetitivo (10/12/2026); a volta de propósito
   // (retomar uma imagem no fim, por exemplo) leva "repetir": true no fundo
-  for (const r of midiaRepetidaNoVideo(lista)) avisos.push(`fundo[${r.de_novo}] ${r.midia}: a mesma mídia de fundo[${r.primeira}] (repetida no vídeo); troque, ou "repetir": true se a volta é de propósito`);
+  for (const r of midiaRepetidaNoVideo(lista, creditos)) avisos.push(`fundo[${r.de_novo}] ${r.midia}: a mesma mídia de fundo[${r.primeira}] (${r.outroNome ? `${r.outroNome}, da mesma página de origem: é o mesmo arquivo com outro nome` : 'repetida no vídeo'}); troque, ou "repetir": true se a volta é de propósito`);
 
   // marca do canal no vídeo (nome e símbolo), para as peças de CTA
   const marcaCanal = video.canal.marca ?? {};

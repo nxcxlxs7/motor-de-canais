@@ -4,6 +4,22 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.31 (27/12/2026)
+
+Pedido do dono: conferir se a regra contra a repetição (0.2.7) funcionou. Medindo 75 vídeos de três canais, funcionou para frase, pedido e imagem entre vídeos; esta versão fecha o que ainda passava.
+
+**Para o dono do canal**
+- **O mesmo clipe com dois nomes agora é avisado.** O `compilar` só comparava o nome do arquivo; o mesmo clipe de banco (Pexels, Pixabay, Storyblocks, Envato) baixado duas vezes passava. Havia um caso em 5 de 13 vídeos.
+- **O link do vídeo é o nosso, não o do modelo.** O motor pegava o primeiro link do `publicacao.md`, que costuma ser o do vídeo modelado. Por isso dois vídeos ficaram com o mesmo link e nunca eram comparados, e o registro de testes guardava a data do modelo. Agora vale a linha "**Programado para …:** <link>" (ou Publicado, No ar, Link). O que foi gravado errado se conserta sozinho no próximo `resultados`, render ou `variedade semear`.
+- **Avisos novos, que não travam a narração:** a expressão curta que está em metade dos 10 últimos vídeos, a despedida que faz sempre os mesmos gestos (agradecer, mandar escolher, pedir comentário, marcar o próximo encontro), a abertura que começa sempre do mesmo jeito e o vídeo com 5 ou mais cenas marcadas com `"repetir": true`. O placar (`node motor.mjs variedade`) mostra os mesmos números do canal.
+- **Vídeo no ar fora da memória:** o `conferir` e o `variedade` dizem quantos são. `node motor.mjs variedade semear` põe todos.
+- **O que não é medido:** sinônimo e paráfrase, imagem parecida de outra fonte, e se a abertura repetida ajuda ou atrapalha a retenção.
+- **Como pegar:** o código vale com o `git pull` no motor. `node motor.mjs atualizar --aplicar` troca a `produzir`; no `CLAUDE.md` do canal, ponha à mão a frase nova da regra "Variedade", do `molde/CLAUDE.md`. Vídeo pronto não muda.
+
+**Para quem mexe no motor**
+- `motor/lib/moldes.mjs` (novo): os gestos da despedida e o jeito da abertura, por listas de palavras em seis línguas. Chamar para a tela final e pedir a inscrição ficam de fora: são o CTA que o dono escolheu.
+- `variedade.mjs`: `linkProprio`, `acertarLinks`, `acertarMemoria`; `midiaRepetidaNoVideo(fundo, creditos)`; `conferirVariedade` e `placar` recebem o `idioma`; `mesmoVideo` não junta dois roteiros de pastas diferentes. `resultados.mjs`: `acertarRegistro` e `foraDaMemoria`. O `estado` usa o mesmo link.
+
 ## 0.2.30 (27/12/2026)
 
 Decisão do dono depois de um estudo de títulos: na versão do país, a peça do lugar já trocava no título, e nada mandava trocar na capa.
