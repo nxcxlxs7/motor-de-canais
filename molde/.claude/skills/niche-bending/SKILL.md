@@ -106,7 +106,7 @@ Gravar em `pautas/bending/AAAA-MM-DD-<canal ou tema>.md` e mandar no chat só o 
 - **Já existe lá:** {"ninguém achado", ou [canal](link) · [título](link) · views, razão, inscritos, idade, ou "lotado" com quem}
 - **Buscas feitas:** "{busca}" · "{busca}"
 - **Primeiros títulos:** "{título traduzido}" ([original]({link})) · "{título}" ([original]({link})) · "{título}" ([original]({link}))
-- **Capa:** {o que manter do jeito da capa e o que trocar}
+- **Capa:** {o que manter do jeito da capa e o que trocar; se o assunto é de um país, a peça do lugar (marca, loja, placa, dinheiro) e a que entra no destino}
 ```
 
 - **Tamanho e texto:** cerca de 1.000 palavras, de 4 a 6 dobras, a melhor primeiro. Frases curtas e completas, sem abreviar.

@@ -75,4 +75,5 @@ O aviso não substitui olhar a folha: o dono escolhe pela `capas-folha.jpg`.
 ## Notas
 
 - A imagem do ChatGPT vem sem texto (vale para qualquer canal que use IA na capa). O texto entra aqui, no espaço vazio.
+- **Assunto de um país (24/12/2026):** a peça do lugar que trocou no título troca na capa também: a marca, a fachada, a placa, o dinheiro, o texto. Do modelo fica a ideia. O comando não sabe o que a imagem mostra, então nada avisa se ficou uma peça do país do modelo: olhe na folha.
 - O canto de baixo à direita leva a duração do vídeo no YouTube: evite o círculo e texto importante ali.

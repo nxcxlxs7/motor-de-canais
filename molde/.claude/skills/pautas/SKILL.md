@@ -61,6 +61,7 @@ Para o curso, o YouTube lê o par tema + subtema (não medido): dois vídeos com
 | **Transplante** | do canal | de um hit de outro nicho | provada no nicho | nosso |
 
 - **Versão do país:** só quando o mesmo fato existe lá. Antes de propor, ache uma página que conte o caso no país do canal e ponha o link na pauta. Sem ela, não há pauta: o assunto de um país traduzido ao pé da letra promete o que não existe aqui (`<motor>/docs/DIRETRIZES.md` §6). O agente `paises` escreve o título sozinho: mande junto a peça trocada, para ele conferir o título já com ela.
+- **A capa troca junto (dono, 24/12/2026):** na versão do país, a peça do lugar troca no título e na capa. A pauta diz o que a capa do hit mostra de lá (a marca, a loja, a placa, o dinheiro, o texto) e o que entra no lugar na nossa. Assunto do mundo não troca nada.
 - **Título nosso** (sequência e transplante): as palavras do tema ficam no título, e o que muda é o subtema. Com tema e subtema iguais aos de um vídeo que já existe, trocar só a fórmula dá o mesmo vídeo com outra frase.
 
 ### Transplante de subtema
@@ -104,7 +105,7 @@ O canal só aprende se cada vídeo disser o que mudou e alguém ler o resultado 
    - **Procura:** com o tema medido, o código diz "com procura" quando a língua tem um vídeo do tema com 10 mil views ou mais, e "sem prova" quando não tem. Língua livre sem prova pode ser língua sem público: diga isso na pauta.
    - Livre com concorrência alta: 🟡, diga quantos vídeos do tema e o maior. Regra do dono (09/12/2026): mirar onde o título não foi feito e a concorrência é pequena.
 5. **Transplante:** procure 1 ou 2 subtemas de outro nicho que caibam no tema do canal (a seção acima). Não achou nenhum bom, diga isso e siga sem.
-6. **Capas e teste** das pautas que sobraram: a linha de teste de cada uma (a seção acima) e as capas, com `capas` e Read.
+6. **Capas e teste** das pautas que sobraram: a linha de teste de cada uma (a seção acima) e as capas, com `capas` e Read. Num assunto de um país, anote a peça do lugar que aparece na capa do hit e a que entra na nossa.
 7. **Ranquear de 3 a 5:** livres primeiro (as com procura antes das sem prova), depois a concorrência (baixa na frente), a força na origem, a idade e quanto o dado do país muda o vídeo. Variedade de assunto (10/12/2026): o YouTube olha o canal inteiro, e muitos vídeos seguidos do mesmo assunto parecem fábrica. Se os últimos vídeos e a fila já têm 2 do mesmo assunto, a pauta do mesmo assunto vai para depois de uma diferente (`node motor.mjs variedade` mostra as palavras de título que se repetem). Na dúvida entre duas, `garimpo mecanismos` na origem (e nos canais do mesmo nicho) mostra as palavras que puxam views ali: a pauta com o mecanismo forte vai na frente.
 8. **Lacunas da pauta escolhida:** quando o dono escolher, siga a seção abaixo antes de passar para a `produzir`.
 
@@ -130,7 +131,7 @@ Só para a pauta escolhida (não para a lista toda):
 
 ## Saída
 
-Grave em `pautas/AAAA-MM-DD.md`: melhor pauta numa frase, tabela (título no idioma · tipo · origem com link · views, razão e idade · 🟢/🟡/🔴 · procura) e, para cada pauta, o tipo, se o assunto é do mundo ou de um país, o **tema**, o **subtema** e a **fórmula** (cada um com o link do hit que o provou), a cópia que não pegou (com o link), quando houver, origem, caminho (cópia de quem), formato, buscas feitas, dado do país, jeito da capa e o **teste** (a peça e o que muda, ou nenhum). Todo vídeo e canal com link montado dos ids que os comandos devolvem; nunca chute link. As 🟢 entram em `pautas/fila.md`, com "transplante" no Estado quando for o caso; a 🟡 só entra se o dono disser.
+Grave em `pautas/AAAA-MM-DD.md`: melhor pauta numa frase, tabela (título no idioma · tipo · origem com link · views, razão e idade · 🟢/🟡/🔴 · procura) e, para cada pauta, o tipo, se o assunto é do mundo ou de um país, o **tema**, o **subtema** e a **fórmula** (cada um com o link do hit que o provou), a cópia que não pegou (com o link), quando houver, origem, caminho (cópia de quem), formato, buscas feitas, dado do país, jeito da capa (num assunto de um país, com a peça que troca) e o **teste** (a peça e o que muda, ou nenhum). Todo vídeo e canal com link montado dos ids que os comandos devolvem; nunca chute link. As 🟢 entram em `pautas/fila.md`, com "transplante" no Estado quando for o caso; a 🟡 só entra se o dono disser.
 
 No chat, mande a melhor pauta, a tabela e o link do arquivo, e pergunte qual vira proposta. **Regra do dono (27/11/2026): cada pauta vai no chat com o link do vídeo gringo que vamos modelar** (`https://www.youtube.com/watch?v=…`, por extenso, na própria linha da pauta), e com o link da cópia ou da versão de outro país quando citar uma. No transplante vão os dois: o do hit do subtema e o do hit da fórmula. Embaixo de cada pauta, uma linha: tema · subtema · fórmula · do mundo ou de um país · teste. A proposta segue na skill `produzir`.
 
