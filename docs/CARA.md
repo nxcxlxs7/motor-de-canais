@@ -31,6 +31,21 @@ Um nome da tabela, ou `{"nome": "varanda", "tom": "A", "andamento": 82}` para mu
 
 `node bin/cara.mjs ouvir <pasta>` grava 45 s de cada uma. Num vídeo só, o roteiro troca com `"trilha": {"musica": "cordas"}`. O `volMusica` continua valendo, e o `musicaAbaixoDaVoz` (`docs/ROTEIRO.md`) põe qualquer música na mesma distância da voz, e o `musicaForaDaVoz` tira dela a faixa de frequência da fala. Toda música nova se ouve embaixo de uma narração, nunca sozinha: sozinha, o violão de uma delas parecia calmo, e no vídeo cobria o narrador.
 
+### Música pronta (0.2.29)
+
+O criador já tem a trilha, ou escolheu uma de um banco de músicas: o arquivo entra no lugar da música do motor.
+
+```json
+"musica": {"arquivo": "trilha/calma.mp3", "credito": "Título, Autor (Storyblocks, licença da conta do criador)"}
+```
+
+- O caminho é relativo à pasta do canal (ou à do vídeo, com `"trilha": {"musica": {"arquivo": …}}` no roteiro). No `marca.json`, é relativo a ele, e o `novo-canal` copia o arquivo para `trilha/` do canal.
+- **Rodízio** (pedido do dono, 27/12/2026: 3 trilhas diferentes por vídeo e pelo menos 9 no canal): `arquivo` pode ser uma lista. Cada vídeo toca 3 (`"porVideo": 3`, o padrão), as menos usadas no canal e nunca as do vídeo anterior, se a lista tiver 6 ou mais. As três entram mesmo num vídeo curto: o tempo é dividido entre elas. O que cada vídeo tocou fica em `trilha/uso.json`; refazer a trilha de um vídeo dá as mesmas.
+- O motor tira o silêncio das pontas, emenda com 4 s de fusão e repete até o fim do vídeo. Menos de 20 s de som, ele recusa.
+- **Sempre baixa** (regra do dono, 27/12/2026): no mínimo 30 dB abaixo da voz e fora da faixa da fala, mesmo sem `musicaAbaixoDaVoz` e `musicaForaDaVoz`. Número menor que 30 é ignorado, com aviso; maior vale.
+- `credito` diz de onde ela veio e a licença. Sem ele, a etapa `trilha` avisa. Sem licença para vídeo monetizado, não use (`docs/DIRETRIZES.md`). Arquivo de banco de músicas não vai para repositório público: a licença não deixa distribuir a música solta.
+- Não medido: se a música é boa, se tem voz cantada e se o YouTube a reconhece como de outra pessoa (Content ID).
+
 ## Edição (`edicao`)
 
 | parte | versões (a 1ª é a de sempre) |

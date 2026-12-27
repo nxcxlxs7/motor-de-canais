@@ -9,7 +9,7 @@ Tudo numa sessão, com um subagente só: o `paises` (passo 5 da oportunidade), c
 
 ## 0. Antes de tudo
 
-- `node bin/instalar.mjs` (confere a máquina; diz o que falta). Sem `PEXELS_API_KEY` não há banco de vídeo; sem `ELEVENLABS_API_KEY` a voz é a grátis da Microsoft (boa para rascunho, não para publicar). As chaves ficam em `~/.motor/chaves.env`: a pessoa preenche; nunca peça nem mostre o valor.
+- `node bin/instalar.mjs` (confere a máquina; diz o que falta). Sem `PEXELS_API_KEY` não há banco de vídeo; `ELEVENLABS_API_KEY` só faz falta se a pessoa escolher uma voz da ElevenLabs (a pergunta está no começo da marca). As chaves ficam em `~/.motor/chaves.env`: a pessoa preenche; nunca peça nem mostre o valor.
 - Diga em uma frase o que vai acontecer: oportunidade → marca → pasta → YouTube → primeiro vídeo.
 
 ## 1. Oportunidade e idioma ✋
@@ -50,16 +50,23 @@ Quem escolhe o idioma é o garimpo. Duas portas:
 
 Trabalhe em `cache/marcas/<slug>/` (slug: minúsculas, sem acento, com hífen).
 
+**Voz e trilha: pergunte primeiro ✋** (regra do dono, 27/12/2026: "sempre que formos criar os canais você deve perguntar para o criador, se ele já tem opção de voz, opção de trilha"). Com o país escolhido, e antes de listar, gerar ou sugerir qualquer voz ou música, pergunte as duas coisas. Para cada uma:
+- **Já tenho:** a pessoa só diz qual é (a voz: o serviço e o nome ou o id; a trilha: qual música e de onde vem) e preenche a chave do serviço em `~/.motor/chaves.env`, se ele pede uma. Não sugira outras.
+- **Não tenho, pode ser paga:** você mostra as opções pagas, e ela escolhe ouvindo. Baixar música de um serviço com a conta dela só com o OK.
+- **Não tenho, quero grátis:** as vozes da Microsoft (`edge`) e as músicas que o motor gera.
+
+Nunca suponha a resposta, nem gere amostra da voz grátis "para adiantar". Hoje o motor narra com a ElevenLabs e a Microsoft: se a pessoa tem voz de outro serviço, diga que isso pede código novo no motor antes do primeiro vídeo. A música pronta entra no `marca.json` como `"musica": {"arquivo": "…", "credito": "de onde veio e a licença"}` (`docs/CARA.md`; com uma lista de 9 ou mais arquivos, cada vídeo toca 3, em rodízio), e a trilha toca sempre baixa, a 30 dB ou mais da voz.
+
 1. **Nome:** 3 a 5 opções no idioma do canal, curtas, que digam a promessa, sem copiar o nome da origem. Confira cada uma: `garimpo.py checar "<nome>" --janela tudo` (canal com o mesmo nome?) e o @: `https://www.youtube.com/@<handle>` devolver 404 indica livre. ✋ a pessoa escolhe.
-2. **Voz:** `python -I motor/py/vozes.py listar elevenlabs --lingua <xx> --busca narrator` (ou `listar edge --lingua <xx-XX>` sem chave). Escolha 3 parecidas com o narrador da origem (gênero, idade, tom); escreva um `voz-<nome>.json` para cada e um `amostra.txt` com o primeiro parágrafo da primeira pauta; `vozes.py amostra cache/marcas/<slug>/vozes amostra.txt voz-*.json`. A saída dá o ritmo (caracteres por segundo): anote, ele estima a duração dos roteiros. ✋ a pessoa escolhe ouvindo.
+2. **Voz**, conforme a resposta dela. Já tem: escreva o `voz-<nome>.json` dessa voz e gere só a amostra dela, para medir o ritmo. Não tem: paga, `python -I motor/py/vozes.py listar elevenlabs --lingua <xx> --busca narrator`; grátis, `listar edge --lingua <xx-XX>`. Escolha 3 parecidas com o narrador da origem (gênero, idade, tom); escreva um `voz-<nome>.json` para cada e um `amostra.txt` com o primeiro parágrafo da primeira pauta; `vozes.py amostra cache/marcas/<slug>/vozes amostra.txt voz-*.json`. A saída dá o ritmo (caracteres por segundo): anote, ele estima a duração dos roteiros. ✋ a pessoa escolhe ouvindo.
 3. **A cara: cores, fontes, molde, música e edição** (regra do dono, 14/12/2026: "para que os canais do motor não fiquem todos com a mesma cara"; `docs/CARA.md`). Rode `node bin/cara.mjs sugerir`: ele lê os canais que a pessoa já tem e põe as combinações prontas da mais distante para a mais próxima. Faça 2 ou 3 opções, cada uma a partir de uma combinação diferente que sirva ao assunto, num `opcao-N/marca.json` (formato no topo de `bin/marca.mjs`):
-   - `musica`, `edicao` e `molde` da combinação (dá para trocar qualquer parte; `node bin/cara.mjs versoes` lista todas);
+   - `edicao` e `molde` da combinação, e a `musica` só se a pessoa escolheu a trilha grátis do motor (dá para trocar qualquer parte; `node bin/cara.mjs versoes` lista todas);
    - cor de fundo e cor viva longe das dos outros canais: o fundo não precisa ser azul-marinho (vinho, verde-garrafa, café e grafite também servem), e uma das opções usa `"fundo": "claro"` ou `"destaque"`;
    - cores do kit: `base` e `base2` (fundo das peças), `destaque` (a cor viva), `vermelho`, `verde`, `cinza`, `branco`, `creme`;
    - fontes do Google Fonts com os acentos do idioma: uma forte para títulos, uma legível para textos e legenda;
    - símbolo: `{"tipo": "iniciais", "texto": "EP"}` ou um SVG simples seu (`viewBox="0 0 100 100"`, só `currentColor`), num arquivo ao lado;
    - parta do clima das referências (o que o público do nicho já reconhece), sem copiar a marca de ninguém.
-   `node bin/marca.mjs cache/marcas/<slug>/opcao-N/marca.json` grava logo, banner e prancha e, antes, mostra o contraste das cores nos pares que o kit usa (texto sobre fundo e vermelho × verde para daltônicos). Opção com ⚠ não vai para a pessoa: troque a cor e rode de novo (`... marca.json contraste` só confere, sem renderizar). Ele também compara com os canais que já existem na máquina e **não renderiza a opção parecida** (60% ou mais igual na marca ou na edição): troque o que o aviso aponta, não use `--mesmo-assim` sem a pessoa pedir. Olhe cada prancha (Read) antes de mostrar. Com as pranchas, mande a música de cada opção: `node bin/cara.mjs ouvir cache/marcas/<slug>/musicas <música de cada opção>`. ✋ a pessoa escolhe vendo e ouvindo.
+   `node bin/marca.mjs cache/marcas/<slug>/opcao-N/marca.json` grava logo, banner e prancha e, antes, mostra o contraste das cores nos pares que o kit usa (texto sobre fundo e vermelho × verde para daltônicos). Opção com ⚠ não vai para a pessoa: troque a cor e rode de novo (`... marca.json contraste` só confere, sem renderizar). Ele também compara com os canais que já existem na máquina e **não renderiza a opção parecida** (60% ou mais igual na marca ou na edição): troque o que o aviso aponta, não use `--mesmo-assim` sem a pessoa pedir. Olhe cada prancha (Read) antes de mostrar. Se a trilha é a grátis do motor, mande com as pranchas a música de cada opção: `node bin/cara.mjs ouvir cache/marcas/<slug>/musicas <música de cada opção>`. ✋ a pessoa escolhe vendo e ouvindo.
 4. **Descrição do canal** no idioma, no molde das referências (o que o canal explica, para quem, a frequência), e **palavras-chave** = as das referências traduzidas.
 5. **CTA do canal** (sugestão do motor; quem decide é o criador). Ponha no `marca.json` da opção escolhida:
    `"cta": {"etiqueta": ["inicio", "meio", "fim"], "pedido": ["meio"], "telaFinal": 12, "canto": "superior-direito"}`
