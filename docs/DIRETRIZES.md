@@ -38,7 +38,7 @@ O motor modela hits gringos, e o título é o do modelo traduzido (regra do dono
 - **Imagem de imprensa** (montadora, companhia aérea, press kit): os termos costumam proibir uso comercial. Só com o termo conferido e anotado no crédito.
 - **Print de site (14/12/2026):** só pela peça `print` (`docs/PRINT.md`), de fonte confiável, como citação: uma frase marcada, a fonte escrita na tela, poucos segundos e a nossa explicação por cima. Nunca a matéria inteira, a foto da matéria ou uma sequência de prints: aí vira reprodução (e conteúdo reutilizado). Citação não é permissão: a regra muda de país para país, e o site pode reclamar.
 - **Nunca** baixar vídeo de outro canal, de TV ou do YouTube. Crédito não legaliza a cópia, e voz por cima não é transformação [9783148].
-- **Música:** a trilha do motor é sintetizada, sem direitos. Música de IA exige o selo; música de terceiros, só com licença.
+- **Música:** a trilha do motor é sintetizada, sem direitos. Música de IA exige o selo; música de terceiros (`"musica": {"arquivo": …}`), só com licença para vídeo monetizado, anotada no `credito`.
 - **Mapas** (para o motor de satélite): EOX Sentinel-2 cloudless **2016** é CC BY (pode, com crédito); as versões de 2018 em diante são CC BY-NC-SA, proibidas em canal monetizado. Esri World Imagery exige permissão escrita para vídeo comercial. GADM não é comercial. Dado do OpenStreetMap leva "© OpenStreetMap contributors".
 - **Imagem realista gerada por IA** mostrando o que não aconteceu não é monetizável e exige o selo. Rosto humano gerado por IA: não usar.
 

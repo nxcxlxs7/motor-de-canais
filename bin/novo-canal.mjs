@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {MOTOR} from '../motor/lib/caminhos.mjs';
-import {conferirCara, EDICOES, vizinhos} from '../motor/lib/cara.mjs';
+import {arquivosDaMusica, conferirCara, EDICOES, vizinhos} from '../motor/lib/cara.mjs';
 import {copiarMolde} from '../motor/lib/molde.mjs';
 
 const args = process.argv.slice(2);
@@ -45,7 +45,13 @@ if (fs.existsSync(pasta) && fs.readdirSync(pasta).length) recusar('a pasta já e
 
 // a marca não pode sair igual à de um canal que já existe nesta máquina (0.2.14; docs/CARA.md)
 if (op('marca')) {
-  const {linhas, parecida} = conferirCara(JSON.parse(fs.readFileSync(path.resolve(op('marca')), 'utf-8')), vizinhos({menos: pasta}));
+  const m = JSON.parse(fs.readFileSync(path.resolve(op('marca')), 'utf-8'));
+  const falta = arquivosDaMusica(m.musica).filter((a) => !fs.existsSync(path.resolve(path.dirname(path.resolve(op('marca'))), a)));
+  if (falta.length) {
+    console.error(`Não criei o canal: não achei a música ${falta.join(', ')} (o caminho é relativo ao marca.json).`);
+    process.exit(1);
+  }
+  const {linhas, parecida} = conferirCara(m, vizinhos({menos: pasta}));
   if (parecida && !args.includes('--mesmo-assim')) {
     console.error(`Não criei o canal: a marca está parecida com a de outro canal seu.\n${linhas.join('\n')}\nTroque o que se repete no marca.json ("node bin/cara.mjs sugerir" mostra combinações distantes) ou use --mesmo-assim.`);
     process.exit(1);
@@ -70,6 +76,15 @@ if (op('marca')) {
   tema = {...(m.tema ?? {}), local: m.tema?.local ?? idioma};
   marca = {nome: m.nome ?? op('nome'), slogan: m.slogan, simbolo: m.simbolo, ...(m.molde ? {molde: m.molde} : {})};
   musica = m.musica ?? null;
+  const prontas = arquivosDaMusica(musica); // a música pronta do criador vai junto, para trilha/ do canal
+  if (prontas.length) {
+    fs.mkdirSync(path.join(pasta, 'trilha'), {recursive: true});
+    const novas = prontas.map((a) => {
+      fs.copyFileSync(path.resolve(path.dirname(arq), a), path.join(pasta, 'trilha', path.basename(a)));
+      return `trilha/${path.basename(a)}`;
+    });
+    musica = {...musica, arquivo: Array.isArray(musica.arquivo) ? novas : novas[0]};
+  }
   edicao = m.edicao ? Object.fromEntries(Object.entries(m.edicao).filter(([k]) => EDICOES[k])) : null;
   print = m.print ?? null;
   cta = m.cta ?? null;
