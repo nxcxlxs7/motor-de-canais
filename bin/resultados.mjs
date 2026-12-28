@@ -10,16 +10,20 @@
 //   node bin/resultados.mjs <pasta do canal> anotar <vídeo> nenhum
 //        o teste de um vídeo que já saiu (o de um vídeo novo vai no pauta.json, campo "teste")
 //   node bin/resultados.mjs <pasta do canal> studio <vídeo> [--cliques 5,8] [--minutos 6:20]
-//        o que só o YouTube Studio mostra: a taxa de cliques na capa (%) e a duração média da visualização
+//        [--curva "0:30=69 1:00=59 1:30=54 2:00=52 metade=40"] [--views 43400] [--inscritos 35] [--likes 165] [--comentarios 9]
+//        o que só o YouTube Studio mostra: a taxa de cliques na capa (%), a duração média da visualização, quantos por
+//        cento ainda assistem em cada instante, e os inscritos, likes e comentários que o vídeo trouxe (docs/RETENCAO.md)
 // <vídeo>: o nome da pasta, o id ou o link do YouTube.
 import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {MOTOR, python} from '../motor/lib/caminhos.mjs';
+import {lembrete, lerCurva, lerReceita} from '../motor/lib/receita.mjs';
 import {acertarRegistro, erroNoTeste, gravarRegistro, juntarLeitura, lerRegistro, LIMITES, memoriaDoCanal, PECAS, placar, semDataExata} from '../motor/lib/resultados.mjs';
 
 const args = process.argv.slice(2);
-const COM_VALOR = ['--cliques', '--minutos'];
+const NUMEROS = ['views', 'inscritos', 'likes', 'comentarios']; // os do Studio, contados desde que o vídeo saiu
+const COM_VALOR = ['--cliques', '--minutos', '--curva', ...NUMEROS.map((n) => `--${n}`)];
 const soltos = args.filter((a, i) => !a.startsWith('--') && !COM_VALOR.includes(args[i - 1]));
 const valor = (nome) => (args.includes(nome) ? args[args.indexOf(nome) + 1] : undefined);
 const parar = (msg, codigo = 1) => {
@@ -60,14 +64,22 @@ if (soltos[1] === 'anotar') {
 if (soltos[1] === 'studio') {
   const v = doRegistro(soltos[2]);
   const [c, m] = [valor('--cliques'), valor('--minutos')];
-  if (c === undefined && m === undefined) parar('Diga o que o Studio mostra: --cliques 5,8 (a taxa de cliques na capa, em %) e/ou --minutos 6:20 (a duração média da visualização).');
+  const outros = Object.fromEntries(NUMEROS.filter((n) => args.includes(`--${n}`)).map((n) => [n, Number(String(valor(`--${n}`)).replace(/[.\s]/g, ''))]));
+  if (c === undefined && m === undefined && !args.includes('--curva') && !Object.keys(outros).length) parar('Diga o que o Studio mostra: --cliques 5,8 (a taxa de cliques na capa, em %), --minutos 6:20 (a duração média da visualização), --curva "0:30=69 1:00=59 1:30=54 2:00=52 metade=40", --views, --inscritos, --likes, --comentarios.');
+  for (const [n, x] of Object.entries(outros)) if (!Number.isInteger(x)) parar(`--${n} é um número inteiro (43400), e veio "${valor(`--${n}`)}".`);
+  let curva;
+  try {
+    curva = args.includes('--curva') ? lerCurva(valor('--curva') ?? '') : undefined;
+  } catch (e) {
+    parar(e.message);
+  }
   const cliques = c === undefined ? undefined : Number(String(c).replace('%', '').replace(',', '.'));
   const partes = m === undefined ? null : /^(\d+):(\d{2})$/.exec(m);
   if (c !== undefined && !(cliques > 0 && cliques <= 100)) parar(`--cliques é uma porcentagem (5,8), e veio "${c}".`);
   if (m !== undefined && !partes) parar(`--minutos é m:ss (6:20), e veio "${m}".`);
-  v.studio = {...v.studio, ...(cliques ? {cliques} : {}), ...(partes ? {segundos: partes[1] * 60 + Number(partes[2])} : {}), em: new Date().toISOString()};
+  v.studio = {...v.studio, ...(cliques ? {cliques} : {}), ...(partes ? {segundos: partes[1] * 60 + Number(partes[2])} : {}), ...(curva ? {curva} : {}), ...outros, em: new Date().toISOString()};
   gravarRegistro(pasta, reg);
-  console.log(`${v.id}: ${[v.studio.cliques && `${String(v.studio.cliques).replace('.', ',')}% de cliques na capa`, v.studio.segundos && `${mmss(v.studio.segundos)} por visualização`].filter(Boolean).join(', ')}`);
+  console.log(`${v.id}: ${[v.studio.cliques && `${String(v.studio.cliques).replace('.', ',')}% de cliques na capa`, v.studio.segundos && `${mmss(v.studio.segundos)} por visualização`, v.studio.curva && `${Object.keys(v.studio.curva).length} pontos da curva`, ...NUMEROS.map((n) => v.studio[n] !== undefined && `${v.studio[n]} ${n}`)].filter(Boolean).join(', ')}`);
   process.exit(0);
 }
 if (soltos[1]) parar(`Não conheço "${soltos[1]}". Os comandos são: anotar, studio, ou nada (lê e mostra o placar).`);
@@ -116,7 +128,7 @@ const p = placar(reg.videos);
 const semTeste = p.linhas.filter((l) => l.teste === undefined);
 const semData = p.linhas.filter((l) => !l.exata).length;
 const naoMedido = [
-  'cliques na capa e minutos por visualização (só o Studio mostra: node motor.mjs resultados studio <vídeo> --cliques 5,8 --minutos 6:20)',
+  'cliques na capa e minutos por visualização (só o Studio mostra: node motor.mjs resultados studio <vídeo> --cliques 5,8 --minutos 6:20 --curva "0:30=69 1:00=59")',
   'por que um vídeo rendeu: o teste diz o que mudou de propósito, não o que mais mudou no mundo naquela semana',
 ];
 if (args.includes('--json')) {
@@ -133,7 +145,7 @@ if (p.linhas.length) {
     const j = l.juizo;
     const res = j.resultado === 'cedo' ? `cedo para dizer${l.bruta ? ` (${vezes(l.bruta)} os outros, de todas as idades)` : ''}` : `${NOME[j.resultado]}: ${vezes(j.razao)} os outros aos ${j.marco} dias`;
     console.log(`${l.id.slice(0, larg).padEnd(larg)}  ${l.publicado ? new Date(l.publicado).toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'}) : '?'}${l.exata ? ' ' : '~'}     ${mil(l.views).padStart(9)}     ${LIMITES.marcos.map((m) => mil(l.marcos[m]).padStart(8)).join('  ')}  ${res}`);
-    const extra = [l.id === l.youtube && `"${l.titulo.length > 70 ? `${l.titulo.slice(0, 69)}…` : l.titulo}"`, l.teste && `testou ${PECAS[l.teste.peca]}: ${l.teste.mudou}`, l.studio?.cliques && `${String(l.studio.cliques).replace('.', ',')}% de cliques`, l.studio?.segundos && `${mmss(l.studio.segundos)} por visualização`].filter(Boolean).join(' · ');
+    const extra = [l.id === l.youtube && `"${l.titulo.length > 70 ? `${l.titulo.slice(0, 69)}…` : l.titulo}"`, l.teste && `testou ${PECAS[l.teste.peca]}: ${l.teste.mudou}`, l.studio?.cliques && `${String(l.studio.cliques).replace('.', ',')}% de cliques`, l.studio?.segundos && `${mmss(l.studio.segundos)} por visualização`, l.studio?.curva?.[60] !== undefined && `${Math.round(l.studio.curva[60])}% ainda assistem a 1:00`].filter(Boolean).join(' · ');
     if (extra) console.log(`${' '.repeat(larg)}  ${extra}`);
   }
   console.log(`\nComo ler: "2 dias", "7 dias" e "28 dias" são as views naquela idade. O resultado compara com a mediana dos ${LIMITES.vizinhos} vídeos mais próximos na mesma idade: ${LIMITES.rendeu}× ou mais, e acima de 3 em cada 4 deles, rendeu; ${String(LIMITES.fraco).replace('.', ',')}× ou menos, e abaixo de 3 em cada 4, é fraco. O — é o que ninguém leu na hora.`);
@@ -148,4 +160,6 @@ if (p.mudancas.length) {
 if (semTeste.length && p.mudancas.length) console.log(`\nSem anotação do que mudaram: ${semTeste.length} vídeo(s).`);
 if (semData) console.log(`Com ~ na data: a exata ainda não foi lida, ou o vídeo já passou da idade de comparar (${semData}).`);
 if (p.foraDoAr.length) console.log(`No registro, ainda fora do ar ou não achados no canal: ${p.foraDoAr.join(', ')}.`);
+const falta = lembrete(lerReceita(pasta), reg.videos);
+if (falta) console.log(`\nReceita: ${falta}.`);
 console.log(`\nNão medido: ${naoMedido.join('; ')}.`);

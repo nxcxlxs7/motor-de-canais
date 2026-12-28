@@ -118,7 +118,7 @@ const canal = {
 };
 fs.writeFileSync(path.join(pasta, 'canal.json'), JSON.stringify(canal, null, 2) + '\n');
 
-// 3. molde: CLAUDE.md preenchido, atalho do motor, skills, agentes, .gitignore, fila de pautas, config do garimpo.
+// 3. molde: CLAUDE.md preenchido, atalho do motor, skills, agentes, .gitignore, fila de pautas, receita, config do garimpo.
 // A lista mora em motor/lib/molde.mjs, a mesma do bin/atualizar.mjs.
 copiarMolde(pasta, canal);
 
@@ -139,3 +139,4 @@ console.log(`Canal criado em ${pasta}`);
 console.log(`  ${git}`);
 console.log(`  canal.json: ${canal.nome} · ${idioma} · ${canal.pais ?? '?'}${marca ? ' · com marca' : ' · marca a fazer'}`);
 console.log(`  próximo: abra o Claude Code nessa pasta. Lá, "node motor.mjs marca" renderiza logo, banner e prancha.`);
+console.log(`  falta também a receita de retenção e CTA (referencias/receita.md), do que os concorrentes do nicho fazem: docs/RETENCAO.md do motor`);

@@ -31,6 +31,7 @@ node motor.mjs resultados                         lê as views do canal (no máx
 node motor.mjs resultados --sem-rede              só mostra, sem ler
 node motor.mjs resultados anotar <vídeo> capa "sem rosto"     o teste de um vídeo que já foi publicado ("nenhum": não testou)
 node motor.mjs resultados studio <vídeo> --cliques 5,8 --minutos 6:20     o que só o YouTube Studio mostra
+    também --curva "0:30=69 1:00=59 1:30=54 2:00=52 metade=40" --views 43400 --inscritos 35 --likes 165 --comentarios 9 (docs/RETENCAO.md)
 node motor.mjs agendar --leitura --instalar       a leitura sozinha, todo dia (Agendador do Windows)
 ```
 
@@ -45,7 +46,7 @@ node motor.mjs agendar --leitura --instalar       a leitura sozinha, todo dia (A
 
 ## O que não é medido
 
-- Cliques na capa, minutos por visualização e receita: só o Studio, e só entram se alguém os escrever.
+- Cliques na capa, minutos por visualização, curva de retenção, inscritos por vídeo e faturamento: só o Studio, e só entram se alguém os escrever (o faturamento não entra).
 - As views vêm arredondadas da lista do canal ("64 mil"), e o número público pode estar atrás do que o Studio mostra.
 - Por que rendeu. O teste diz o que mudou de propósito; feriado, notícia e a época do ano mudam junto.
 

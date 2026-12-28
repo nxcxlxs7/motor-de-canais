@@ -4,6 +4,24 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.33 (28/12/2026)
+
+Pedido do dono: levar para os outros canais, e para todo canal futuro, o estudo de retenção e de pedido de inscrição feito num canal em italiano, cada um pelo que a concorrência do nicho dele faz.
+
+**Para o dono do canal**
+- **Cada canal tem a sua receita de retenção e CTA**, em `referencias/receita.md`: o que vai na primeira frase, quando pedir a inscrição, o like e o comentário e a que prender cada pedido, como fechar. Sai do que os concorrentes do nicho fazem e dos números do próprio canal no Studio, e diz o que está provado e o que é hipótese. Nenhum número passa de um canal para outro. O método está em `docs/RETENCAO.md`.
+- **`node motor.mjs receita ler <pasta>`** lê as falas salvas dos concorrentes e mostra a abertura, o minuto e a frase de cada pedido, o fecho e o comentário fixado. `node motor.mjs receita` mostra em que pé está a receita, os números do Studio lado a lado e em que altura os nossos vídeos pedem.
+- **A curva do Studio fica guardada:** `resultados studio <vídeo> --curva "0:30=69 1:00=59 metade=40" --views … --inscritos … --likes … --comentarios …`.
+- **Canal novo já nasce com isso.** A `criar-canal` lê os concorrentes antes de sugerir o CTA (era o mesmo para todos) e preenche a primeira receita, como hipótese. Com 5 vídeos de 7 dias ou mais no ar, o `estado` e o `resultados` lembram de refazê-la com a curva do canal.
+- **O clipe contra a fala:** a `produzir` manda conferir o lugar, a espécie e o texto dentro do clipe antes de baixar.
+- **O que não é medido:** se o pedido funcionou. A curva mostra quem saiu; os inscritos podem ter vindo do assunto.
+- **Como pegar:** `node motor.mjs atualizar --aplicar` traz a `produzir`, o atalho e a receita em branco. No `CLAUDE.md` do canal, ponha à mão a regra "Retenção e CTA" e as duas linhas de comando, do `molde/CLAUDE.md`. O CTA do canal não muda sozinho, e vídeo pronto também não.
+
+**Para quem mexe no motor**
+- `motor/lib/receita.mjs` e `bin/receita.mjs` (novos): os pedidos por listas de palavras em oito línguas (português, inglês, espanhol, francês, alemão, italiano, coreano e japonês), o estado da receita, o lembrete e a curva. O `compilar` diz em que minuto o narrador pede.
+- `referencias/receita.md` entra no molde como arquivo do dono: o `atualizar` cria se faltar e nunca sobrescreve.
+- Teste novo: `testes/receita.test.mjs`, que cria um canal numa pasta temporária e confere que a regra, o passo e o lugar da receita nascem com ele.
+
 ## 0.2.32 (28/12/2026)
 
 Pedido do dono: trilhas do motor melhores e menos irritantes.

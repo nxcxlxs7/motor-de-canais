@@ -4,7 +4,7 @@
 // Dois tipos de arquivo:
 //   - do motor (skills, agentes, atalho motor.mjs): o canal usa como vem. O atualizar troca pela versão nova, MAS só
 //     se o canal não mexeu nele (o arquivo é igual a alguma versão antiga do molde, pelo histórico do git);
-//   - do dono (CLAUDE.md, .gitignore, pautas/fila.md, a config do garimpo): o canal escreve neles. O atualizar nunca
+//   - do dono (CLAUDE.md, .gitignore, pautas/fila.md, referencias/receita.md, a config do garimpo): o canal escreve neles. O atualizar nunca
 //     sobrescreve; só cria se faltar e, no CLAUDE.md, lista o que o molde novo tem e o canal não.
 import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
@@ -14,7 +14,7 @@ import {MOTOR} from './caminhos.mjs';
 export const MOLDE = path.join(MOTOR, 'molde');
 
 /** Arquivos que são do dono do canal: o atualizar nunca sobrescreve. */
-const DO_DONO = new Set(['CLAUDE.md', '.gitignore', 'pautas/fila.md', 'pautas/garimpo/config.json']);
+const DO_DONO = new Set(['CLAUDE.md', '.gitignore', 'pautas/fila.md', 'pautas/garimpo/config.json', 'referencias/receita.md']);
 const TEXTO = (nome) => /\.(md|mjs|json|txt)$/.test(nome) || nome === 'gitignore';
 
 const lingua = (idioma) => {
