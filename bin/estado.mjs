@@ -10,6 +10,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {hora, lerFila} from '../motor/lib/fila.mjs';
+import {lembrete, lerReceita} from '../motor/lib/receita.mjs';
+import {lerRegistro} from '../motor/lib/resultados.mjs';
 import {linkProprio} from '../motor/lib/variedade.mjs';
 
 const args = process.argv.slice(2);
@@ -99,8 +101,9 @@ for (const v of videos) {
   if (f) v.etapa = f.rodando ? `renderizando${f.comecou ? ` desde ${hora(f.comecou)}` : ''}` : `na fila do render (${f.posicao}º${f.chegou ? `, chegou ${hora(f.chegou)}` : ''})`;
 }
 
+const receita = lembrete(lerReceita(pasta), lerRegistro(pasta).videos); // docs/RETENCAO.md
 if (comoJson) {
-  console.log(JSON.stringify({canal: canal.nome, versao: canal.motor?.versao, total, videos, fila, naoMedido}, null, 2));
+  console.log(JSON.stringify({canal: canal.nome, versao: canal.motor?.versao, total, videos, fila, receita, naoMedido}, null, 2));
   process.exit(0);
 }
 console.log(`${canal.nome} · motor ${canal.motor?.versao ?? '?'} · ${videos.length} vídeo(s) em videos/ (${mb(total)})\n`);
@@ -123,4 +126,5 @@ if (fila.length) {
   console.log('\nFila do render (todos os canais, um por vez):');
   for (const f of fila) console.log(`  ${f.posicao}. ${f.canal ? `${f.canal}/` : ''}${f.video}: ${f.rodando ? `renderizando${f.comecou ? ` desde ${hora(f.comecou)}` : ''}` : `esperando desde ${f.chegou ? hora(f.chegou) : '?'}`}`);
 }
+if (receita) console.log(`\nReceita: ${receita}.`);
 console.log(`\nNão medido: ${naoMedido.join('; ')}.`);

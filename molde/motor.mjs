@@ -26,7 +26,9 @@
 //   node motor.mjs variedade auditar @canal    o placar de outro canal, pelas legendas
 //   node motor.mjs resultados [--sem-rede]     as views de cada vídeo contra os outros na mesma idade, e o que cada um testou
 //   node motor.mjs resultados anotar <vídeo> <assunto|roteiro|duracao|titulo|capa> "<o que mudou>"   o teste de um vídeo já publicado
-//   node motor.mjs resultados studio <vídeo> [--cliques 5,8] [--minutos 6:20]   o que só o YouTube Studio mostra
+//   node motor.mjs resultados studio <vídeo> [--cliques 5,8] [--minutos 6:20] [--curva "0:30=69 1:00=59 metade=40"] [--views n] [--inscritos n] [--likes n] [--comentarios n]   o que só o YouTube Studio mostra
+//   node motor.mjs receita                     a receita de retenção e CTA do canal (referencias/receita.md): em que pé está e os números do Studio
+//   node motor.mjs receita ler <arquivo ou pasta>… [--saida <arquivo.md>]   em que minuto cada concorrente pede inscrição, like e comentário
 //   node motor.mjs <vídeo> entregar ["<título>"]  o arquivo que vai para o dono, com o título na língua do canal (saida/entrega/)
 //   node motor.mjs <vídeo> apagar-sobras [publicado] [--apagar]  só o final e a thumb ficam (depois do render; publicado: depois de publicar)
 //   node motor.mjs limpar [--apagar]           o que ocupa disco por causa do motor (só mostra; --apagar apaga o seguro)
@@ -76,6 +78,7 @@ else if (primeiro === 'garimpo') {
   rodar(py, ['-I', path.join(MOTOR, 'motor', 'py', 'midia.py'), cmd, video(nome), ...r]);
 } else if (primeiro === 'estado') rodarNoMotor([path.join(MOTOR, 'bin', 'estado.mjs'), AQUI, ...resto]);
 else if (primeiro === 'resultados') rodarNoMotor([path.join(MOTOR, 'bin', 'resultados.mjs'), AQUI, ...resto]);
+else if (primeiro === 'receita') rodarNoMotor([path.join(MOTOR, 'bin', 'receita.mjs'), ...(resto[0] === 'ler' ? resto.map((r, i) => (i && !r.startsWith('--') ? path.resolve(AQUI, r) : r)) : [AQUI, ...resto])]);
 else if (primeiro === 'agendar') rodarNoMotor([path.join(MOTOR, 'bin', 'agendar.mjs'), AQUI, ...resto]);
 else if (primeiro === 'consumo') rodarNoMotor([path.join(MOTOR, 'bin', 'consumo.mjs'), '--pasta', AQUI, ...resto]);
 else if (primeiro === 'atualizar') rodarNoMotor([path.join(MOTOR, 'bin', 'atualizar.mjs'), AQUI, ...resto]);

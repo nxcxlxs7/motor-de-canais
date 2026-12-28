@@ -223,7 +223,9 @@ export const compilar = (video) => {
     for (const p of cta.pedido ?? []) {
       if (!beats.some((b) => flags[b.id]?.cta === p)) avisos.push(`cta: o canal pede o pedido do narrador no ${p}, mas nenhum bloco tem "cta": "${p}"`);
     }
-    resumoCta = `${postas.length} etiqueta(s): ${postas.map((x) => `${x.p} ${x.em.toFixed(0)} s`).join(', ') || '—'}${emTF !== null ? `; tela final de ${(total - emTF).toFixed(1)} s` : ''}`;
+    // onde o narrador pede, para comparar com a receita do canal (docs/RETENCAO.md)
+    const falados = beats.filter((b) => flags[b.id]?.cta).map((b) => `${flags[b.id].cta} em ${mmss(b.inicio)} (${Math.round((100 * b.inicio) / total)}% do vídeo, ${b.duracao.toFixed(1).replace('.', ',')} s)`);
+    resumoCta = `${postas.length} etiqueta(s): ${postas.map((x) => `${x.p} ${x.em.toFixed(0)} s`).join(', ') || '—'}${emTF !== null ? `; tela final de ${(total - emTF).toFixed(1)} s` : ''}${falados.length ? `; o narrador pede: ${falados.join(', ')}` : ''}`;
   }
 
   // estilo de sobreposição (07/12/2026; motor/lib/estilo.mjs): janelas do véu e da grade, legenda que some e cobertura
