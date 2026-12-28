@@ -32,7 +32,7 @@ import {compilar} from '../motor/lib/compilar.mjs';
 import {estruturaDaPasta, jaNarrado} from '../motor/lib/estrutura.mjs';
 import {blocosDoRoteiro, conferir as conferirFatos, normal} from '../motor/lib/fatos.mjs';
 import {erroNoTeste, foraDaMemoria, lerRegistro, PECAS} from '../motor/lib/resultados.mjs';
-import {conferirVariedade, entradaDaPasta, lerMemoria} from '../motor/lib/variedade.mjs';
+import {conferirVariedade, entradaDaPasta, memoriaComProducao} from '../motor/lib/variedade.mjs';
 
 const args = process.argv.slice(2);
 const alvo = args.find((a) => !a.startsWith('--'));
@@ -128,11 +128,11 @@ else {
 
 // variedade: o roteiro contra a memória do canal (as frases fixas, o CTA, a abertura e o fecho, a mídia repetida)
 if (video.canalDir) {
-  const memoria = lerMemoria(video.canalDir);
+  const memoria = memoriaComProducao(video.canalDir, path.basename(dir));
   const r = conferirVariedade({entrada: entradaDaPasta(dir), memoria, permitidas: canal.variedade?.permitidas, idioma: canal.idioma});
   if (!memoria.videos.length) ok('variedade', 'memória do canal vazia (canal novo; com vídeos no ar: node motor.mjs variedade semear)');
   else if (r.pendencias.length) for (const p of r.pendencias) pend('variedade', `${p.tipo}: ${p.msg}`);
-  else ok('variedade', `nada repete os ${r.anteriores} vídeos da memória${r.avisos.length ? ` (${r.avisos.length} aviso(s), ${[...new Set(r.avisos.map((a) => a.tipo))].join(', ')}: leia com node motor.mjs <vídeo> variedade)` : ''}`);
+  else ok('variedade', `nada repete os ${r.anteriores} vídeos do canal${memoria.emProducao.length ? ` (${memoria.emProducao.length} ainda em produção)` : ''}${r.avisos.length ? ` (${r.avisos.length} aviso(s), ${[...new Set(r.avisos.map((a) => a.tipo))].join(', ')}: leia com node motor.mjs <vídeo> variedade)` : ''}`);
   naoMedido.push(...r.naoMedido.map((x) => `variedade: ${x}`));
   const fora = foraDaMemoria(lerRegistro(video.canalDir).videos, memoria);
   if (fora.length) naoMedido.push(`variedade: ${fora.length} vídeo(s) no ar fora da memória do canal (node motor.mjs variedade semear)`);

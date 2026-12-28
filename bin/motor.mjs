@@ -6,7 +6,7 @@
 //   sem etapas: narrar trilha compilar (deixa tudo pronto para a folha de quadros e o render)
 //   vídeo de mapa ("tipo": "mapa" no roteiro): etapas geo (lugares e contornos) e mapas (imagens de satélite) a mais;
 //     sem etapas: narrar geo compilar mapas trilha
-//   "rapido": só compilar (depois de mexer nas cenas)
+//   "rapido": só compilar (depois de mexer nas cenas); com etapas depois, compila e segue ("rapido contato 62 75")
 //   capa [<imagem> "<linha 1>" ["<linha 2>"] …]: capas do YouTube em saida/ (lê capa.json; docs/CAPA.md). Não pede roteiro.
 //   entregar ["<título>"]: saida/entrega/<título na língua do canal>.mp4, um link para o final.mp4 (é o que vai para o
 //     dono; motor/lib/entrega.mjs). O título vem do pauta.json. Não pede roteiro.
@@ -49,7 +49,7 @@ const OPCOES = ['celular', 'manter-partes', 'sem-teto']; // render: celular.mp4 
 if (resto.includes('sem-teto')) process.env.MOTOR_SEM_TETO = '1'; // o narrar.py lê (canal.json › autonomia.tetoCaracteres)
 const mapa = ehMapa(video);
 const padrao = mapa ? ['narrar', 'geo', 'compilar', 'mapas', 'trilha'] : ['narrar', 'trilha', 'compilar'];
-const etapas = resto.length === 0 ? padrao : resto[0] === 'rapido' ? ['compilar'] : resto.filter((e) => Number.isNaN(Number(e)) && !OPCOES.includes(e));
+const etapas = resto.length === 0 ? padrao : resto[0] === 'rapido' ? ['compilar', ...resto.slice(1).filter((e) => Number.isNaN(Number(e)) && !OPCOES.includes(e) && e !== 'compilar')] : resto.filter((e) => Number.isNaN(Number(e)) && !OPCOES.includes(e));
 const segundos = resto.map(Number).filter((n) => !Number.isNaN(n));
 const py = (script, ...args) => rodar(python(), ['-I', path.join(MOTOR, 'motor', 'py', script), ...args]);
 

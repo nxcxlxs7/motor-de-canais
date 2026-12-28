@@ -478,6 +478,29 @@ export const entradaDaPasta = (dir, data = new Date().toISOString().slice(0, 10)
   return entradaDoRoteiro({id: path.basename(dir), roteiro, pauta: ler('pauta.json'), creditos: ler('midia', 'creditos.json') ?? {}, data, youtube, inicios});
 };
 
+/**
+ * A memória do canal mais os vídeos ao lado já narrados e ainda não renderizados (a memória só recebe o vídeo no render).
+ * Até a 0.2.33, dois vídeos feitos ao mesmo tempo não se comparavam: a mesma frase e o mesmo clipe podiam sair nos dois.
+ * Só entra o narrado, porque o texto dele não muda mais: quem ainda está em roteiro é quem troca. Não grava nada.
+ * Devolve {_leia, videos, emProducao: [ids]}.
+ */
+export const memoriaComProducao = (canalDir, id) => {
+  const m = lerMemoria(canalDir);
+  const pasta = path.join(canalDir, 'videos');
+  const novos = [];
+  for (const nome of fs.existsSync(pasta) ? fs.readdirSync(pasta).sort() : []) {
+    const dir = path.join(pasta, nome);
+    if (nome === id || m.videos.some((v) => v.id === nome) || !fs.existsSync(path.join(dir, 'gerado', 'timeline.json'))) continue;
+    try {
+      const e = entradaDaPasta(dir);
+      if (e) novos.push(e);
+    } catch {
+      // outro chat está gravando o roteiro agora: fica para a próxima conferência
+    }
+  }
+  return {...m, videos: [...m.videos, ...novos], emProducao: novos.map((v) => v.id)};
+};
+
 /** A pasta do canal de um vídeo (<canal>/videos/<vídeo>), ou null. */
 export const canalDoVideo = (dir) => {
   const acima = path.dirname(path.resolve(dir));

@@ -24,6 +24,11 @@ const DUR_ETIQUETA = 6;
 const CHAVES_DE_TEMPO = new Set(['em', 'ate', 'de', 't', 'troca']);
 /** Peças que contam como trecho animado para o canal.json › animacao (10/12/2026). */
 export const ANIMADAS = ['cena', 'diagrama', 'mapa'];
+/** Os arquivos que uma peça usa (o "src" das camadas do diagrama, dos atores da cena e do mapa), em qualquer nível. */
+export const arquivosDaPeca = (v) =>
+  Array.isArray(v) ? v.flatMap(arquivosDaPeca)
+  : v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => (k === 'src' && typeof x === 'string' ? [x] : arquivosDaPeca(x)))
+  : [];
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** O mesmo normalizar do kit (motor/remotion/kit/tempo.ts): sem acento, sem pontuação, minúsculas. */
@@ -84,12 +89,18 @@ export const compilar = (video) => {
   // fundo: cada clipe vai até o começo do próximo, se não disser "ate"
   const arqDur = path.join(video.gerado, 'midia.json');
   const durs = fs.existsSync(arqDur) ? JSON.parse(fs.readFileSync(arqDur, 'utf-8')) : {};
+  // a duração fica guardada; o clipe trocado por outro com o mesmo nome (mais novo que a medida) é medido de novo
+  const medidoEm = fs.existsSync(arqDur) ? fs.statSync(arqDur).mtimeMs : 0;
+  const trocado = (arq) => {
+    const s = fs.statSync(arq);
+    return s.size > 0 && Math.max(s.mtimeMs, s.birthtimeMs) > medidoEm;
+  };
   const lista = rot.fundo ?? [];
   const fundo = lista.map((p, i) => {
     const onde = `fundo[${i}] ${p.midia}`;
     const arq = path.join(video.midia, p.midia ?? '');
     if (!p.midia || !fs.existsSync(arq)) avisos.push(`${onde}: arquivo não existe em midia/`);
-    else if (/\.(mp4|webm|mov)$/i.test(p.midia) && durs[p.midia] === undefined) durs[p.midia] = Math.round(duracao(arq) * 100) / 100;
+    else if (/\.(mp4|webm|mov)$/i.test(p.midia) && (durs[p.midia] === undefined || trocado(arq))) durs[p.midia] = Math.round(duracao(arq) * 100) / 100;
     const de = tempo(p.em, `${onde}.em`);
     const ate = p.ate !== undefined ? tempo(p.ate, `${onde}.ate`) : lista[i + 1] ? tempo(lista[i + 1].em, `fundo[${i + 1}].em`) : total + 0.5;
     if (ate <= de) avisos.push(`${onde}: termina (${ate.toFixed(2)} s) antes de começar (${de.toFixed(2)} s)`);
@@ -99,7 +110,14 @@ export const compilar = (video) => {
   // toda mídia com origem e licença em midia/creditos.json (docs/DIRETRIZES.md §4); mídia própria: "fonte": "própria"
   const arqCred = path.join(video.midia, 'creditos.json');
   const creditos = fs.existsSync(arqCred) ? JSON.parse(fs.readFileSync(arqCred, 'utf-8')) : {};
-  const semCredito = [...new Set(lista.map((p) => p.midia).filter((m) => m && fs.existsSync(path.join(video.midia, m)) && !creditos[m]))];
+  // os desenhos e as fotos das peças também (0.2.34): um "src" errado só aparecia no meio do render, que parava ali
+  const dasPecas = (rot.fx ?? []).flatMap((f, i) => (f.tipo === 'print' ? [] : [...new Set(arquivosDaPeca(f))].map((src) => ({src, onde: `fx[${i}] ${f.tipo}`}))));
+  for (const {src, onde} of dasPecas) {
+    if (!src.startsWith('midia/')) avisos.push(`${onde}: "src": "${src}" precisa começar com midia/ (${fs.existsSync(path.join(video.midia, src)) ? `use "midia/${src}"` : 'a pasta do vídeo'})`);
+    else if (!fs.existsSync(path.join(video.midia, src.slice(6)))) avisos.push(`${onde}: ${src} não existe em midia/`);
+  }
+  const nomesDasPecas = dasPecas.filter(({src}) => src.startsWith('midia/')).map(({src}) => src.slice(6));
+  const semCredito = [...new Set([...lista.map((p) => p.midia), ...nomesDasPecas].filter((m) => m && fs.existsSync(path.join(video.midia, m)) && !creditos[m]))];
   if (semCredito.length) avisos.push(`${semCredito.length} arquivo(s) de midia/ sem crédito em midia/creditos.json (origem e licença; docs/DIRETRIZES.md §4): ${semCredito.join(', ')}`);
   // a mesma imagem ou clipe voltando no vídeo é o que o YouTube chama de repetitivo (10/12/2026); a volta de propósito
   // (retomar uma imagem no fim, por exemplo) leva "repetir": true no fundo
@@ -277,7 +295,7 @@ export const compilar = (video) => {
     ...(estilo ? {estilo} : {}),
     ...(edicao ? {edicao} : {}),
   };
-  const erros = avisos.filter((a) => a.includes('não sei') || a.includes('não existe') || a.includes('não está') || a.includes('vazio'));
+  const erros = avisos.filter((a) => a.includes('não sei') || a.includes('não existe') || a.includes('precisa começar com midia/') || a.includes('não está') || a.includes('vazio'));
   fs.writeFileSync(path.join(video.gerado, 'compilado.json'), JSON.stringify(compilado));
   return {compilado, avisos, erros, resumoCta, resumoEstilo, resumoAnimacao};
 };

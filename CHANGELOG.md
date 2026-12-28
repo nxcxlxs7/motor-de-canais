@@ -4,6 +4,26 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.34 (28/12/2026)
+
+Os defeitos que os canais foram achando no caminho e que estragavam vídeo ou passavam calados.
+
+**Para o dono do canal**
+- **A legenda não come mais a aspa que abre, o "%" e o "€" soltos.** Aparecia `dolore"` sem a aspa do começo, e em francês e alemão "30" no lugar de "30 %". Vale para o que for narrado daqui em diante; num vídeo já narrado, rodar `narrar` de novo acerta sem gastar crédito.
+- **Tela preta no meio do vídeo é avisada** no fim do render, com o minuto e o clipe. Só avisa: imagem escura pode ser de propósito.
+- **O clipe baixado sai pronto para o render** (sem B-frames, começando em 0, com um quadro inteiro por segundo, até 1920 px), o que evita quadro preto no começo da cena e render que cai.
+- **O crédito não vai mais para o arquivo errado.** Baixar uma mídia nova com um nome já usado não baixava nada e trocava o crédito do arquivo velho; agora a nova ganha o número livre seguinte, e o comando diz qual.
+- **Dois vídeos feitos ao mesmo tempo se enxergam:** a folha de mídia marca o clipe que já está em outro vídeo em produção, e a `variedade` e o `conferir` comparam com os já narrados e ainda sem render (antes, só com os renderizados).
+- **O compilar confere os desenhos e as fotos das animações** (`diagrama`, `cena`, `mapa`): arquivo que não existe trava antes do render, e sem crédito é avisado. Clipe trocado por outro com o mesmo nome é medido de novo.
+- **A folha de quadros e o render copiam só a mídia que entra no vídeo**, e não a pasta inteira (que passa de 2 GB).
+- **Quando a Wikimedia recusa a busca**, o motor espera e tenta de novo, e diz que foi recusa; antes, a folha dizia "0 candidatos".
+- **Como pegar:** o `git pull` no motor basta. Vídeo pronto não muda.
+
+**Para quem mexe no motor**
+- `motor/lib/preto.mjs` (novo; olha a prévia em ~2 s), `memoriaComProducao` em `motor/lib/variedade.mjs`, `arquivosDaPeca` em `motor/lib/compilar.mjs`, `preparar` e `commons` em `motor/py/midia.py`. `publicoDoVideo(video, {texto})` leva só o citado; o Studio segue com a pasta toda.
+- `node bin/motor.mjs <vídeo> rapido contato 62 75` agora compila e tira a folha (o `rapido` ignorava o resto).
+- Testes novos: `legenda`, `midia` e `render` (sem rede e sem Chrome).
+
 ## 0.2.33 (28/12/2026)
 
 Pedido do dono: levar para os outros canais, e para todo canal futuro, o estudo de retenção e de pedido de inscrição feito num canal em italiano, cada um pelo que a concorrência do nicho dele faz.

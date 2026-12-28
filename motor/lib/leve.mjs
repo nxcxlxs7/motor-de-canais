@@ -27,15 +27,23 @@ const ligar = (de, para) => {
  *   trilha.wav           ← <vídeo>/gerado/trilha.wav
  *   sons/<efeito>.wav    ← motor/assets/sons
  * Chame limpar() logo depois do bundle(): ele já copiou tudo para o Temp.
+ * `texto` (0.2.34): os dados do vídeo em JSON. De midia/ só vai o arquivo citado neles: a pasta guarda também o que foi
+ * baixado e não entrou, e passa de 2 GB. Sem ele (o Studio, onde o roteiro muda com a página aberta), vai a pasta toda.
  */
-export const publicoDoVideo = (video) => {
+export const publicoDoVideo = (video, {texto = null} = {}) => {
   const dir = path.join(video.gerado, `.publico-${process.pid}`);
   const limpar = () => fs.rmSync(dir, {recursive: true, force: true});
   limpar();
   let bytes = 0;
+  const conta = {foram: 0, total: 0};
   const por = (origem, destino) => {
     for (const f of arquivos(origem)) {
       if (path.basename(f).startsWith('cache-')) continue; // o cache da narração não vai para o vídeo
+      if (destino === 'midia') {
+        conta.total++;
+        if (texto !== null && !texto.includes(path.relative(origem, f).replaceAll('\\', '/'))) continue;
+        conta.foram++;
+      }
       ligar(f, path.join(dir, destino, path.relative(origem, f)));
       bytes += fs.statSync(f).size;
     }
@@ -50,7 +58,7 @@ export const publicoDoVideo = (video) => {
     bytes += fs.statSync(trilha).size;
   }
   process.on('exit', limpar);
-  console.log(`pasta pública do vídeo: ${Math.round(bytes / 2 ** 20)} MB`);
+  console.log(`pasta pública do vídeo: ${Math.round(bytes / 2 ** 20)} MB${conta.foram < conta.total ? ` (${conta.foram} dos ${conta.total} arquivos de midia/, os que entram)` : ''}`);
   return {dir, limpar};
 };
 

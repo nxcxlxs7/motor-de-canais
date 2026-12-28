@@ -26,9 +26,10 @@ node bin/apagar-sobras.mjs <vídeo> [publicado] [--apagar]   apaga as sobras: s�
 
 - **narrar:** gera a voz por bloco e o `gerado/timeline.json` com o tempo de cada palavra e de cada marcador. Tem cache: mexer só nos marcadores ou nas cenas não gera a voz de novo (nem gasta crédito).
 - **trilha:** música sintetizada (sem direitos autorais), do tamanho do vídeo.
-- **compilar:** resolve os tempos e confere o roteiro. A conferência é por código: os avisos dizem o que está errado (peça que não existe, tempo que não existe, clipe que falta, peça que termina antes de começar). Com erro, o render não sai.
-- **contato:** alguns quadros para revisar antes do render (bem mais rápido que renderizar).
+- **compilar:** resolve os tempos e confere o roteiro. A conferência é por código: os avisos dizem o que está errado (peça que não existe, tempo que não existe, clipe que falta, desenho ou foto de uma animação que não existe ou está sem crédito, peça que termina antes de começar). Com erro, o render não sai.
+- **contato:** alguns quadros para revisar antes do render (bem mais rápido que renderizar). `rapido contato 62 75` compila e já tira a folha.
 - **render:** em partes, cada uma num Chrome novo; se cair, rode de novo e as partes prontas são aproveitadas. O número de abas e de pedaços se ajusta à RAM livre (ele mostra a RAM livre no começo; com menos de 4 GB, avisa para fechar o que não está em uso).
+- **Tela preta no meio** (28/12/2026): no fim, o render procura trecho preto na prévia e diz o minuto e o clipe. É aviso: uma imagem escura pode ser de propósito; olhe cada um.
 - **Como um contêiner descartável** (01/12/2026): render, contato e marca escrevem tudo o que é bruto (pacote, cópias dos clipes, áudio, perfil do Chrome) numa pasta temporária só deles (`gerado/tmp-<pid>`, ou `motor-marca-<pid>` no Temp), apagada no fim, no erro e no Ctrl+C. Com o final conferido (a duração bate), as partes também são apagadas; `render manter-partes` guarda. Se o render cair, as partes ficam para retomar.
 
 ## Cabeçalho

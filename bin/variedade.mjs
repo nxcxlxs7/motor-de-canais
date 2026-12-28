@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {MOTOR, python} from '../motor/lib/caminhos.mjs';
 import {foraDaMemoria, lerRegistro} from '../motor/lib/resultados.mjs';
-import {acertarMemoria, conferirVariedade, entradaDaLegenda, entradaDaPasta, gravarNaMemoria, lerMemoria, mesmoVideo, placar, registrar} from '../motor/lib/variedade.mjs';
+import {acertarMemoria, conferirVariedade, entradaDaLegenda, entradaDaPasta, gravarNaMemoria, lerMemoria, memoriaComProducao, mesmoVideo, placar, registrar} from '../motor/lib/variedade.mjs';
 
 const args = process.argv.slice(2);
 const soltos = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1] === '--n'));
@@ -137,11 +137,11 @@ if (soltos[1] === 'registrar') {
 }
 const canalDir = path.dirname(path.dirname(dir));
 const canal = fs.existsSync(path.join(canalDir, 'canal.json')) ? JSON.parse(fs.readFileSync(path.join(canalDir, 'canal.json'), 'utf-8')) : {};
-const memoria = lerMemoria(canalDir);
+const memoria = memoriaComProducao(canalDir, path.basename(dir));
 const r = conferirVariedade({entrada: entradaDaPasta(dir), memoria, permitidas: canal.variedade?.permitidas, idioma: canal.idioma});
 if (comoJson) console.log(JSON.stringify(r, null, 1));
 else {
-  console.log(`${path.basename(dir)}: variedade contra ${r.anteriores} vídeo(s) da memória do canal`);
+  console.log(`${path.basename(dir)}: variedade contra ${r.anteriores} vídeo(s) do canal${memoria.emProducao.length ? ` (${memoria.emProducao.length} já narrado(s) e ainda não renderizado(s): ${memoria.emProducao.join(', ')})` : ''}`);
   if (!memoria.videos.length) console.log('A memória está vazia. Com vídeos já no ar: node motor.mjs variedade semear');
   for (const [titulo, xs] of [['pendência(s)', r.pendencias], ['aviso(s)', r.avisos]]) {
     if (!xs.length) continue;

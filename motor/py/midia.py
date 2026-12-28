@@ -6,6 +6,8 @@ Uso:
   midia.py baixar <pasta do vídeo> <nome> <número>[,<número>...] [--como <nome do arquivo>]
       baixa os escolhidos da folha para <vídeo>/midia/<como ou nome>-<k>.mp4|jpg e grava o crédito em midia/creditos.json
       (pode rodar em paralelo no mesmo vídeo: o crédito é mesclado com trava; o arquivo só ganha o nome final completo)
+      o clipe sai pronto para o render (H.264 sem B-frames, começando em 0, até 1920 px, um quadro inteiro por segundo);
+      nome que já é de outra mídia não é trocado: o novo ganha o número livre seguinte, e o comando diz qual
 
 Fontes (a ordem que funcionou: a coisa certa primeiro, banco grátis só para cena genérica):
   pexels     vídeo e foto (Pexels License: uso comercial livre, sem crédito obrigatório)    chave PEXELS_API_KEY
@@ -19,7 +21,9 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -52,7 +56,6 @@ def chave(nome: str) -> str:
 
 def abrir(url: str, h: dict | None = None, timeout: int = 60):
     """Pedido com espera quando o servidor diz "devagar" (429/503): respeita o Retry-After, até 4 tentativas."""
-    import time
     import urllib.error
     for tentativa in range(4):
         try:
@@ -67,6 +70,23 @@ def abrir(url: str, h: dict | None = None, timeout: int = 60):
 
 def get_json(url: str, h: dict | None = None) -> dict:
     return json.load(abrir(url, h))
+
+
+def commons(url: str) -> dict:
+    """Pergunta à API do Commons. Ela recusa com um "error" dentro de uma resposta 200: até a 0.2.33 isso virava uma folha
+    com "0 candidatos", como se não houvesse foto do assunto. Agora espera e tenta de novo; se seguir recusando, para."""
+    for tentativa in range(4):
+        d = get_json(url)
+        erro = d.get("error")
+        if not erro:
+            return d
+        if erro.get("code") not in ("ratelimited", "maxlag", "readonly") and not str(erro.get("code")).startswith("internal_api_error"):
+            break
+        if tentativa < 3:
+            espera = 5 * (tentativa + 1)
+            print(f"  o Commons pediu calma ({erro.get('code')}): esperando {espera} s", flush=True)
+            time.sleep(espera)
+    sys.exit(f"o Commons recusou a busca ({erro.get('code')}: {str(erro.get('info'))[:200]}). Não quer dizer que não há foto: repita daqui a alguns minutos.")
 
 
 def get_bytes(url: str) -> bytes:
@@ -113,7 +133,7 @@ def buscar(fonte: str, tipo: str, q: str, n: int, ia: bool = False) -> list[dict
         # o arquivo de 1920 px só é pedido no download do escolhido
         url = ("https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=24"
                f"&gsrsearch={urllib.parse.quote(q + ' filetype:bitmap')}&prop=imageinfo&iiprop=url|extmetadata|size&iiurlwidth=640")
-        d = get_json(url)
+        d = commons(url)
         saida = []
         for p in (d.get("query", {}).get("pages", {}) or {}).values():
             ii = (p.get("imageinfo") or [{}])[0]
@@ -142,18 +162,66 @@ def reduzir(arq: Path, largura: int = 2560) -> None:
     print(f"  {arq.name.removesuffix('.part')}: reduzida para {largura} px de largura")
 
 
+def preparar(arq: Path) -> None:
+    """Deixa o clipe de banco pronto para o render: H.264 sem B-frames, começando em 0, com um quadro inteiro por segundo,
+    até 1920 px e sem som. Clipe com B-frames, tempo negativo ou quadro inteiro raro já derrubou render ou abriu a cena
+    com um quadro preto (aprendizado de um canal, 09/12/2026). O que já está assim fica como veio; se o ffmpeg falhar,
+    também fica, com aviso."""
+    def sonda(*o: str) -> str:
+        return subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", *o, str(arq)], capture_output=True, text=True, check=True).stdout
+
+    nome = arq.name.removesuffix(".part")
+    novo = arq.with_name(arq.name + ".pronto.mp4")
+    try:
+        s = json.loads(sonda("-show_entries", "stream=codec_name,has_b_frames,pix_fmt,start_time,width", "-of", "json"))["streams"][0]
+        limpo = s.get("codec_name") == "h264" and not s.get("has_b_frames") and s.get("pix_fmt") == "yuv420p" and abs(float(s.get("start_time") or 0)) < 0.001 and int(s.get("width") or 0) <= 1920
+        if limpo:
+            chaves = [float(x.split(",")[0]) for x in sonda("-skip_frame", "nokey", "-show_entries", "frame=pts_time", "-of", "csv=p=0").split() if re.match(r"[\d.]+", x)]
+            if all(b - a <= 2.1 for a, b in zip(chaves, chaves[1:])) and chaves:
+                return
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(arq), "-map", "0:v:0", "-an", "-dn", "-map_metadata", "-1",
+                        "-vf", "scale='min(1920,iw)':-2", "-c:v", "libx264", "-crf", "17", "-preset", "veryfast", "-bf", "0",
+                        "-force_key_frames", "expr:gte(t,n_forced)", "-pix_fmt", "yuv420p", "-avoid_negative_ts", "make_zero",
+                        "-write_tmcd", "0", str(novo)], check=True, capture_output=True, text=True)
+        os.replace(novo, arq)
+    except (subprocess.CalledProcessError, OSError, KeyError, IndexError, ValueError) as e:
+        novo.unlink(missing_ok=True)
+        motivo = (getattr(e, "stderr", None) or str(e)).strip().splitlines()[-1:] or ["sem detalhe"]
+        print(f"  ATENÇÃO: {nome} ficou como veio do banco, sem preparo para o render ({motivo[0][:160]}): confira a cena na folha de quadros")
+
+
 def ja_usados(video: Path) -> dict:
-    """{página de origem: [vídeos]} da memória do canal (<canal>/variedade.json), se o vídeo está num canal."""
-    canal = video.resolve().parent.parent
-    arq = canal / "variedade.json"
-    if video.resolve().parent.name != "videos" or not arq.exists():
+    """{página de origem: [vídeos]} do canal, se o vídeo está num: a memória (<canal>/variedade.json, que só recebe o vídeo
+    no render) e, desde a 0.2.34, os vídeos ainda em produção nas pastas ao lado. Sem eles, dois vídeos feitos ao mesmo
+    tempo escolhiam o mesmo clipe. De quem já tem roteiro, conta só o que o roteiro usa."""
+    aqui = video.resolve()
+    if aqui.parent.name != "videos":
         return {}
+
+    def ler(arq: Path) -> dict:
+        try:
+            return json.loads(arq.read_text(encoding="utf-8"))
+        except (OSError, ValueError):  # não existe, ou outro chat está gravando agora
+            return {}
+
     usados: dict = {}
-    for v in json.loads(arq.read_text(encoding="utf-8")).get("videos", []):
-        if v.get("id") == video.name:
+
+    def soma(pagina: str | None, quem: str) -> None:
+        if pagina and quem not in usados.setdefault(pagina, []):
+            usados[pagina].append(quem)
+
+    for v in ler(aqui.parent.parent / "variedade.json").get("videos", []):
+        if v.get("id") != aqui.name:
+            for m in v.get("midia") or []:
+                soma(m.get("pagina"), v.get("id"))
+    for arq in sorted(aqui.parent.glob("*/midia/creditos.json")):
+        irmao = arq.parent.parent
+        if irmao.name == aqui.name:
             continue
-        for m in v.get("midia") or []:
-            usados.setdefault(m.get("pagina"), []).append(v.get("id"))
+        roteiro = json.dumps(ler(irmao / "roteiro.json"), ensure_ascii=False)
+        for nome, c in ler(arq).items():
+            if isinstance(c, dict) and (roteiro == "{}" or nome in roteiro):
+                soma(c.get("pagina"), irmao.name)
     return usados
 
 
@@ -206,7 +274,6 @@ def gravar_creditos(arq: Path, novos: dict) -> int:
     (creditos.json.lock, criada com O_EXCL) e grava num temporário que troca de nome (os.replace), então
     ninguém apaga o crédito do outro e o arquivo nunca fica pela metade.
     """
-    import time
     trava = arq.with_name(arq.name + ".lock")
     fim = time.time() + 60
     while True:
@@ -254,11 +321,23 @@ def baixar(args: list[str]) -> None:
         c = dados["candidatos"][i]
         ext = "mp4" if dados["tipo"] == "video" else "jpg"
         destino = midia / f"{base}-{k}.{ext}"
+        # o nome já é de um arquivo: se é este mesmo, está baixado; se é de outra mídia, o novo ganha o número livre
+        # seguinte. Até a 0.2.33 nada era baixado e o crédito do novo ia por cima do arquivo velho
+        dono = (json.loads(arq_cred.read_text(encoding="utf-8")) if arq_cred.exists() else {}).get(destino.name) or {}
+        if destino.exists() and dono.get("pagina") == c["pagina"]:
+            print(f"{destino.name} já está baixado")
+            continue
+        if destino.exists():
+            ocupado, livre = destino.name, k
+            while destino.exists():
+                livre += 1
+                destino = midia / f"{base}-{livre}.{ext}"
+            print(f"  ATENÇÃO: {ocupado} já é de outra mídia; esta vai para {destino.name} (é o nome a usar no roteiro)")
         if not destino.exists():
             print(f"baixando {destino.name} ({c['pagina']})", flush=True)
             url = c["url"]
             if dados["fonte"] == "wikimedia" and (c.get("largura") or 0) > 1920:
-                info = get_json(f"https://commons.wikimedia.org/w/api.php?action=query&format=json&pageids={c['id']}&prop=imageinfo&iiprop=url&iiurlwidth=1920")
+                info = commons(f"https://commons.wikimedia.org/w/api.php?action=query&format=json&pageids={c['id']}&prop=imageinfo&iiprop=url&iiurlwidth=1920")
                 url = next(iter(info["query"]["pages"].values()))["imageinfo"][0].get("thumburl") or url
             # baixa em <arquivo>.part e só troca o nome no fim: se a conexão cair no meio, não fica arquivo pela metade
             # com o nome certo (que a próxima execução pularia); o .part que sobrar é regravado do zero
@@ -268,10 +347,13 @@ def baixar(args: list[str]) -> None:
                     out.write(bloco)
             if ext == "jpg":
                 reduzir(parcial)
+            else:
+                preparar(parcial)
             os.replace(parcial, destino)
         # o crédito é gravado a cada arquivo, relendo o que outro processo tenha gravado (não só no fim)
         total = gravar_creditos(arq_cred, {destino.name: {"fonte": dados["fonte"], "autor": c["autor"], "pagina": c["pagina"], "licenca": c["licenca"], "busca": dados["busca"], **({"ia": True} if c.get("ia") else {})}})
-    print(f"{total} arquivos com crédito em {arq_cred}")
+    if total:
+        print(f"{total} arquivos com crédito em {arq_cred}")
 
 
 if __name__ == "__main__":
