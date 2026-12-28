@@ -49,7 +49,7 @@ node bin/apagar-sobras.mjs <vídeo> [publicado] [--apagar]   apaga as sobras: s�
 - **voz:** sem ela, vale a do `canal.json`. Voz grátis para rascunho: `{"motor": "edge", "id": "pt-BR-AntonioNeural", "velocidade": "-2%"}`. A chave da ElevenLabs fica em `~/.motor/chaves.env`, nunca no roteiro.
 - **inicio / cauda:** segundos de silêncio antes da 1ª fala e depois da última.
 - **aparar** (opcional, no roteiro ou no `canal.json`; 07/12/2026): corta o silêncio que a voz sintética deixa nas pontas de cada bloco (medido: a ElevenLabs deixa ~0,4 s no fim; o Edge, ~0,2 s no começo e ~0,9 s no fim). Aí a `pausa` vira o silêncio de verdade entre as falas e o ritmo fica mais firme (num vídeo de 44 blocos, uns 18 s a menos). O áudio no cache não muda: a etapa narrar só mede as pontas (ffmpeg, -45 dB) e o render corta. Sem ele, nada muda.
-- **trilha:** entre quais blocos entram o pulso grave e os tambores (o trecho tenso). Sem isso, a música fica calma.
+- **trilha:** entre quais blocos entram o pulso grave e os tambores (o trecho tenso). Sem isso, a música fica calma. As músicas `calmas` não têm batida e ignoram os dois.
 - **musica** (no `canal.json`; num vídeo só, `"trilha": {"musica": …}`): qual das músicas do motor toca, ou `{"arquivo": "trilha/x.mp3", "credito": "…"}`, a música pronta do criador, sempre a 30 dB ou mais da voz. Sem ela, a de sempre. `docs/CARA.md`.
 - **edicao** (opcional, no `canal.json` ou no roteiro; 14/12/2026): legenda, caixas, transição, cor dos clipes, câmera, etiqueta e tela final do canal. Sem ela, nada muda. `docs/CARA.md`.
 - **volMusica:** volume da trilha (0,045 fica baixo, embaixo da voz).

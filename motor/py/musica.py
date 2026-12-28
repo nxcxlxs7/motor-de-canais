@@ -14,6 +14,8 @@ from pathlib import Path
 
 import numpy as np
 
+import calma
+
 SR = 44100
 TRECHO = SR * 10
 TABELA = Path(__file__).resolve().parent.parent / "assets" / "musicas.json"
@@ -57,6 +59,17 @@ def escolher(pedido) -> dict:
     if nome not in todas:
         raise ValueError(f'não existe a música "{nome}" (as do motor: {", ".join(todas)})')
     m = {"nome": nome, **todas[nome]}
+    if m.get("pecas"):  # um conjunto de músicas (calma.py): o canal pode ficar com algumas e mudar quantas tocam por vídeo
+        if "tom" in pedido or "andamento" in pedido:
+            raise ValueError(f'a música "{nome}" é um conjunto: não muda de tom nem de andamento')
+        m["pecas"], tem = pedido.get("pecas", m["pecas"]), m["pecas"]
+        errada = next((p for p in m["pecas"] if p not in tem), None)
+        if errada or not m["pecas"]:
+            raise ValueError(f'"pecas" da "{nome}" são {", ".join(tem)} (veio {errada or "vazio"})')
+        m["porVideo"] = pedido.get("porVideo", m["porVideo"])
+        if not isinstance(m["porVideo"], int) or m["porVideo"] < 1:
+            raise ValueError(f'"porVideo" é quantas músicas tocam em cada vídeo, de 1 para cima (veio {m["porVideo"]!r})')
+        return m
     if m.get("antiga"):
         if pedido.get("tom", m["tom"]) != m["tom"] or pedido.get("andamento", m["andamento"]) != m["andamento"]:
             raise ValueError(f'a música "{nome}" é fixa: não muda de tom nem de andamento')
@@ -200,6 +213,8 @@ def _curva(pontos, t: np.ndarray) -> np.ndarray:
 
 def tocar(m: dict, dur: float, marcos: dict, semente: str = "") -> np.ndarray:
     """A música `m` (de escolher()) com `dur` segundos. `marcos` são os do trilha.py (titulo, epilogo, pulso, tambores)."""
+    if m.get("pecas"):
+        return nivelar(calma.tocar(rodizio(m["pecas"], m["porVideo"], semente, None), dur, semente, lufs))
     rng = np.random.default_rng(zlib.crc32(f"{m['nome']}:{semente}".encode()))
     n = int(SR * dur)
     mix = np.zeros(n, dtype=np.float32)
@@ -316,8 +331,9 @@ def tocar(m: dict, dur: float, marcos: dict, semente: str = "") -> np.ndarray:
 
 # ------------------------------------------------------------------------------------------------------- o volume
 
-def lufs(x: np.ndarray) -> float:
-    """Volume percebido aproximado (BS.1770: filtro K na frequência, blocos de 400 ms, portões de −70 e −10)."""
+def lufs(x: np.ndarray, curva=None) -> float:
+    """Volume percebido aproximado (BS.1770: filtro K na frequência, blocos de 400 ms, portões de −70 e −10). Com `curva`,
+    pontos (Hz, dB) de um corte, o volume que o som terá depois dele."""
     blocos = []
     for a in range(0, len(x), TRECHO):
         y = x[a : a + TRECHO].astype(np.float64)
@@ -326,6 +342,8 @@ def lufs(x: np.ndarray) -> float:
         f = np.fft.rfftfreq(len(y), 1 / SR)
         alta = 1 + 0.585 * (1 / (1 + (1500 / np.maximum(f, 1)) ** 4))  # +4 dB acima de ~1,5 kHz
         baixa = 1 / np.sqrt(1 + (38 / np.maximum(f, 0.1)) ** 4)  # corta abaixo de ~38 Hz
+        if curva:
+            alta = alta * 10 ** (np.interp(f, *zip(*curva)) / 20)
         y = np.fft.irfft(np.fft.rfft(y) * alta * baixa, len(y))
         j = int(SR * 0.4)
         blocos.append(np.mean(y[: len(y) // j * j].reshape(-1, j) ** 2, axis=1))

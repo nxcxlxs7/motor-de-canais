@@ -10,16 +10,18 @@
 // filme inteiro a −14 LUFS com um ganho só e um limitador nos picos: a distância entre a voz e a trilha não muda, nem nas
 // pausas.
 import {spawnSync} from 'node:child_process';
+import {MUSICAS, nomeDaMusica} from './cara.mjs';
 
 export const ALVO_LUFS = -14;
 
-/** A música pronta ({"arquivo": …}) toca pelo menos a tantos dB da voz (o PRONTA_ABAIXO do motor/py/musica.py). */
+/** A música pronta ({"arquivo": …}) e as calmas (as que têm "pecas" na tabela) tocam pelo menos a tantos dB da voz (o PRONTA_ABAIXO do motor/py/musica.py). */
 export const PRONTA_ABAIXO = 30;
 
 /** dB entre a voz e a trilha, ou null (o volume de antes). O roteiro troca num vídeo só. */
 export const abaixoDaVoz = (canal = {}, rot = {}) => {
   const pedido = rot.musicaAbaixoDaVoz ?? canal.musicaAbaixoDaVoz ?? null;
-  return (rot.trilha?.musica || canal.musica)?.arquivo ? Math.max(PRONTA_ABAIXO, Number(pedido ?? 0)) : pedido;
+  const musica = rot.trilha?.musica || canal.musica;
+  return musica?.arquivo || MUSICAS[nomeDaMusica(musica)]?.pecas ? Math.max(PRONTA_ABAIXO, Number(pedido ?? 0)) : pedido;
 };
 
 /** Volume integrado (LUFS, BS.1770) de um arquivo de áudio ou vídeo, pelo ffmpeg; com `filtro`, depois dele. */

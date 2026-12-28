@@ -53,7 +53,7 @@ Trabalhe em `cache/marcas/<slug>/` (slug: minúsculas, sem acento, com hífen).
 **Voz e trilha: pergunte primeiro ✋** (regra do dono, 27/12/2026: "sempre que formos criar os canais você deve perguntar para o criador, se ele já tem opção de voz, opção de trilha"). Com o país escolhido, e antes de listar, gerar ou sugerir qualquer voz ou música, pergunte as duas coisas. Para cada uma:
 - **Já tenho:** a pessoa só diz qual é (a voz: o serviço e o nome ou o id; a trilha: qual música e de onde vem) e preenche a chave do serviço em `~/.motor/chaves.env`, se ele pede uma. Não sugira outras.
 - **Não tenho, pode ser paga:** você mostra as opções pagas, e ela escolhe ouvindo. Baixar música de um serviço com a conta dela só com o OK.
-- **Não tenho, quero grátis:** as vozes da Microsoft (`edge`) e as músicas que o motor gera.
+- **Não tenho, quero grátis:** as vozes da Microsoft (`edge`) e as músicas que o motor gera (para público mais velho ou assunto sem pressa, comece pelas `calmas`).
 
 Nunca suponha a resposta, nem gere amostra da voz grátis "para adiantar". Hoje o motor narra com a ElevenLabs e a Microsoft: se a pessoa tem voz de outro serviço, diga que isso pede código novo no motor antes do primeiro vídeo. A música pronta entra no `marca.json` como `"musica": {"arquivo": "…", "credito": "de onde veio e a licença"}` (`docs/CARA.md`; com uma lista de 9 ou mais arquivos, cada vídeo toca 3, em rodízio), e a trilha toca sempre baixa, a 30 dB ou mais da voz.
 
