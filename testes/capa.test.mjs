@@ -39,6 +39,33 @@ test('capa: a seta aponta de um ponto ao outro, com curva e borda; a faixa e o s
   assert.deepEqual(selo, [0, 0, 255]);
 });
 
+test('capa: a frase que já está em capa de outro vídeo do canal é avisada, e a memória fica na pasta do canal', {skip: !fonte && 'esta máquina não tem fonte conhecida'}, () => {
+  const canal = path.join(raiz, 'canal');
+  const capa = (id, linhas, ...rapida) => {
+    const dir = path.join(canal, 'videos', id);
+    fs.mkdirSync(dir, {recursive: true});
+    fs.copyFileSync(path.join(video, 'base.png'), path.join(dir, 'base.png'));
+    if (linhas) fs.writeFileSync(path.join(dir, 'capa.json'), JSON.stringify({imagem: 'base.png', ...(fonte ? {fonte} : {}), versoes: linhas.map((l) => ({linhas: l}))}));
+    const r = spawnSync(python(), ['-I', path.join(MOTOR, 'motor', 'py', 'capa.py'), dir, ...rapida], {encoding: 'utf-8'});
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout;
+  };
+  const memoria = () => JSON.parse(fs.readFileSync(path.join(canal, 'capas.json'), 'utf-8')).capas.map((c) => [c.video, c.frases]);
+  fs.mkdirSync(canal);
+  fs.writeFileSync(path.join(canal, 'canal.json'), JSON.stringify(fonte ? {capa: {fonte}} : {}));
+  assert.match(capa('um', [["N’ENTREZ", '*PAS !*'], ['IL ÉCOUTE']]), /2 capa\(s\), 0 aviso\(s\)/);
+  assert.match(capa('um', [["N’ENTREZ", 'PAS !']]), /0 aviso\(s\)/); // rodar de novo não conta como outra vez
+  assert.deepEqual(memoria(), [['um', ["n'entrez pas"]]]); // a versão que saiu do capa.json sai da memória
+  assert.match(capa('dois', [["N'entrez pas."]]), /"n'entrez pas" já está numa capa de um: na 2ª vez/);
+  assert.match(capa('tres', null, 'base.png', "N'ENTREZ PAS"), /já está em capas de 2 vídeos do canal \(um, dois\): troque a frase/);
+  capa('tres', null, 'base.png', 'QUI VIENT ?');
+  assert.deepEqual(memoria()[2], ['tres', ["n'entrez pas", 'qui vient']]); // uma versão pela linha de comando soma
+  fs.writeFileSync(path.join(canal, 'capas.json'), '{quebrado');
+  assert.match(capa('quatro', [['OLHE']]), /não consegui ler/);
+  assert.equal(fs.readFileSync(path.join(canal, 'capas.json'), 'utf-8'), '{quebrado'); // não passa por cima do que não leu
+  assert.ok(!fs.existsSync(path.join(raiz, 'capas.json'))); // fora de um canal, nada é gravado
+});
+
 test('capa: avisa o que tapa o texto ou a duração, e recusa chave errada', {skip: !fonte && 'esta máquina não tem fonte conhecida'}, () => {
   const r = fazer({faixa: {texto: 'ÇA MARCHE ?', lugar: 'baixo-direita'}, selo: {texto: '2026', posicao: [150, 110]}});
   assert.match(r.stdout, /faixa no canto de baixo à direita/);

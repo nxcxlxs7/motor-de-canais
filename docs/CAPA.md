@@ -10,6 +10,10 @@ node motor.mjs <vídeo> capa <imagem> "LINHA 1" ["LINHA 2"]     uma versão, sem
 
 Fora de um canal: `node bin/motor.mjs <pasta do vídeo> capa …`.
 
+## A frase
+
+A regra inteira, com os números, está em `docs/TITULOS-E-CAPAS.md`. Em resumo: 2 ou 3 palavras, com um gatilho (uma vontade: medo, curiosidade, torcida), que mexem com quem nunca viu o vídeo; o vídeo cumpre o que ela promete; e a mesma frase não volta em outro vídeo do canal. As versões do `capa.json` testam frases diferentes, não só cores.
+
 ## O que sai
 
 - `saida/Capa<Vídeo>1.png`, `2`, `3`… (o nome do vídeo com a inicial maiúscula: `orcaumani` → `CapaOrcaumani1.png`). Rodar de novo refaz as mesmas versões; o `apagar-sobras` guarda as `Capa*` e o dono escolhe qual sobe.
@@ -56,7 +60,7 @@ Caminhos relativos valem a partir da pasta do vídeo (depois, da do canal).
 | `borda` | 0.12 | as bordas da imagem que ficam dentro do quadro somem no preto (fração do lado; 0 = corte seco). |
 | `pb` | `false` | imagem em preto e branco. |
 | `circulo` | nenhum | foto recortada num círculo com anel: `imagem`, `lugar` (`baixo-esquerda`, `baixo-direita`, `topo-esquerda`, `topo-direita`), `diametro` (240), `anel` (8 px), `cor` (a 2ª cor), `foco` (`[x, y]` de 0 a 1: o centro do recorte na foto), `zoom` (1 = o maior quadrado da foto; 2 = metade), `pb`, `posicao` (`[x, y]` do centro, em px, no lugar de `lugar`). `"circulo": null` numa versão tira o círculo de cima. |
-| `seta` | nenhuma | seta curva que engrossa até a ponta, com borda branca: `de` e `ate` (`[x, y]` em px da capa, 1280×720), `curva` (0.25; 0 = reta; indo para a direita, positiva faz a barriga embaixo e negativa em cima), `cor` (`#E61E24`), `grossura` (26 px), `borda` (5 px; 0 = sem). Uma lista faz várias. |
+| `seta` | nenhuma | (seta e círculo quase não mudaram as views no estudo: só para apontar o que o texto diz) seta curva que engrossa até a ponta, com borda branca: `de` e `ate` (`[x, y]` em px da capa, 1280×720), `curva` (0.25; 0 = reta; indo para a direita, positiva faz a barriga embaixo e negativa em cima), `cor` (`#E61E24`), `grossura` (26 px), `borda` (5 px; 0 = sem). Uma lista faz várias. |
 | `faixa` | nenhuma | texto curto numa caixa colorida, embaixo à esquerda: `"faixa": "A CASA TEM 6 QUARTOS"`, ou um objeto com `texto`, `cor` (`#E61E24`), `letra` (`#FFFFFF`), `tamanho` (50), `borda` (0), `fonte` (a da capa), `lugar` (`baixo-esquerda`, `topo`, `baixo`…) ou `posicao` (`[x, y]` do centro). |
 | `selo` | nenhum | o mesmo, pequeno e com borda, no alto à direita (`tamanho` 42, `borda` 4): `"selo": "FRANCE"`. |
 | `n` | a ordem na lista | número da versão no nome do arquivo. |
@@ -70,7 +74,8 @@ Chave desconhecida é erro (pega erro de digitação).
 ## Avisos (a conferência é por código)
 
 - **o texto cai sobre a imagem:** mais de 12% do texto (com uma folga em volta) está sobre o que não é fundo preto. Olhe se tapa o bicho; troque `texto`, `escala` ou `ancora`.
-- **texto longo / mais de 5 palavras:** no celular, 2 a 4 palavras leem melhor.
+- **texto longo / mais de 5 palavras:** o alvo é 2 ou 3.
+- **a frase já está numa capa de outro vídeo do canal:** o comando guarda as frases em `<canal>/capas.json` e compara (maiúscula, cor, quebra de linha e pontuação não contam). Na 2ª vez no mesmo canal ela costuma render menos; da 3ª em diante, abaixo do normal. Conta toda versão feita, não só a que foi ao ar, e só a frase igual. Fora de um canal, nada é gravado.
 - **faixa ou selo em cima do texto**, ou no canto de baixo à direita (onde o YouTube escreve a duração).
 - **imagem pequena:** ampliada mais de 1,6×, pode borrar.
 
@@ -80,4 +85,5 @@ O aviso não substitui olhar a folha: o dono escolhe pela `capas-folha.jpg`.
 
 - A imagem do ChatGPT vem sem texto (vale para qualquer canal que use IA na capa). O texto entra aqui, no espaço vazio.
 - **Assunto de um país (24/12/2026):** a peça do lugar que trocou no título troca na capa também: a marca, a fachada, a placa, o dinheiro, o texto. Do modelo fica a ideia. O comando não sabe o que a imagem mostra, então nada avisa se ficou uma peça do país do modelo: olhe na folha.
+- A escrita na altura da cabeça do assunto rendeu mais na maioria dos canais do estudo: `texto` `esquerda` ou `direita`, com `deslocarTexto` para descer.
 - O canto de baixo à direita leva a duração do vídeo no YouTube: evite o círculo e texto importante ali.

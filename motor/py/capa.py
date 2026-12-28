@@ -16,8 +16,10 @@ import json
 import os
 import re
 import sys
+import unicodedata
 import urllib.parse
 import urllib.request
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -341,7 +343,7 @@ def arrumar_texto(v: dict, fonte_arq: Path, onde: str, avisos: list):
     if largura > larg_max:
         avisos.append(f"o texto não coube em {larg_max} px nem com 40 px de fonte: corte palavras")
     elif tam < 80:
-        avisos.append(f"texto longo: a fonte encolheu para {tam} px (no celular, 2 a 4 palavras leem melhor)")
+        avisos.append(f"texto longo: a fonte encolheu para {tam} px (o alvo é 2 ou 3 palavras)")
     gap = round(float(v["entrelinha"]) * tam)
     altura = sum(b[3] - b[1] for b in caixas) + gap * (len(linhas) - 1)
     m = int(v["margem"])
@@ -409,7 +411,7 @@ def fazer(v: dict, canal: dict, video: Path, canal_dir: Path | None, fonte_arq: 
     if len(linhas) > 3:
         avisos.append(f"{len(linhas)} linhas: capa lê melhor com 1 ou 2")
     if len(" ".join(linhas).replace("*", "").split()) > 5:
-        avisos.append("mais de 5 palavras: no celular, 2 a 4 leem melhor")
+        avisos.append("mais de 5 palavras: o alvo é 2 ou 3 (docs/TITULOS-E-CAPAS.md)")
     v = {**v, "linhas": linhas}
     tema = canal.get("tema") or {}
     cores = [cor(c, tema) for c in v["cores"]] or [(255, 255, 255)]
@@ -533,6 +535,45 @@ def versao_rapida(args: list[str]) -> tuple[dict, int | None]:
     return v, v.pop("n", None)
 
 
+# ---------- a frase que o canal já usou ----------
+
+MEMORIA = "capas.json"
+LEIA = ("As frases das capas deste canal (motor: motor/py/capa.py), gravadas a cada 'capa'. Servem para avisar a frase que volta: "
+        "num canal, ela rende menos a cada vez (docs/TITULOS-E-CAPAS.md). É do canal: o apagar-sobras não mexe aqui.")
+
+
+def frase(linhas) -> str:
+    """O texto da capa só com as palavras ("DON'T *GO IN.*" -> "don't go in"), para comparar."""
+    linhas = linhas.split("\n") if isinstance(linhas, str) else (linhas or [])
+    t = unicodedata.normalize("NFKC", " ".join(linhas)).replace("’", "'").casefold()
+    return " ".join(re.findall(r"[^\W_]+(?:'[^\W_]+)*", t))
+
+
+def lembrar(canal_dir: Path, video: str, frases: list[str], tudo: bool) -> list[str]:
+    """Põe as frases deste vídeo na memória do canal e devolve os avisos das que já estão em capa de outro vídeo.
+    `tudo`: são todas as versões (do capa.json) e tomam o lugar das que o vídeo tinha; senão, somam."""
+    arq = canal_dir / MEMORIA
+    try:
+        capas = json.loads(arq.read_text(encoding="utf-8")).get("capas", []) if arq.exists() else []
+    except (json.JSONDecodeError, AttributeError):
+        return [f"não consegui ler {arq}: a frase não foi comparada com a das outras capas do canal"]
+    novas = list(dict.fromkeys(f for f in frases if f))
+    avisos = []
+    for f in novas:
+        outros = [c["video"] for c in capas if c["video"] != video and f in c["frases"]]
+        if len(outros) == 1:
+            avisos.append(f'"{f}" já está numa capa de {outros[0]}: na 2ª vez no mesmo canal, a frase costuma render menos')
+        elif outros:
+            avisos.append(f'"{f}" já está em capas de {len(outros)} vídeos do canal ({", ".join(outros[-4:])}): troque a frase e mantenha o gatilho')
+    meu = next((c for c in capas if c["video"] == video), None)
+    if meu is None:
+        capas.append(meu := {"video": video, "frases": []})
+    meu["data"] = date.today().isoformat()
+    meu["frases"] = novas if tudo else list(dict.fromkeys([*meu["frases"], *novas]))
+    arq.write_text(json.dumps({"_leia": LEIA, "capas": capas}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return avisos
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
@@ -594,6 +635,11 @@ def main() -> None:
         destino = saida / "capas-folha.jpg"
         folha(itens + feitas, destino)
         print(f"folha: {destino.relative_to(video)} ({len(itens)} do modelo, {len(feitas)} nossas)")
+    if canal_dir:
+        repetidas = lembrar(canal_dir, video.name, [frase(v.get("linhas")) for _, v in versoes], tudo=len(sys.argv) == 2)
+        for a in repetidas:
+            print(f"  aviso: {a}")
+        total_avisos += len(repetidas)
     print(f"{len(feitas)} capa(s), {total_avisos} aviso(s)")
 
 

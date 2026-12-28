@@ -4,6 +4,23 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.36 (28/12/2026)
+
+O que faz clicar: as regras de título e de capa de dois estudos do dono (1.590 vídeos de 57 canais).
+
+**Para o dono do canal**
+- **Pauta nova, a troca de assunto.** Quando o título de um hit bom já foi feito no seu país, a frase fica e entra outro assunto, que também já tenha estourado. O título é nosso, vai marcado como aposta e sempre depois dos títulos traduzidos e livres.
+- **Todo título nosso responde a quatro perguntas** antes de chegar a você: que pergunta ele deixa, onde está a prova do assunto, qual é o detalhe de verdade e se a frase ainda rende este mês.
+- **A frase da capa tem 2 ou 3 palavras e um gatilho:** mexe com quem nunca viu o vídeo, e o vídeo cumpre. As versões da capa testam frases diferentes, não só cores.
+- **O motor avisa quando a frase da capa se repete no canal.** O comando `capa` guarda as frases em `capas.json`, na pasta do canal. Repetida, ela rende menos a cada vez.
+- **O motor avisa quando os títulos ficam todos no mesmo molde:** metade dos 10 últimos com a mesma frase e só o assunto trocado. Aparece no `variedade` e no `conferir`, sem travar nada.
+- `docs/TITULOS-E-CAPAS.md` tem os números, os cuidados e as frases que rendiam ou já tinham cansado em dezembro de 2026. As tabelas são de canais em inglês de bicho e ciência: em outro nicho, meça antes.
+- **Como pegar:** `git pull` no motor e, em cada canal, `node motor.mjs atualizar --aplicar`; junte à mão no `CLAUDE.md` do canal o que mudou nas regras Título e Capa. Vídeo pronto não muda. A memória das capas começa vazia: as antigas não entram.
+
+**Para quem mexe no motor**
+- `lembrar` e `frase` em `motor/py/capa.py`; `mesmoMoldeDeTitulo` e os limites `titulo` e `tituloFracao` em `motor/lib/variedade.mjs`; `placar` devolve também `titulos`.
+- Testes novos em `testes/capa.test.mjs` e `testes/unidade.test.mjs`.
+
 ## 0.2.35 (28/12/2026)
 
 O acabamento da capa e da tela final.

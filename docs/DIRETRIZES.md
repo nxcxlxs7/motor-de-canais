@@ -20,6 +20,7 @@ O motor modela hits gringos, e o título é o do modelo traduzido (regra do dono
 - **Nunca usar imagem, trecho ou capa do modelo**, nem de outro canal ou de emissora. A capa segue o molde das capas do tema, montada com material nosso.
 - **Cada vídeo com foco próprio.** Variar a abertura, a ordem dos blocos e as peças de um vídeo para o outro. Nada de introdução idêntica em todos, nem do mesmo esqueleto com outro assunto colado.
 - **Frase fixa do narrador é o que mais pesa (10/12/2026).** Em 12/2026 um canal dark perdeu a monetização por "conteúdo genérico ou repetitivo" com 13 de 30 vídeos fechando com a mesma frase. O pedido de inscrição, o aviso ("isto não é conselho"), o convite para comentar e o fechamento são escritos de novo a cada vídeo, sem slogan na fala (o slogan da marca fica na tela final), e a mesma imagem não volta no mesmo vídeo nem em outro vídeo do canal. O `conferir` mede isso contra a memória do canal (`variedade.json`, gravada no render): `node motor.mjs <vídeo> variedade` mostra o que repete, e `node motor.mjs variedade`, o placar do canal inteiro. Desde 27/12/2026 ele também avisa o costume que passa com outras palavras (a mesma expressão curta, a despedida que faz sempre os mesmos gestos, a abertura que começa sempre do mesmo jeito): num canal com 20 vídeos sem nenhuma frase repetida, 16 despedidas agradeciam e 14 vídeos diziam a mesma expressão de 3 palavras.
+- **O título também tem molde (28/12/2026).** Trocar só o assunto numa frase que o canal já usou em metade dos vídeos é o esqueleto repetido que o público vê primeiro. O `conferir` e o `variedade` avisam (`docs/TITULOS-E-CAPAS.md`).
 - **Quantidade não salva canal.** Muitos vídeos parecidos, com voz de IA e roteiro genérico, é o retrato do que o YouTube chama de "content farming". Um vice-presidente de segurança do YouTube disse, em 07/2026, que isso não é bem-vindo no YPP (TechCrunch, 20/07/2026).
 
 ## 3. Voz de IA e o selo de "conteúdo alterado ou sintético"
@@ -60,7 +61,7 @@ O motor modela hits gringos, e o título é o do modelo traduzido (regra do dono
 
 ## 6. Título, miniatura e descrição
 
-- **Entregar o que promete.** A política de spam proíbe título, miniatura ou descrição enganosos que levam a um vídeo que não entrega o prometido; desde 12/2024 o YouTube também remove "clickbait grave". Com o título do modelo traduzido, confira que o nosso vídeo entrega o que ele promete.
+- **Entregar o que promete.** A política de spam proíbe título, miniatura ou descrição enganosos que levam a um vídeo que não entrega o prometido; desde 12/2024 o YouTube também remove "clickbait grave" [2801973]. Com o título do modelo traduzido, confira que o nosso vídeo entrega o que ele promete.
 - **Miniatura:** sem imagem realista alterada por IA mostrando o que não aconteceu, sem sangue, ferimento ou rosto de menor sem borrar, sem palavrão. Emoji sobre tema grave diminui a chance da exceção EDSA.
 - **Descrição:** os créditos de imagem e de voz (regra do dono: sem a lista de fontes). Uma linha sobre a origem do material ajuda contra o rótulo de reutilizado.
 

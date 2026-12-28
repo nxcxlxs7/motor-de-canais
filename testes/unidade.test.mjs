@@ -668,6 +668,25 @@ test('variedade: o vídeo ao lado, já narrado e ainda sem render, entra na comp
   fs.rmSync(canal, {recursive: true, force: true});
 });
 
+test('variedade: o título sempre na mesma frase, com outro assunto (aviso)', async () => {
+  const {conferirVariedade, mesmoMoldeDeTitulo, placar} = await import('../motor/lib/variedade.mjs');
+  assert.ok(mesmoMoldeDeTitulo('25 The DUMBEST Car Features of the 1970s You NEVER SEEN Before', '20 The STRANGEST Trucks of the 1950s You NEVER SEEN Before'));
+  assert.ok(!mesmoMoldeDeTitulo('20 Old Truck Features That Modern Trucks STILL CAN\'T Match', '10 WORST Cars of the 1950s That FAILED MISERABLY'));
+  assert.ok(!mesmoMoldeDeTitulo('Volvo 240', 'Volvo 740')); // duas palavras não fazem uma frase
+  const assuntos = ['raposa', 'morsa', 'coruja', 'lontra', 'hiena', 'vespa'];
+  const v = (i, titulo) => ({id: `v${i}`, titulo, data: `2026-12-0${i + 1}`, fonte: 'roteiro', texto: Array.from({length: 90}, (_, k) => `p${i}x${k}`).join(' '), cta: [], pecas: [], midia: []});
+  const molde = (i) => v(i, `Por que a ${assuntos[i]} é o bicho mais temido`);
+  const outro = (i) => v(i, `${assuntos[i]} sem lugar`);
+  const avisos = (videos, entrada) => conferirVariedade({entrada, memoria: {videos}}).avisos.filter((a) => a.tipo === 'molde do título');
+  const memoria = [molde(0), outro(1), molde(2), outro(3), molde(4)];
+  assert.match(avisos(memoria, molde(5))[0].msg, /^3 dos 5 vídeos recentes .*coruja.*hiena/);
+  assert.deepEqual(avisos(memoria, outro(5)), []);
+  assert.deepEqual(avisos([molde(0), outro(1), molde(2), outro(3), outro(4)], molde(5)), []); // 2 de 5: menos da metade
+  assert.deepEqual(avisos(memoria.slice(0, 4), molde(5)), []); // com 4 vídeos é cedo
+  assert.equal(placar({videos: memoria}).titulos.length, 3);
+  assert.deepEqual(placar({videos: memoria.slice(0, 4)}).titulos, []);
+});
+
 test('variedade: a expressão curta e o molde da abertura e da despedida (avisos)', async () => {
   const {conferirVariedade, placar} = await import('../motor/lib/variedade.mjs');
   const {gestosDoFecho, jeitoDaAbertura} = await import('../motor/lib/moldes.mjs');
