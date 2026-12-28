@@ -25,6 +25,9 @@ jobs:
       - run: npm ci
       # o Python do motor (o vídeo de mapa usa numpy, pillow, shapely e mapbox-vector-tile)
       - run: python -m pip install -q -r requirements.txt
+      # o ffmpeg: sem ele, os testes de clipe e de tela preta são pulados (a instalação que falha não derruba o pedido)
+      - run: choco install ffmpeg -y --no-progress
+        continue-on-error: true
       - run: npm test
       - name: Varredura do que o pedido traz
         if: github.event_name == 'pull_request'

@@ -645,6 +645,29 @@ test('variedade: o link do nosso vídeo no publicacao.md, nunca o do modelo', as
   assert.deepEqual(foraDaMemoria([noAr('AAAAAAAAAAA', 'O voo cheio demais'), noAr('BBBBBBBBBBB', 'Outro assunto'), {id: 'z', titulo: 'Não saiu'}], {videos: [x]}).map((v) => v.id), ['BBBBBBBBBBB']);
 });
 
+test('variedade: o vídeo ao lado, já narrado e ainda sem render, entra na comparação', async () => {
+  const {memoriaComProducao} = await import('../motor/lib/variedade.mjs');
+  const canal = fs.mkdtempSync(path.join(os.tmpdir(), 'motor-producao-'));
+  const por = (id, narrado, texto = `história de ${id}`) => {
+    const dir = path.join(canal, 'videos', id);
+    fs.mkdirSync(path.join(dir, 'gerado'), {recursive: true});
+    fs.writeFileSync(path.join(dir, 'roteiro.json'), JSON.stringify({titulo: id, beats: [{id: 'b1', texto}], fundo: [], fx: []}));
+    if (narrado) fs.writeFileSync(path.join(dir, 'gerado', 'timeline.json'), '{"beats": []}');
+  };
+  por('este', true);
+  por('narrado', true);
+  por('emroteiro', false); // o texto ainda muda: quem troca é ele
+  por('renderizado', true);
+  fs.mkdirSync(path.join(canal, 'videos', 'sopasta', 'gerado'), {recursive: true});
+  fs.writeFileSync(path.join(canal, 'variedade.json'), JSON.stringify({videos: [{id: 'renderizado', titulo: 'x', fonte: 'roteiro', texto: 'y'}]}));
+  const m = memoriaComProducao(canal, 'este');
+  assert.deepEqual(m.emProducao, ['narrado']);
+  assert.deepEqual(m.videos.map((v) => v.id), ['renderizado', 'narrado']);
+  assert.match(m.videos[1].texto, /história de narrado/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(canal, 'variedade.json'), 'utf-8')).videos.length, 1); // só leu
+  fs.rmSync(canal, {recursive: true, force: true});
+});
+
 test('variedade: a expressão curta e o molde da abertura e da despedida (avisos)', async () => {
   const {conferirVariedade, placar} = await import('../motor/lib/variedade.mjs');
   const {gestosDoFecho, jeitoDaAbertura} = await import('../motor/lib/moldes.mjs');

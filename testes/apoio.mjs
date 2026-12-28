@@ -4,6 +4,7 @@
 //
 // Para gravar o esperado de novo (depois de uma mudança DE PROPÓSITO no compilar ou no kit): ATUALIZAR=1 npm test
 // (no PowerShell: $env:ATUALIZAR=1; npm.cmd test). Confira a diferença no git antes de commitar.
+import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -71,6 +72,9 @@ export const prepararCaso = (nome, raiz = fs.mkdtempSync(path.join(os.tmpdir(), 
   fs.writeFileSync(arqRot, JSON.stringify(rot, null, 2));
   return {raiz, pasta, video: abrirVideo(dir), roteiro: rot};
 };
+
+/** Para o `skip` de um teste que precisa do ffmpeg e do ffprobe: false se a máquina tem os dois, ou o motivo. */
+export const semFfmpeg = ['ffmpeg', 'ffprobe'].every((p) => spawnSync(p, ['-version']).status === 0) ? false : 'esta máquina não tem ffmpeg';
 
 /** Os nomes de mídia que o roteiro usa no fundo. */
 export const midiasDoRoteiro = (rot) => [...new Set((rot.fundo ?? []).map((f) => f.midia).filter(Boolean))];

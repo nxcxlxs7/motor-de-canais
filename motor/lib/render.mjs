@@ -18,6 +18,7 @@ import {duracao, ffmpeg, lerRoteiro, MOTOR, rodar} from './caminhos.mjs';
 import {esperarVez} from './fila.mjs';
 import {ehMapa, propsDoMapa} from './mapa.mjs';
 import {abasPelaRam, apagarPacote, apagarPasta, cacheDeVideo, isolarTemp, publicoDoVideo, ramLivre, varrerTemp} from './leve.mjs';
+import {acharPretos, avisosDePreto} from './preto.mjs';
 import {abaixoDaVoz, filtroFinal} from './volume.mjs';
 
 const ENTRADA = path.join(MOTOR, 'motor', 'remotion', 'index.ts');
@@ -36,9 +37,9 @@ const lerCompilado = (video) => {
 const entrada = (video) =>
   ehMapa(video) ? {id: 'Mapa', idSom: 'SomMapa', inputProps: propsDoMapa(video)} : {id: 'Video', idSom: 'Som', inputProps: {compilado: lerCompilado(video)}};
 
-/** Bundle com a pasta pública só deste vídeo; a cópia temporária some no fim. */
-const abrir = async (video) => {
-  const publico = publicoDoVideo(video);
+/** Bundle com a pasta pública só do que os dados do vídeo citam (`props`); a cópia temporária some no fim. */
+const abrir = async (video, props) => {
+  const publico = publicoDoVideo(video, {texto: JSON.stringify(props)});
   const serveUrl = await bundle({entryPoint: ENTRADA, publicDir: publico.dir});
   publico.limpar();
   process.on('exit', () => apagarPacote(serveUrl));
@@ -94,7 +95,7 @@ const renderizarIsolado = async (video, opcoes, tempDir) => {
   const TAM = Number(process.env.PARTE ?? 2500);
   const TIMEOUT = Number(process.env.RENDER_TIMEOUT ?? 180000);
 
-  const serveUrl = await abrir(video);
+  const serveUrl = await abrir(video, inputProps);
   const composition = await selectComposition({serveUrl, id, inputProps, chromiumOptions});
   const total = composition.durationInFrames;
   // se o vídeo mudou (duração ou conteúdo), as partes antigas não servem
@@ -178,6 +179,16 @@ const renderizarIsolado = async (video, opcoes, tempDir) => {
     partesMsg = apagarPasta(partes) ? `partes apagadas (${mb} MB)` : 'não deu para apagar gerado/partes (arquivo preso); o comando limpar apaga depois';
   }
   console.log(`${video.id}: pronto em ${Math.round((Date.now() - inicio) / 1000)} s -> ${path.relative(process.cwd(), video.saida) || video.saida} (${partesMsg})`);
+  let pretos = null;
+  try {
+    pretos = avisosDePreto(acharPretos(arq('previa')), inputProps.compilado, esperado);
+  } catch (e) {
+    console.warn(`aviso: ${e.message} (o vídeo está pronto; só esta conferência não rodou)`);
+  }
+  if (pretos?.length) {
+    console.log(`\nATENÇÃO: ${pretos.length} trecho(s) de tela preta no meio do vídeo. Veja cada um antes de entregar (se não for de propósito, troque o clipe ou o "desde" dele):`);
+    for (const p of pretos) console.log(`  - ${p}`);
+  } else if (pretos) console.log('nenhuma tela preta no meio do vídeo');
   // o vídeo entra na memória do canal (a conferência de variedade dos próximos compara com ele)
   const {registrar} = await import('./variedade.mjs');
   const memoria = registrar(video.dir);
@@ -222,11 +233,13 @@ const contatoIsolado = async (video, segundos) => {
   const pasta = path.join(video.saida, 'quadros');
   fs.rmSync(pasta, {recursive: true, force: true});
   fs.mkdirSync(pasta, {recursive: true});
-  const serveUrl = await abrir(video);
+  const compilado = inputProps.compilado;
+  const lista = segundos.length ? segundos : Array.from({length: 12}, (_, i) => ((i + 0.5) / 12) * compilado.total);
+  // os clipes do fundo que nenhum destes quadros mostra ficam de fora da cópia (com folga para a fusão)
+  const props = compilado.fundo ? {...inputProps, compilado: {...compilado, fundo: compilado.fundo.filter((p) => lista.some((s) => s > p.de - 3 && s < p.ate + 3))}} : inputProps;
+  const serveUrl = await abrir(video, props);
   const browser = await openBrowser('chrome', {chromiumOptions});
   const composition = await selectComposition({serveUrl, id, inputProps, puppeteerInstance: browser, chromiumOptions});
-  const total = composition.durationInFrames / composition.fps;
-  const lista = segundos.length ? segundos : Array.from({length: 12}, (_, i) => ((i + 0.5) / 12) * total);
   for (const [i, s] of lista.entries()) {
     const frame = Math.min(composition.durationInFrames - 1, Math.round(s * composition.fps));
     await renderStill({composition, serveUrl, inputProps, frame, output: path.join(pasta, `q${String(i).padStart(2, '0')}.jpg`), imageFormat: 'jpeg', jpegQuality: 85, scale: Number(process.env.ESCALA ?? 0.5), puppeteerInstance: browser, chromiumOptions});

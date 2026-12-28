@@ -78,15 +78,25 @@ def limpar(texto: str):
     return " ".join(tokens), tokens, marcas
 
 
+ABRE = set("\"'«“„‘‚‹([{¿¡€$£#+−-–°")  # colado antes da palavra, é dela: a aspa que abre, o "€" de "€50", o "-" de "-5"
+SOLTO_ANTES = re.compile(r"(?:^|\s)([«‹„“][\s\u00a0\u202f]+)$")
+SOLTO_DEPOIS = re.compile(r"[\s\u00a0\u202f]+(?:[%‰€$£°]|(?:[?!:;.…]+[\s\u00a0\u202f]+)?[»›])[^\w\s]*(?=\s|$)")
+
+
 def alinhar(limpo: str, palavras: list[dict]) -> list[dict]:
     """Acha cada trecho falado no texto (posição de caractere c0..c1), ignorando maiúsculas e pontuação.
 
     O Edge às vezes junta várias palavras num trecho só ("21 de abril de 1960", "900 quilômetros");
     por isso a busca é por caractere e não por palavra.
+
+    O sinal colado vai junto com a palavra, dos dois lados. Até 28/12/2026 só o do fim ia: a legenda mostrava a aspa que
+    fecha sem a que abre ('dolore"'). E o que o francês escreve solto ("« mot »", "30 %", "50 €") não tem letra nem
+    número e sumia: a legenda dizia "30". Agora vai com a palavra ao lado.
     """
     mapa = [i for i, ch in enumerate(limpo) if ch.isalnum()]
     norm = "".join(limpo[i].lower() for i in mapa)
     cursor = 0
+    ate = 0  # onde acabou o trecho anterior: o sinal que já é dele não volta no seguinte
     for p in palavras:
         alvo = "".join(ch.lower() for ch in p["texto"] if ch.isalnum())
         k = norm.find(alvo, cursor, cursor + 400) if alvo else -1
@@ -98,6 +108,13 @@ def alinhar(limpo: str, palavras: list[dict]) -> list[dict]:
         c1 = mapa[k + len(alvo) - 1] + 1
         while c1 < len(limpo) and not limpo[c1].isspace():
             c1 += 1  # leva a pontuação colada junto
+        while c0 > ate and limpo[c0 - 1] in ABRE:
+            c0 -= 1
+        if solto := SOLTO_ANTES.search(limpo, ate, c0):
+            c0 = solto.start(1)
+        while solto := SOLTO_DEPOIS.match(limpo, c1):
+            c1 = solto.end()
+        ate = c1
         p["c0"], p["c1"], p["texto"] = c0, c1, limpo[c0:c1]
         cursor = k + len(alvo)
     return palavras

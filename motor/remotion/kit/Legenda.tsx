@@ -6,7 +6,7 @@ import {F} from './tela';
 
 type Trecho = {texto: string; de: number; ate: number; palavras: Palavra[]};
 
-const FIM_DE_FRASE = /[.?!…:]$|\.\.\.$/;
+const FIM_DE_FRASE = /[.?!…:](?:\s[»›])?$|\.\.\.$/; // "fin. »": a aspa francesa solta vem junto com a palavra (0.2.34)
 const MAX_LETRAS = 46;
 
 /**

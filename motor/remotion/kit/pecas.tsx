@@ -415,7 +415,7 @@ export const Fundo: React.FC<{t: number; de: number; ate: number; src: string; d
   const z = lerp(zoom[0], zoom[1], k);
   const seg = ate - de + 1;
   const taxa = durClipe ? Math.max(0.5, Math.min(1, (durClipe - desde) / seg)) : 1;
-  const ehVideo = src.endsWith('.mp4');
+  const ehVideo = /\.(mp4|webm|mov)$/i.test(src);
   const cor = tratamento();
   const v = corDoVeu();
   return (
