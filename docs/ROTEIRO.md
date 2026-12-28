@@ -158,13 +158,14 @@ Clipes ou fotos de `midia/`, um depois do outro, com fusão entre eles e zoom le
 O canal escolhe na criação (`canal.json` › `cta`; regra do dono de 28/11/2026: é sugestão, cada criador define a sua). Canal sem `cta` não muda nada. Desde 28/12/2026, a sugestão sai do que os concorrentes do nicho fazem, e a receita do canal (`referencias/receita.md`, `docs/RETENCAO.md`) diz em que minuto pedir e a que prender cada pedido. Sem concorrente para ler, o ponto de partida é este:
 
 ```json
-"cta": {"etiqueta": ["inicio", "meio", "fim"], "pedido": ["meio"], "telaFinal": 12, "canto": "superior-direito"}
+"cta": {"etiqueta": ["inicio", "meio", "fim"], "pedido": ["meio"], "telaFinal": 12, "canto": "superior-direito", "encaixe": "youtube"}
 ```
 
 - **etiqueta:** onde a etiqueta de inscrição e like aparece (peça `inscricao`, ~6 s, com os sons de whoosh, clique e pop). Lista vazia: nenhuma.
 - **pedido:** onde o narrador pede a inscrição. O roteiro marca o bloco com `"cta": "meio"` (ou `"inicio"`, `"fim"`); a etiqueta daquela posição entra junto com a fala e fica enquanto ela dura (até 10 s). Se o canal pede e o roteiro não tem, o compilar avisa. As três são só o nome da posição: o `"inicio"` pode cair em 1:10 e o `"meio"` em 60%, conforme a receita. O compilar mostra o minuto de cada pedido.
 - **telaFinal:** segundos de tela final (10 a 15; 0 = sem). O roteiro marca o bloco de fechamento com `"telaFinal": true`: a tela final (peça `telafinal`, a marca com 2 molduras de vídeo e o selo de inscrição) entra no começo dele, a legenda some e a etapa narrar estica o vídeo até completar os segundos pedidos. O YouTube só põe os elementos de tela final nos últimos 5 a 20 s; o compilar avisa acima de 20 s.
 - **canto:** `superior-direito` (padrão), `superior-esquerdo`, `inferior-direito` ou `inferior-esquerdo` (os de baixo ficam acima da legenda).
+- **encaixe** (28/12/2026): `"youtube"` põe as molduras e o selo da tela final na medida e no lugar em que o editor do YouTube deixa pôr os elementos: vídeo de no mínimo 32,3% da largura, entre 13,1% e 84,8% da altura, e o botão de inscrição de 296 px em cima do selo. Canal novo já nasce com ele; sem ele, a tela final é a de antes. Ao ligar num canal que já publica, acerte os elementos no Studio uma vez e, dali em diante, use "Importar do vídeo" a partir desse.
 - **textos** (opcional): `{"inscrever": "…", "inscrito": "…"}`. Sem isso, os rótulos do YouTube na língua do canal (Abonnieren, S'abonner, Iscriviti, Suscribirse, Inscrever-se, Subscribe).
 - **sons** (opcional): `false` tira os efeitos da etiqueta.
 - **Posições automáticas:** sem pedido do narrador naquela posição, a etiqueta do início entra no primeiro bloco depois dos 25 s (o gancho fica limpo), a do meio no bloco mais perto da metade e a do fim no último bloco antes da tela final, sempre longe uma da outra.

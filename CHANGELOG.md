@@ -4,6 +4,20 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.35 (28/12/2026)
+
+O acabamento da capa e da tela final.
+
+**Para o dono do canal**
+- **Capa com seta, faixa e selo.** No `capa.json`: `"seta": {"de": [300, 420], "ate": [660, 420]}` aponta o que o texto diz, `"faixa": "A CASA TEM 6 QUARTOS"` põe um texto curto numa caixa embaixo, `"selo": "FRANCE"` no alto à direita. Cor, tamanho e lugar mudam; o comando avisa quando tapam o texto ou a duração do vídeo. Eram desenhados à mão, por fora do motor. `docs/CAPA.md`.
+- **Tela final na medida do YouTube.** Com `"encaixe": "youtube"` no `cta` do `canal.json`, as molduras têm o tamanho do vídeo que o Studio põe em cima (antes eram maiores, e a capa desenhada sobrava em volta) e o selo fica onde o botão de inscrição cabe. Canal novo já nasce assim. Num canal que já publica, ligue, acerte os elementos no Studio no primeiro vídeo e importe dele nos seguintes.
+- **A peça `medidor` aceita outra moeda** (`prefixo` e `sufixo`); o "€" era fixo.
+- **Como pegar:** o `git pull` no motor basta. Sem as chaves novas, nada muda.
+
+**Para quem mexe no motor**
+- `seta` e `placa` em `motor/py/capa.py`; `encaixe` na `TelaFinal` (`motor/remotion/kit/cta.tsx`), com as medidas do Studio no comentário.
+- Teste novo: `testes/capa.test.mjs`.
+
 ## 0.2.34 (28/12/2026)
 
 Os defeitos que os canais foram achando no caminho e que estragavam vídeo ou passavam calados.
