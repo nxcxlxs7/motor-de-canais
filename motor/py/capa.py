@@ -1,4 +1,5 @@
-"""Capa do YouTube (1280x720) de um vídeo: imagem de base, texto curto em 1 ou 2 linhas com cores, círculo opcional.
+"""Capa do YouTube (1280x720) de um vídeo: imagem de base, texto curto em 1 ou 2 linhas com cores e, se pedir, círculo,
+seta, faixa e selo.
 
 Uso:
   capa.py <pasta do vídeo>
@@ -43,8 +44,15 @@ PADRAO = {
     "borda": 0.12,          # as bordas da imagem dentro do quadro somem no preto (fração do lado; 0 = corte seco)
     "pb": False,            # imagem em preto e branco
 }
-CHAVES = set(PADRAO) | {"imagem", "linhas", "circulo", "n"}
+CHAVES = set(PADRAO) | {"imagem", "linhas", "circulo", "seta", "faixa", "selo", "n"}
 CHAVES_CIRCULO = {"imagem", "lugar", "diametro", "anel", "cor", "foco", "zoom", "pb", "posicao"}
+CHAVES_SETA = {"de", "ate", "curva", "cor", "grossura", "borda"}
+CHAVES_PLACA = {"texto", "cor", "letra", "fonte", "tamanho", "borda", "lugar", "posicao"}
+PLACAS = {  # o texto pequeno numa caixa colorida: a faixa embaixo e o selo no canto de cima
+    "faixa": {"cor": "#E61E24", "letra": "#FFFFFF", "tamanho": 50, "borda": 0, "lugar": "baixo-esquerda"},
+    "selo": {"cor": "#E61E24", "letra": "#FFFFFF", "tamanho": 42, "borda": 4, "lugar": "topo-direita"},
+}
+DURACAO = (1090, 630, W, H)  # o canto em que o YouTube escreve a duração do vídeo
 FUNDO = 30            # luminância acima disto já não é fundo preto (é o bicho, a água, a luz)
 AVISO_SOBRE = 0.12    # fração do texto sobre o que não é fundo a partir da qual a capa avisa
 
@@ -231,6 +239,85 @@ def circulo(tela: Image.Image, c: dict, cores: list, tema: dict, video: Path, ca
     tela.paste(camada, (x, y), camada)
 
 
+def seta(tela: Image.Image, s: dict, tema: dict) -> None:
+    """Uma seta curva que engrossa até a ponta, com borda branca: aponta a coisa que o texto diz."""
+    desconhecidas = set(s) - CHAVES_SETA
+    if desconhecidas:
+        sair(f"chave desconhecida na seta: {', '.join(sorted(desconhecidas))}")
+    if "de" not in s or "ate" not in s:
+        sair('a seta precisa de "de" e "ate", em px da capa (1280×720): [x, y]')
+    S = 3  # desenha 3× maior e reduz: borda lisa
+    a, b = np.array(s["de"], float) * S, np.array(s["ate"], float) * S
+    comprimento = float(np.hypot(*(b - a)))
+    if comprimento < 40 * S:
+        sair("a seta está curta demais: de e ate a menos de 40 px")
+    grossura = float(s.get("grossura", 26)) * S
+    lado = np.array([-(b - a)[1], (b - a)[0]]) / comprimento
+    meio = (a + b) / 2 + lado * float(s.get("curva", 0.25)) * comprimento
+    t = np.linspace(0, 1, 80)[:, None]
+    linha = (1 - t) ** 2 * a + 2 * t * (1 - t) * meio + t ** 2 * b
+    ponta = min(grossura * 2.6, comprimento * 0.45)  # comprimento da cabeça
+    resto = np.hypot(*(linha - b).T)
+    corpo = linha[resto > ponta * 0.85]
+    direcao = np.gradient(corpo, axis=0)
+    direcao /= np.hypot(*direcao.T)[:, None]
+    normal = np.stack([-direcao[:, 1], direcao[:, 0]], 1)
+    largura = (np.linspace(0.3, 1, len(corpo)) * grossura / 2)[:, None]
+    fim = (b - corpo[-1]) / np.hypot(*(b - corpo[-1]))
+    aba = np.array([-fim[1], fim[0]]) * grossura * 1.25
+    base_cabeca = b - fim * ponta
+    pontos = [*(corpo + normal * largura), base_cabeca + aba, b, base_cabeca - aba, *(corpo - normal * largura)[::-1]]
+    forma = Image.new("L", (W * S, H * S), 0)
+    ImageDraw.Draw(forma).polygon([tuple(p) for p in pontos], fill=255)
+    borda = int(s.get("borda", 5))
+    fora = forma
+    if borda > 0:  # a borda acompanha o desenho: um traço redondo em volta
+        fora = forma.copy()
+        fechado = [tuple(p) for p in [*pontos, pontos[0], pontos[1]]]
+        ImageDraw.Draw(fora).line(fechado, fill=255, width=borda * 2 * S, joint="curve")
+    forma, fora = forma.resize((W, H), Image.LANCZOS), fora.resize((W, H), Image.LANCZOS)
+    tela.paste((255, 255, 255), (0, 0), fora)
+    tela.paste(cor(s.get("cor", "#E61E24"), tema), (0, 0), forma)
+
+
+def placa(tela: Image.Image, tipo: str, p, tema: dict, fonte_arq: Path) -> tuple:
+    """A faixa ou o selo: texto curto numa caixa de cantos redondos. Devolve a caixa ocupada (x0, y0, x1, y1)."""
+    p = {**PLACAS[tipo], **({"texto": p} if isinstance(p, str) else p)}
+    desconhecidas = set(p) - CHAVES_PLACA
+    if desconhecidas:
+        sair(f"chave desconhecida em {tipo}: {', '.join(sorted(desconhecidas))}")
+    texto = str(p.get("texto") or "").strip()
+    if not texto:
+        sair(f"{tipo} sem texto")
+    tam, borda = int(p["tamanho"]), int(p["borda"])
+    fonte = ImageFont.truetype(str(fonte_arq), tam)
+    while fonte.getlength(texto) > W - 140 and tam > 24:
+        tam -= 2
+        fonte = ImageFont.truetype(str(fonte_arq), tam)
+    e, _, d, _ = fonte.getbbox(texto)
+    _, topo, _, pe = fonte.getbbox("H")  # a altura da maiúscula: acento e cedilha não tiram o texto do centro
+    larg, alt = round(d - e + tam * 0.96), round((pe - topo) + tam * 0.62)
+    if "posicao" in p:  # centro da caixa, em px
+        x, y = round(p["posicao"][0] - larg / 2), round(p["posicao"][1] - alt / 2)
+    else:
+        lugar, m = set(str(p["lugar"]).split("-")), 28
+        x = W - m - larg if "direita" in lugar else m if "esquerda" in lugar else (W - larg) // 2
+        y = m if "topo" in lugar else H - m - alt
+    raio = round(tam * 0.2)
+    sombra = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(sombra).rounded_rectangle((x + 4, y + 6, x + larg + 4, y + alt + 6), raio, fill=130)
+    tela.paste((0, 0, 0), (0, 0), sombra.filter(ImageFilter.GaussianBlur(3)))
+    des = ImageDraw.Draw(tela)
+    letra = cor(p["letra"], tema)
+    des.rounded_rectangle((x, y, x + larg, y + alt), raio, fill=cor(p["cor"], tema), outline=letra if borda else None, width=borda)
+    des.text((x + (larg - (d - e)) / 2 - e, y + (alt - (pe - topo)) / 2 - topo), texto, font=fonte, fill=letra)
+    return x, y, x + larg, y + alt
+
+
+def encosta(a: tuple, b: tuple) -> bool:
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
 # ---------- texto ----------
 
 def segmentos(linha: str, cor_linha: tuple, cor_outra: tuple) -> list[tuple[str, tuple]]:
@@ -346,6 +433,20 @@ def fazer(v: dict, canal: dict, video: Path, canal_dir: Path | None, fonte_arq: 
     if sobre > AVISO_SOBRE:
         avisos.append(f"o texto cai sobre a imagem ({sobre:.0%} dele não está no preto): confira se tapa o bicho")
     escrever(tela, fonte, pos, cores, v)
+    setas = v.get("seta") or []
+    for s in setas if isinstance(setas, list) else [setas]:
+        seta(tela, s, tema)
+    area_texto = mascara_texto(fonte, pos, int(v["contorno"])).getbbox()
+    for tipo in PLACAS:
+        if not v.get(tipo):
+            continue
+        p = v[tipo]
+        propria = p.get("fonte") if isinstance(p, dict) else None
+        caixa = placa(tela, tipo, p, tema, achar_fonte(propria, canal, video, canal_dir) if propria else fonte_arq)
+        if area_texto and encosta(caixa, area_texto):
+            avisos.append(f"{tipo} em cima do texto: mude o lugar ou use posicao")
+        if encosta(caixa, DURACAO):
+            avisos.append(f"{tipo} no canto de baixo à direita: o YouTube escreve a duração do vídeo ali")
     return tela, f"texto {onde}, {tam} px, {sobre:.0%} sobre a imagem", avisos
 
 

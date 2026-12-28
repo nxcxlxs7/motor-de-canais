@@ -73,7 +73,7 @@ Nunca suponha a resposta, nem gere amostra da voz grátis "para adiantar". Hoje 
    - **Sugira o `cta` pelo que a maioria faz:** quem pede cedo leva `"inicio"` no `pedido`; quem pede por volta da metade, `"meio"`; só no fecho, `"fim"`. Diga à pessoa, em duas linhas, em que minuto eles pedem e a que prendem o pedido (frase estrangeira com a tradução). Só quando não houver o que ler (nenhuma fala disponível), use o ponto de partida abaixo e diga que é ele.
 
    Ponha no `marca.json` da opção escolhida, com o `pedido` do nicho no lugar deste:
-   `"cta": {"etiqueta": ["inicio", "meio", "fim"], "pedido": ["meio"], "telaFinal": 12, "canto": "superior-direito"}`
+   `"cta": {"etiqueta": ["inicio", "meio", "fim"], "pedido": ["meio"], "telaFinal": 12, "canto": "superior-direito", "encaixe": "youtube"}`
    e rode `node bin/marca.mjs cache/marcas/<slug>/opcao-N/marca.json etiqueta telafinal cta`. Mostre `etiqueta.jpg`, `telafinal.png` e `cta.mp4` (a animação): a etiqueta de inscrição e like entra 3 vezes (início, meio e fim), o narrador pede a inscrição nas posições do `pedido`, e a tela final de 12 s mostra outros vídeos do canal enquanto o narrador fecha com o CTA. ✋ O criador escolhe: assim, com menos etiquetas ou pedidos (ex.: `"pedido": ["inicio", "meio"]`), outro canto, outra duração de tela final (10 a 15 s) ou nenhum CTA (tire o `"cta"`). O formato está em `docs/ROTEIRO.md` (seção "CTA do canal").
 6. **Estilo** (sugestão do motor; quem decide é o criador). Veja se a origem põe gráficos por cima do vídeo (título-conceito, linha do tempo, número grande, tarja) e quantos por minuto. Se põe, sugira o estilo mais parecido (`docs/ROTEIRO.md`, seção "Estilo"):
    - `grade`: explicativo moderno, azul, grade quadriculada;

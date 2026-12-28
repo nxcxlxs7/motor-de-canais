@@ -134,9 +134,15 @@ export const Inscricao: React.FC<{t: number; em: number; ate: number; marca?: Ma
  * Com `proximo` (vídeo em sequência, 07/12/2026): a pergunta que este vídeo deixa aparece no lugar do slogan, e a capa
  * do próximo vídeo enche a moldura da esquerda (onde vai o elemento "vídeo específico" do YouTube; enquanto o próximo
  * não sai, quem vê a capa é o público). Sem `proximo`, nada muda.
+ * Com `encaixe: 'youtube'` (canal.json › cta.encaixe, 28/12/2026), as molduras e o selo ficam na medida e no lugar em que
+ * o editor do YouTube deixa pôr os elementos. As de sempre são maiores que o vídeo do YouTube (a capa desenhada aparecia
+ * em volta dele, com o texto duas vezes) e o selo fica alto ou baixo demais para o botão. Medido no Studio em 12/2026:
+ * vídeo de no mínimo 32,3% da largura (620 × 349), entre 13,1% e 84,8% da altura; o botão de inscrição tem 15,4% da
+ * largura (296 px) e não muda de tamanho; um elemento não encosta no outro.
  */
+const YT = {larg: 620, topo: 142};
 export type Proximo = {pergunta?: string; capa?: string};
-export const TelaFinal: React.FC<{t: number; em: number; ate: number; marca?: MarcaVideo; textos?: Partial<TextosCta>; slogan?: string; proximo?: Proximo}> = ({t, em, ate, marca, textos, slogan, proximo}) => {
+export const TelaFinal: React.FC<{t: number; em: number; ate: number; marca?: MarcaVideo; textos?: Partial<TextosCta>; slogan?: string; proximo?: Proximo; encaixe?: 'youtube'}> = ({t, em, ate, marca, textos, slogan, proximo, encaixe}) => {
   if (t < em - 0.1 || t > ate + 0.1) return null;
   const T = rotulos(textos);
   const r = t - em;
@@ -145,6 +151,7 @@ export const TelaFinal: React.FC<{t: number; em: number; ate: number; marca?: Ma
   const nome = marca?.nome ?? '';
   const C = fundoDaMarca(marca?.molde);
   const dupla = ED.telafinal === 'dupla';
+  const justo = encaixe === 'youtube';
   const raio = dupla ? 16 : 4;
   const Moldura: React.FC<{x: number; atraso: number; capa?: string; y?: number; larg?: number}> = ({x, atraso, capa, y = 250, larg = 720}) => (
     <div
@@ -192,8 +199,8 @@ export const TelaFinal: React.FC<{t: number; em: number; ate: number; marca?: Ma
           {recado(40)}
           <div style={{marginTop: 14}}>{botao}</div>
         </div>
-        <Moldura x={1060} y={100} atraso={0.1} capa={proximo?.capa} />
-        <Moldura x={1060} y={565} atraso={0.25} />
+        <Moldura {...(justo ? {x: 1110, y: YT.topo, larg: YT.larg} : {x: 1060, y: 100})} atraso={0.1} capa={proximo?.capa} />
+        <Moldura {...(justo ? {x: 1110, y: 565, larg: YT.larg} : {x: 1060, y: 565})} atraso={0.25} />
       </AbsoluteFill>
     );
   }
@@ -205,7 +212,7 @@ export const TelaFinal: React.FC<{t: number; em: number; ate: number; marca?: Ma
           <div style={{marginTop: 16, width: 860}}>{recado(38)}</div>
         </div>
         <Moldura x={110} y={380} larg={860} atraso={0.1} capa={proximo?.capa} />
-        <div style={{position: 'absolute', left: 1130, top: 96, width: 660, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 28, transform: `translateY(${sobe(0.3)}px)`, opacity: saida(prog(r, 0.5, 1.1))}}>
+        <div style={{position: 'absolute', left: 1130, top: justo ? 190 : 96, width: 660, display: 'flex', flexDirection: justo ? 'row' : 'column', justifyContent: 'center', alignItems: 'center', gap: justo ? 56 : 28, transform: `translateY(${sobe(0.3)}px)`, opacity: saida(prog(r, 0.5, 1.1))}}>
           {selo(220)}
           {botao}
         </div>
@@ -227,10 +234,10 @@ export const TelaFinal: React.FC<{t: number; em: number; ate: number; marca?: Ma
           slogan && <div style={{fontFamily: F.texto, fontWeight: 700, fontSize: 34, color: C.fraca, marginTop: 14}}>{slogan}</div>
         )}
       </div>
-      <Moldura x={150} atraso={0.1} capa={proximo?.capa} />
-      <Moldura x={1050} atraso={0.25} />
-      <div style={{position: 'absolute', top: 712, left: 0, right: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 40, transform: `translateY(${sobe(0.4)}px)`, opacity: saida(prog(r, 0.6, 1.2))}}>
-        {selo(200)}
+      <Moldura {...(justo ? {x: 270, y: 246, larg: YT.larg} : {x: 150})} atraso={0.1} capa={proximo?.capa} />
+      <Moldura {...(justo ? {x: 1030, y: 246, larg: YT.larg} : {x: 1050})} atraso={0.25} />
+      <div style={{position: 'absolute', top: justo ? 660 : 712, left: 0, right: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: justo ? 60 : 40, transform: `translateY(${sobe(0.4)}px)`, opacity: saida(prog(r, 0.6, 1.2))}}>
+        {selo(justo ? 220 : 200)}
         {botao}
       </div>
     </AbsoluteFill>

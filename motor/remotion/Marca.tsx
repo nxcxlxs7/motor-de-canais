@@ -13,7 +13,7 @@ import type {Tema} from './tipos';
 import {aplicarTema} from './Video';
 
 export type {Simbolo};
-export type MarcaCanal = {nome: string; slogan?: string; simbolo: Simbolo; molde?: MoldeMarca; edicao?: Partial<Edicao>; tema: Tema; cta?: {canto?: Canto; textos?: Partial<TextosCta>; telaFinal?: number}};
+export type MarcaCanal = {nome: string; slogan?: string; simbolo: Simbolo; molde?: MoldeMarca; edicao?: Partial<Edicao>; tema: Tema; cta?: {canto?: Canto; textos?: Partial<TextosCta>; telaFinal?: number; encaixe?: 'youtube'}};
 export type PropsMarca = {marca: MarcaCanal | null};
 
 /** Liga o tema e as fontes da marca (as peças do kit leem de K e F). */
@@ -243,7 +243,7 @@ export const TelaFinalCta: React.FC<PropsMarca> = ({marca}) => {
 };
 const TelaFinalCtaM: React.FC<{m: MarcaCanal}> = ({m}) => {
   useMarca(m);
-  return <TelaFinal t={4} em={0} ate={99} marca={{nome: m.nome, simbolo: m.simbolo, molde: m.molde}} slogan={m.slogan} textos={m.cta?.textos} />;
+  return <TelaFinal t={4} em={0} ate={99} marca={{nome: m.nome, simbolo: m.simbolo, molde: m.molde}} slogan={m.slogan} textos={m.cta?.textos} encaixe={m.cta?.encaixe} />;
 };
 
 /** Demonstração animada: a etiqueta (7 s) e a tela final (canal.json › cta.telaFinal, padrão 12 s), sem som. */
@@ -259,7 +259,7 @@ const CtaDemoM: React.FC<{m: MarcaCanal}> = ({m}) => {
     <AbsoluteFill>
       <FundoVideo />
       <Inscricao t={t} em={0.5} ate={6.5} marca={marcaVideo} canto={m.cta?.canto} textos={m.cta?.textos} />
-      <TelaFinal t={t} em={7} ate={7 + (m.cta?.telaFinal || 12)} marca={marcaVideo} slogan={m.slogan} textos={m.cta?.textos} />
+      <TelaFinal t={t} em={7} ate={7 + (m.cta?.telaFinal || 12)} marca={marcaVideo} slogan={m.slogan} textos={m.cta?.textos} encaixe={m.cta?.encaixe} />
     </AbsoluteFill>
   );
 };

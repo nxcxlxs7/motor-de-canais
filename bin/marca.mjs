@@ -13,7 +13,7 @@
 // aviso aponta (motor/lib/cara.mjs; docs/CARA.md). Num canal que já existe, só mostra.
 // marca.json: {"nome", "slogan", "simbolo": {"tipo": "iniciais", "texto": "EP"} | {"tipo": "svg", "arquivo": "simbolo.svg"},
 //              "tema": {"cores": {...}, "fontes": {"titulo": "Archivo", "texto": "Inter"}, "local": "fr-FR"},
-//              "cta": {"etiqueta": ["inicio", "meio", "fim"], "pedido": ["meio"], "telaFinal": 12, "canto": "superior-direito"},
+//              "cta": {"etiqueta": ["inicio", "meio", "fim"], "pedido": ["meio"], "telaFinal": 12, "canto": "superior-direito", "encaixe": "youtube"},
 //              "molde": {"selo": "cheio", "banner": "cartaz", "fundo": "claro"}, "musica": "varanda", "edicao": {"legenda": "caixa", "caixa": "papel"},
 //              "estilo": {"nome": "grade", "paleta": "canal", "cobertura": "media"}}   (a música e o estilo só vão para o canal.json; docs/CARA.md e docs/ROTEIRO.md)
 // O SVG usa currentColor (sai na cor de destaque) e um viewBox; o caminho do arquivo é relativo ao marca.json.

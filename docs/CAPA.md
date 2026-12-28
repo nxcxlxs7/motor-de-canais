@@ -56,6 +56,9 @@ Caminhos relativos valem a partir da pasta do vídeo (depois, da do canal).
 | `borda` | 0.12 | as bordas da imagem que ficam dentro do quadro somem no preto (fração do lado; 0 = corte seco). |
 | `pb` | `false` | imagem em preto e branco. |
 | `circulo` | nenhum | foto recortada num círculo com anel: `imagem`, `lugar` (`baixo-esquerda`, `baixo-direita`, `topo-esquerda`, `topo-direita`), `diametro` (240), `anel` (8 px), `cor` (a 2ª cor), `foco` (`[x, y]` de 0 a 1: o centro do recorte na foto), `zoom` (1 = o maior quadrado da foto; 2 = metade), `pb`, `posicao` (`[x, y]` do centro, em px, no lugar de `lugar`). `"circulo": null` numa versão tira o círculo de cima. |
+| `seta` | nenhuma | seta curva que engrossa até a ponta, com borda branca: `de` e `ate` (`[x, y]` em px da capa, 1280×720), `curva` (0.25; 0 = reta; indo para a direita, positiva faz a barriga embaixo e negativa em cima), `cor` (`#E61E24`), `grossura` (26 px), `borda` (5 px; 0 = sem). Uma lista faz várias. |
+| `faixa` | nenhuma | texto curto numa caixa colorida, embaixo à esquerda: `"faixa": "A CASA TEM 6 QUARTOS"`, ou um objeto com `texto`, `cor` (`#E61E24`), `letra` (`#FFFFFF`), `tamanho` (50), `borda` (0), `fonte` (a da capa), `lugar` (`baixo-esquerda`, `topo`, `baixo`…) ou `posicao` (`[x, y]` do centro). |
+| `selo` | nenhum | o mesmo, pequeno e com borda, no alto à direita (`tamanho` 42, `borda` 4): `"selo": "FRANCE"`. |
 | `n` | a ordem na lista | número da versão no nome do arquivo. |
 
 Chave desconhecida é erro (pega erro de digitação).
@@ -68,6 +71,7 @@ Chave desconhecida é erro (pega erro de digitação).
 
 - **o texto cai sobre a imagem:** mais de 12% do texto (com uma folga em volta) está sobre o que não é fundo preto. Olhe se tapa o bicho; troque `texto`, `escala` ou `ancora`.
 - **texto longo / mais de 5 palavras:** no celular, 2 a 4 palavras leem melhor.
+- **faixa ou selo em cima do texto**, ou no canto de baixo à direita (onde o YouTube escreve a duração).
 - **imagem pequena:** ampliada mais de 1,6×, pode borrar.
 
 O aviso não substitui olhar a folha: o dono escolhe pela `capas-folha.jpg`.

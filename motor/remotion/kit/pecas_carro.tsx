@@ -130,8 +130,8 @@ export const DeuxColonnes: React.FC<{
 export type Passo = {em: number; valor: number; nota?: string};
 
 /** Medidor da reserva: valor grande que desce ou sobe a cada passo, barra colorida (verde, âmbar, vermelho). */
-export const Jauge: React.FC<{t: number; de: number; ate: number; passos: Passo[]; max?: number; titulo?: string; x?: number; y?: number; larg?: number}> = ({
-  t, de, ate, passos, max = 10000, titulo = 'LIVRET A · ÉPARGNE DE PRÉCAUTION', x = 1290, y = 600, larg = 600,
+export const Jauge: React.FC<{t: number; de: number; ate: number; passos: Passo[]; max?: number; titulo?: string; prefixo?: string; sufixo?: string; x?: number; y?: number; larg?: number}> = ({
+  t, de, ate, passos, max = 10000, titulo = 'LIVRET A · ÉPARGNE DE PRÉCAUTION', prefixo = '', sufixo = ' €', x = 1290, y = 600, larg = 600,
 }) => {
   if (t < de - 0.1 || t > ate + 0.1) return null;
   const a = janela(t, de, ate, 0.3);
@@ -149,7 +149,7 @@ export const Jauge: React.FC<{t: number; de: number; ate: number; passos: Passo[
       <div style={emCaixa('painel', {backgroundColor: CAIXA, padding: '18px 26px 22px', borderRadius: 14, borderLeft: `8px solid ${cor}`, boxShadow: '0 24px 60px rgba(0,0,0,0.5)'})}>
         <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: 22, color: tintas('painel').fraca, letterSpacing: 1.5}}>{titulo}</div>
         <div style={{display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4}}>
-          <div style={{fontFamily: F.titulo, fontWeight: 700, fontSize: 76, color: tintas('painel').forte, lineHeight: 1.05, whiteSpace: 'nowrap', flexShrink: 0}}>{fmt(v)} €</div>
+          <div style={{fontFamily: F.titulo, fontWeight: 700, fontSize: 76, color: tintas('painel').forte, lineHeight: 1.05, whiteSpace: 'nowrap', flexShrink: 0}}>{prefixo}{fmt(v)}{sufixo}</div>
           {p.nota && <div style={{fontFamily: F.texto, fontWeight: 800, fontSize: 26, color: cor, opacity: i > 0 ? prog(t, p.em + 0.8, p.em + 1.2) : 1, textAlign: 'right', marginLeft: 16}}>{p.nota}</div>}
         </div>
         <div style={{height: 22, backgroundColor: tintas('painel').clara ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)', borderRadius: 11, marginTop: 10, overflow: 'hidden'}}>

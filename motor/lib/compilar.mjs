@@ -173,6 +173,7 @@ export const compilar = (video) => {
     // tela final: começa no bloco de fechamento ("telaFinal": true) e vai até o fim (a etapa narrar estica o vídeo)
     let emTF = null;
     const segTF = Number(cta.telaFinal ?? 0);
+    if (cta.encaixe && cta.encaixe !== 'youtube') avisos.push(`cta.encaixe: "${cta.encaixe}" não existe (só "youtube")`);
     if (segTF > 0) {
       const bf = beats.find((b) => flags[b.id]?.telaFinal);
       if (!bf) avisos.push(`cta: o canal pede tela final de ${segTF} s, mas nenhum bloco tem "telaFinal": true (o fechamento do narrador sobre a tela final)`);
@@ -190,7 +191,7 @@ export const compilar = (video) => {
           if (!pergunta && !capa) avisos.push('cta.proximo: sem "pergunta" nem "capa", não aparece nada');
           proximo = {...(pergunta ? {pergunta} : {}), ...(capa && fs.existsSync(path.join(video.midia, capa)) ? {capa: `midia/${capa}`} : {})};
         }
-        fxCta.push({tipo: 'telafinal', em: emTF, ate: total + 0.1, marca: marcaVideo, ...(cta.slogan ?? marcaCanal.slogan ? {slogan: cta.slogan ?? marcaCanal.slogan} : {}), ...textos, ...(proximo ? {proximo} : {})});
+        fxCta.push({tipo: 'telafinal', em: emTF, ate: total + 0.1, marca: marcaVideo, ...(cta.slogan ?? marcaCanal.slogan ? {slogan: cta.slogan ?? marcaCanal.slogan} : {}), ...textos, ...(proximo ? {proximo} : {}), ...(cta.encaixe ? {encaixe: cta.encaixe} : {})});
         ocultaCta.push([emTF, total + 1]);
         if (comSom) sonsCta.push({t: emTF, arq: 'sons/whoosh.wav', vol: 0.12});
       }

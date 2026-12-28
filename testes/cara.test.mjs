@@ -128,6 +128,11 @@ test('cara: a edição e o molde do canal chegam ao compilado', () => {
   assert.deepEqual(compilado.edicao, {...EDICAO_PADRAO, caixa: 'papel', transicao: 'cortina'});
   assert.ok(compilado.fundo.some((p) => p.troca));
   assert.deepEqual(compilado.fx.find((f) => f.tipo === 'telafinal').marca.molde, {fundo: 'claro'});
+  assert.equal('encaixe' in compilado.fx.find((f) => f.tipo === 'telafinal'), false); // sem cta.encaixe, a tela final é a de antes
+  video.canal.cta = {...video.canal.cta, encaixe: 'youtube'};
+  assert.equal(compilar(video).compilado.fx.find((f) => f.tipo === 'telafinal').encaixe, 'youtube');
+  video.canal.cta = {...video.canal.cta, encaixe: 'tiktok'};
+  assert.ok(compilar(video).erros.some((e) => e.includes('cta.encaixe: "tiktok" não existe')));
 });
 
 test('cara: o novo-canal recusa a marca parecida e leva música, edição e molde para o canal.json', () => {
