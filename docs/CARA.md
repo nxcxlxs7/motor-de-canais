@@ -28,8 +28,24 @@ Um nome da tabela, ou `{"nome": "varanda", "tom": "A", "andamento": 82}` para mu
 | `curiosa` | marimba em três tempos | curiosidades, animais |
 | `noturna` | piano elétrico e baixo | dinheiro, cidade, casos reais |
 | `estrada` | guitarra com tremolo | carros, viagem, geografia |
+| `calmas` | nove músicas de piano, piano elétrico e violão, sem batida; três por vídeo | público mais velho, carros e objetos antigos, lembranças |
 
 `node bin/cara.mjs ouvir <pasta>` grava 45 s de cada uma. Num vídeo só, o roteiro troca com `"trilha": {"musica": "cordas"}`. O `volMusica` continua valendo, e o `musicaAbaixoDaVoz` (`docs/ROTEIRO.md`) põe qualquer música na mesma distância da voz, e o `musicaForaDaVoz` tira dela a faixa de frequência da fala. Toda música nova se ouve embaixo de uma narração, nunca sozinha: sozinha, o violão de uma delas parecia calmo, e no vídeo cobria o narrador.
+
+### Músicas calmas (0.2.32)
+
+`"musica": "calmas"`. Nasceram porque o dono de um canal ouviu três das outras e achou "todas irritantes". Medidas, elas têm de 125 a 303 ataques por minuto, em grade fixa e quase sempre com batida; as calmas têm de 50 a 85, sem bateria, com a melodia escrita à mão e trechos sem melodia.
+
+| piano de feltro | piano elétrico e contrabaixo | violão e cordas |
+|---|---|---|
+| `sala`, `carta`, `janela` | `garagem`, `radio`, `vinil` | `entardecer`, `lago`, `serra` |
+
+- **Três por vídeo, em rodízio**, como na música pronta (abaixo): as menos usadas no canal e nunca as do vídeo anterior; `trilha/uso.json` guarda. Elas se revezam a cada 2 minutos e meio, mais ou menos, todas no mesmo volume.
+- **Sempre baixas:** no mínimo 30 dB abaixo da voz e fora da faixa da fala, mesmo sem as duas chaves.
+- O canal escolhe com quais fica e quantas tocam: `{"nome": "calmas", "pecas": ["garagem", "radio", "vinil", "sala"], "porVideo": 2}`. Não mudam de tom nem de andamento.
+- O pulso e os tambores do roteiro (`trilha.pulso`, `trilha.tambores`) não entram nelas.
+- `node bin/cara.mjs ouvir <pasta> calmas` grava 45 s de cada peça.
+- Não medido: se são bonitas. Quem diz é quem ouve.
 
 ### Música pronta (0.2.29)
 

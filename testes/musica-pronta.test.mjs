@@ -34,7 +34,7 @@ test('volume: a música pronta se repete sem buraco até o fim do vídeo, baixa 
     gravar({musica: {arquivo: 'trilha/m.mp3', credito: 'teste'}, musicaAbaixoDaVoz: 12, musicaForaDaVoz: false});
     const alta = rodar();
     assert.equal(alta.status, 0, alta.stderr);
-    assert.match(alta.stdout, /12 é alto demais para música pronta: usei 30/);
+    assert.match(alta.stdout, /12 é alto demais para esta música: usei 30/);
     assert.match(alta.stdout, /música m, pronta/);
     assert.ok(Math.abs(distancia() - 30) < 1.5, `a ${distancia().toFixed(1)} dB da voz`);
     const seg = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', trilha], {encoding: 'utf-8'}));

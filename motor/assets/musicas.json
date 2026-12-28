@@ -79,5 +79,11 @@
     "voz": {"timbre": "tremolo", "ganho": 0.6, "centro": 59, "desenhos": [[0, -1, 3, -1, 2, -1, 1, -1], [0, -1, -1, 2, 3, -1, 2, -1], [-1, -1, 1, 2, -1, 3, -1, 2]]},
     "bateria": {"bumbo": "x...x...", "vassoura": "..x...x.", "ganho": 0.17},
     "eco": [[0.33, 0.24], [0.66, 0.12]]
+  },
+  "calmas": {
+    "descricao": "nove músicas de piano, piano elétrico com contrabaixo e violão; poucas notas, sem batida; cada vídeo toca três",
+    "combina": "público mais velho, carros e objetos antigos, lembranças, histórias contadas sem pressa",
+    "familia": "calma", "tom": "varia", "andamento": 63, "porVideo": 3,
+    "pecas": ["sala", "carta", "janela", "garagem", "radio", "vinil", "entardecer", "lago", "serra"]
   }
 }

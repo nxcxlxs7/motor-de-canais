@@ -4,6 +4,20 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.32 (28/12/2026)
+
+Pedido do dono: trilhas do motor melhores e menos irritantes.
+
+**Para o dono do canal**
+- **Músicas calmas.** `"musica": "calmas"` no `canal.json`: nove músicas de piano, piano elétrico com contrabaixo e violão, com poucas notas e sem batida. Cada vídeo toca três, em rodízio, sem as do vídeo anterior. Tocam sempre a 30 dB ou mais da voz e fora da faixa da fala. Dá para ficar só com algumas (`pecas`) e mudar quantas tocam (`porVideo`). `docs/CARA.md`.
+- **Para ouvir:** `node bin/cara.mjs ouvir <pasta> calmas`, da pasta do motor.
+- **O que não é medido:** se a música é bonita. O motor confere que nenhuma nota briga com o acorde e que todas saem no mesmo volume.
+- Canal que já existe não muda; para usar, basta o `git pull` no motor e trocar a `musica`.
+
+**Para quem mexe no motor**
+- `motor/py/calma.py` (novo): os instrumentos, as nove peças, `compor` (uma peça) e `tocar` (as do vídeo). `lufs` aceita a curva de um corte. `abaixoDaVoz` vale para a música com `pecas`. A trilha de um vídeo de 20 min leva cerca de 1 minuto e usa 675 MB de memória.
+- Teste novo: `testes/calmas.test.mjs`.
+
 ## 0.2.31 (27/12/2026)
 
 Pedido do dono: conferir se a regra contra a repetição (0.2.7) funcionou. Medindo 75 vídeos de três canais, funcionou para frase, pedido e imagem entre vídeos; esta versão fecha o que ainda passava.

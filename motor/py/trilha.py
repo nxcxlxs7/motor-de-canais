@@ -30,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # o motor chama com -I
 # A OpenBLAS do numpy reserva memória para cada núcleo ao carregar (~500 MB nesta máquina, com 16 núcleos), e a trilha
 # não usa contas de matriz: com 1 núcleo, o pico de um vídeo de 3:49 caiu de 923 para 449 MB, com o mesmo som (26/11/2026).
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+import calma  # noqa: E402
 import musica  # noqa: E402
 import numpy as np  # noqa: E402 (depois da variável acima, de propósito)
 
@@ -480,6 +481,11 @@ def main() -> None:
                 sys.exit(str(e))
             if m.get("arquivos"):
                 sys.exit("--amostras é das músicas do motor; a pronta já é um arquivo: abra e ouça")
+            if m.get("pecas"):  # um arquivo por peça: quem ouve pode tirar a que não gostar ("pecas" no canal.json)
+                for p in m["pecas"]:
+                    salvar(f"{m['nome']}-{p}.wav", musica.nivelar(calma.compor(p, 45.0, "amostra"), -20.0), None)
+                    print(f"{m['nome']} › {p}: {calma.PECAS[p]['descricao']}")
+                continue
             x = trilha(45.0, {"titulo": 12.0}) if m.get("antiga") else musica.tocar(m, 45.0, {"titulo": 12.0}, "amostra")
             salvar(f"{m['nome']}.wav", x, 0.9 if m.get("antiga") else None)
             print(f"{m['nome']}: {m['descricao']} (combina com: {m['combina']})")
@@ -502,10 +508,15 @@ def main() -> None:
     canal = json.loads(canal_json.read_text(encoding="utf-8")) if video.parent.name == "videos" and canal_json.exists() else {}
     try:
         m = musica.escolher(conf.get("musica") or canal.get("musica"))
-        pronta = None
+        pronta = pecas = None
+        livro = video.parent.parent / "trilha" / "uso.json" if canal else None
+        if m.get("pecas"):
+            pecas = musica.rodizio(m["pecas"], m["porVideo"], video.name, livro)
+            m["nome"] = f"{m['nome']}: " + " + ".join(pecas)
+            if "pulso" in conf or "tambores" in conf:
+                print("o pulso e os tambores do roteiro não entram: as músicas calmas não têm batida")
         if m.get("arquivos"):
             musica.achar(m["arquivos"], [video, video.parent.parent])  # a lista inteira: a que falta aparece já, não no 3º vídeo
-            livro = video.parent.parent / "trilha" / "uso.json" if canal else None
             do_video = musica.rodizio(m["arquivos"], m["porVideo"], video.name, livro)
             pronta = musica.achar(do_video, [video, video.parent.parent])
             m["nome"] = " + ".join(p.stem for p in pronta)
@@ -517,14 +528,15 @@ def main() -> None:
     if "veredito" in ini:
         marcos["epilogo"] = ini["veredito"]
     abaixo = rot.get("musicaAbaixoDaVoz", canal.get("musicaAbaixoDaVoz"))
-    if pronta:  # a música pronta nunca toca mais alto que isto (o render usa a mesma conta: motor/lib/volume.mjs)
+    if pronta or pecas:  # a música pronta e as calmas nunca tocam mais alto que isto (o render usa a mesma conta: motor/lib/volume.mjs)
         if abaixo is not None and float(abaixo) < musica.PRONTA_ABAIXO:
-            print(f"musicaAbaixoDaVoz {float(abaixo):g} é alto demais para música pronta: usei {musica.PRONTA_ABAIXO:g}")
+            print(f"musicaAbaixoDaVoz {float(abaixo):g} é alto demais para esta música: usei {musica.PRONTA_ABAIXO:g}")
         abaixo = max(musica.PRONTA_ABAIXO, float(abaixo or 0))
-        if not m["credito"]:
+        if pronta and not m["credito"]:
             print('ATENÇÃO: a música pronta está sem "credito" (de onde veio e a licença): sem licença, não publique com ela')
     elif abaixo is None or float(abaixo) < musica.PRONTA_ABAIXO:
         print(f'ATENÇÃO: a trilha pode ficar alta; "musicaAbaixoDaVoz": {musica.PRONTA_ABAIXO:g} no canal.json a deixa baixa')
+    fora = rot.get("musicaForaDaVoz", canal.get("musicaForaDaVoz", True if pronta or pecas else None))
     nivel = ""
     if abaixo is None and m.get("antiga"):
         salvar("trilha.wav", trilha(dados["total"] + 1.0, marcos), 0.9)
@@ -539,16 +551,18 @@ def main() -> None:
                 x = musica.tocar_prontas(pronta, dados["total"] + 1.0)
             except ValueError as e:
                 sys.exit(f"musica: {e}")
+        elif pecas:
+            corte = curva_fora_da_voz(12) if fora else None  # 12 dB: o corte do meio das nove
+            x = calma.tocar(pecas, dados["total"] + 1.0, video.name, lambda y: musica.lufs(y, corte))
         else:
             x = trilha(dados["total"] + 1.0, marcos) if m.get("antiga") else musica.tocar(m, dados["total"] + 1.0, marcos, video.name)
         salvar("trilha.wav", musica.nivelar(np.asarray(x, dtype=np.float32), voz - float(abaixo) - 20 * math.log10(vol)), None)
         nivel = f", {float(abaixo):g} dB abaixo da voz ({voz:.1f} LUFS)"
-    fora = rot.get("musicaForaDaVoz", canal.get("musicaForaDaVoz", True if pronta else None))
     if fora:
         nivel += tirar_da_voz(PASTA / "trilha.wav", 15.0 if fora is True else float(fora))
         if abaixo is not None:  # o corte tira energia: a trilha fica ainda mais baixa que o pedido
             nivel += f", a {voz - musica.lufs(ler_wav(PASTA / 'trilha.wav')) - 20 * math.log10(vol):.0f} dB da voz no vídeo"
-    como = "pronta" if pronta else f"{m['tom']}, {m['andamento']:g} bpm"
+    como = "pronta" if pronta else "sem batida" if pecas else f"{m['tom']}, {m['andamento']:g} bpm"
     print(f"trilha: {PASTA / 'trilha.wav'} ({dados['total'] / 60:.1f} min, música {m['nome']}, {como}{nivel})")
 
 
