@@ -9,6 +9,7 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {after, test} from 'node:test';
 import {ffmpeg, MOTOR, python} from '../motor/lib/caminhos.mjs';
+import {semFfmpeg} from './apoio.mjs';
 
 const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'motor-midia-'));
 after(() => fs.rmSync(raiz, {recursive: true, force: true}));
@@ -22,13 +23,13 @@ const rodarPy = (codigo, ...args) => JSON.parse(execFileSync(python(), ['-X', 'u
 
 const video = path.join(raiz, 'videos', 'novo');
 const bruto = path.join(raiz, 'bruto.mp4');
-ffmpeg('-f', 'lavfi', '-i', 'testsrc=size=2560x1440:rate=25:duration=4', '-f', 'lavfi', '-i', 'sine=duration=4', '-c:v', 'libx264', '-bf', '3', '-g', '250', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', bruto);
+if (!semFfmpeg) ffmpeg('-f', 'lavfi', '-i', 'testsrc=size=2560x1440:rate=25:duration=4', '-f', 'lavfi', '-i', 'sine=duration=4', '-c:v', 'libx264', '-bf', '3', '-g', '250', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', bruto);
 const cand = (n) => ({id: n, url: pathToFileURL(bruto).href, autor: `autor ${n}`, pagina: `https://www.pexels.com/video/${n}/`, licenca: 'Pexels License'});
 gravar(path.join(video, 'gerado', 'candidatos', 'praia.json'), {busca: 'beach', fonte: 'pexels', tipo: 'video', candidatos: [cand(1), cand(2)]});
 const baixar = (...a) => spawnSync(python(), ['-I', path.join(PY, 'midia.py'), 'baixar', video, 'praia', ...a], {encoding: 'utf-8'});
 const creditos = () => JSON.parse(fs.readFileSync(path.join(video, 'midia', 'creditos.json'), 'utf-8'));
 
-test('o clipe baixado sai pronto para o render: sem B-frames, 1920 px, sem som e um quadro inteiro por segundo', () => {
+test('o clipe baixado sai pronto para o render: sem B-frames, 1920 px, sem som e um quadro inteiro por segundo', {skip: semFfmpeg}, () => {
   const r = baixar('0');
   assert.equal(r.status, 0, r.stderr);
   const arq = path.join(video, 'midia', 'praia-0.mp4');
@@ -38,7 +39,7 @@ test('o clipe baixado sai pronto para o render: sem B-frames, 1920 px, sem som e
   assert.deepEqual(fs.readdirSync(path.join(video, 'midia')).sort(), ['creditos.json', 'praia-0.mp4']);
 });
 
-test('nome ocupado por outra mídia: o crédito do arquivo velho fica, e o novo ganha o número livre', () => {
+test('nome ocupado por outra mídia: o crédito do arquivo velho fica, e o novo ganha o número livre', {skip: semFfmpeg}, () => {
   assert.match(baixar('0').stdout, /já está baixado/);
   const r = baixar('1'); // na folha é a segunda opção, mas o nome praia-0.mp4 já é da primeira
   assert.match(r.stdout, /praia-0\.mp4 já é de outra mídia; esta vai para praia-1\.mp4/);

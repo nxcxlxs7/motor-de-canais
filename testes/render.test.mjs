@@ -9,12 +9,12 @@ import {ffmpeg} from '../motor/lib/caminhos.mjs';
 import {arquivosDaPeca, compilar} from '../motor/lib/compilar.mjs';
 import {publicoDoVideo} from '../motor/lib/leve.mjs';
 import {acharPretos, avisosDePreto} from '../motor/lib/preto.mjs';
-import {prepararCaso} from './apoio.mjs';
+import {prepararCaso, semFfmpeg} from './apoio.mjs';
 
 const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'motor-render-'));
 after(() => fs.rmSync(raiz, {recursive: true, force: true}));
 
-test('tela preta no meio do vídeo: achada mesmo com a legenda por cima', () => {
+test('tela preta no meio do vídeo: achada mesmo com a legenda por cima', {skip: semFfmpeg}, () => {
   const arq = path.join(raiz, 'filme.mp4');
   // 6 s de padrão, preto de 2 a 2,5 s com uma "legenda" branca embaixo, e o escurecer do começo
   ffmpeg('-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=30:duration=6', '-vf',
@@ -51,7 +51,7 @@ test('a pasta pública do render leva só a mídia citada nos dados do vídeo; a
   assert.deepEqual(lista(), ['sobrou.mp4', 'sub/outro.svg', 'sub/peixe.svg', 'usado.mp4']);
 });
 
-test('compilar: o clipe trocado por outro com o mesmo nome é medido de novo', () => {
+test('compilar: o clipe trocado por outro com o mesmo nome é medido de novo', {skip: semFfmpeg}, () => {
   const {video, roteiro} = prepararCaso('grade', fs.mkdtempSync(path.join(raiz, 'troca-')));
   const arqDur = path.join(video.gerado, 'midia.json');
   const nome = roteiro.fundo.map((f) => f.midia).find((m) => m?.endsWith('.mp4'));
