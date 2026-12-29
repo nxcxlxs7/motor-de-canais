@@ -34,6 +34,9 @@ export const LIMITES = {
   curtaFracao: 0.5, // fração dos recentes com a expressão, se ela tem 2 palavras que dizem algo…
   curtaFracaoComum: 0.8, // …ou só uma ("le jour où")
   molde: 0.6, // fração dos recentes com o mesmo gesto na despedida, ou que começam do mesmo jeito
+  // 28/12/2026: o título sempre na mesma frase (só aviso, com 5 vídeos recentes ou mais; docs/TITULOS-E-CAPAS.md)
+  titulo: 0.5, // fração das palavras, na mesma ordem, que faz de dois títulos o mesmo molde (e pelo menos 3 palavras)
+  tituloFracao: 0.5, // fração dos recentes no molde deste título
   voltas: 5, // cenas com "repetir": true a partir das quais vale olhar se todas são de propósito
 };
 
@@ -103,6 +106,22 @@ const doNicho = (videos) => {
   const conta = new Map();
   for (const v of videos) for (const w of assunto(v.titulo)) conta.set(w, (conta.get(w) ?? 0) + 1);
   return new Set(videos.length >= 5 ? [...conta].filter(([, c]) => c / videos.length >= 0.4).map(([w]) => w) : []);
+};
+
+/** Dois títulos são a mesma frase com o assunto trocado? Pelas palavras em comum na mesma ordem (o número vale por
+ *  qualquer número), sem lista de língua: "25 DUMBEST Cars of the 1940s You Never Saw" e "20 WORST Trucks of the 1960s
+ *  You Never Saw". Medido nos títulos de quatro canais em 28/12/2026: pega o molde repetido e quase nunca dois títulos
+ *  que só falam do mesmo assunto. */
+export const mesmoMoldeDeTitulo = (a, b) => {
+  const [x, y] = [a, b].map((t) => palavras(t).map((w) => (/^\d+$/.test(w) ? '#' : w)));
+  let linha = Array(y.length + 1).fill(0);
+  for (const w of x) {
+    const nova = [0];
+    for (let j = 1; j <= y.length; j++) nova[j] = w === y[j - 1] ? linha[j - 1] + 1 : Math.max(linha[j], nova[j - 1]);
+    linha = nova;
+  }
+  const comum = linha[y.length];
+  return comum >= 3 && comum >= Math.min(x.length, y.length) * LIMITES.titulo;
 };
 
 /** Dois registros do mesmo vídeo (o do render e o das legendas do YouTube)? Pelo id do YouTube ou pelo título. Dois
@@ -337,6 +356,10 @@ export const conferirVariedade = ({entrada, memoria, permitidas = [], idioma = n
   const mesmo = recentes.filter((v) => [...assunto(v.titulo)].filter((w) => meu.has(w)).length >= 2);
   if (mesmo.length >= L.assunto) avisos.push({tipo: 'assunto', msg: `${mesmo.length} dos ${recentes.length} vídeos recentes têm o mesmo assunto no título (${mesmo.slice(-3).map((v) => `"${v.titulo}"`).join('; ')})`});
 
+  // 8b. o título sempre na mesma frase, com outro assunto
+  const irmaos = recentes.filter((v) => mesmoMoldeDeTitulo(v.titulo, entrada.titulo));
+  if (recentes.length >= 5 && irmaos.length >= recentes.length * L.tituloFracao) avisos.push({tipo: 'molde do título', msg: `${irmaos.length} dos ${recentes.length} vídeos recentes têm a mesma frase no título, com outro assunto (${irmaos.slice(-2).map((v) => `"${v.titulo}"`).join('; ')}): no próximo, use outra frase`});
+
   // 9. mídia que já saiu em vídeo anterior do canal (pela página de origem)
   for (const m of entrada.midia ?? []) {
     const vs = ant.filter((v) => (v.midia ?? []).some((x) => x.pagina === m.pagina));
@@ -433,8 +456,11 @@ export const placar = (memoria, permitidas = [], idioma = null) => {
   const nicho = doNicho(vs);
   for (const v of vs.slice(-LIMITES.recentes)) for (const w of assunto(v.titulo)) if (!nicho.has(w)) conta.set(w, (conta.get(w) ?? 0) + 1);
   saida.assuntos = [...conta].filter(([, c]) => c >= 3).sort((a, b) => b[1] - a[1]).map(([w, c]) => ({palavra: w, videos: c}));
-  // o costume dos 10 últimos: as expressões curtas e o molde da despedida e da abertura
+  // o costume dos 10 últimos: a frase do título, as expressões curtas e o molde da despedida e da abertura
   const ultimos = vs.slice(-LIMITES.recentes);
+  const grupos = ultimos.map((v) => ultimos.filter((x) => x === v || mesmoMoldeDeTitulo(v.titulo, x.titulo)).map((x) => x.titulo));
+  saida.titulos = grupos.reduce((a, g) => (g.length > a.length ? g : a), []);
+  if (saida.titulos.length < 3) saida.titulos = [];
   saida.recentes = ultimos.length;
   saida.curtas = expressoesCurtas(ultimos, pw);
   const m = contarMoldes(ultimos, idioma);

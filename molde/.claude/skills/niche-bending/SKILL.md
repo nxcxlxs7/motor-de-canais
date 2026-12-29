@@ -54,6 +54,7 @@ node motor.mjs garimpo capas <arquivo.jpg no scratchpad> <id> <id> ...
    - duração.
    Um formato precisa de 3 vídeos ou mais acima da mediana do canal. Canal com menos de 10 vídeos quase nunca prova formato: tratar o hit como tema quente.
    **Mecanismos:** `garimpo mecanismos @origem --n 200` conta as palavras e expressões que se repetem nos títulos e quanto os vídeos com elas fazem sobre a mediana (um avião, um objeto, um povo: "P-51 Mustang", "American soldiers"). As fortes entram na dobra; as muito usadas com razão baixa mostram onde o canal insiste sem retorno.
+   **A frase ainda rende? (28/12/2026)** Um formato que todo mundo copiou passa a render menos que o normal. Compare, na lista do `canal`, a razão dos vídeos deste mês com a dos antigos no mesmo molde, e o mesmo em outros canais (`checar "<a frase, sem o assunto>" --detalhe --janela mes`). Se só os antigos têm views, diga que cansou na origem. No destino ela pode ser nova: isso não foi medido (`<motor>/docs/TITULOS-E-CAPAS.md`).
    **Achar a origem de verdade:** buscar o padrão do título em inglês com `checar --detalhe --janela mes`. O hit do garimpo pode ser só uma cópia: no teste de 24/11, o hit dos EUA veio de um canal canadense 8 dias antes, com a mesma capa. Contar quantos países o formato já pegou e em quantos dias.
 3. **Sem canal citado.** Rodar `garimpo novos` (regra do dono, 10/12/2026: modelar canal novo, de ~1 mês, com estouros recentes de 50 mil+, avaliado inteiro). Pegar os consistentes e os promissores que o motor consegue fazer, com preferência pelos marcados "público mais velho" (regra do dono, 10/12/2026: fisga mais fácil, assiste até o fim e comenta; preferência, não filtro), e ler cada um como no passo 2. Um estouro só em canal que posta muito não serve de modelo, nem o "de olho" (regra do dono, 10/12/2026: "um único vídeo de 3 semanas bateu 50k e o restante no máximo 100 views, não é bom para modelar, mas podemos ficar de olho"); canais novos do mesmo nicho servem de pauta. Os da vigia que acertaram de novo (no fim do relatório do `rodar`) entram como candidatos. Sem nenhum consistente, dizer isso e mostrar os promissores.
 4. **Olhar as capas** de todo vídeo usado, com `capas` e Read. Dizer se alguma não carregou.
@@ -106,7 +107,7 @@ Gravar em `pautas/bending/AAAA-MM-DD-<canal ou tema>.md` e mandar no chat só o 
 - **Já existe lá:** {"ninguém achado", ou [canal](link) · [título](link) · views, razão, inscritos, idade, ou "lotado" com quem}
 - **Buscas feitas:** "{busca}" · "{busca}"
 - **Primeiros títulos:** "{título traduzido}" ([original]({link})) · "{título}" ([original]({link})) · "{título}" ([original]({link}))
-- **Capa:** {o que manter do jeito da capa e o que trocar; se o assunto é de um país, a peça do lugar (marca, loja, placa, dinheiro) e a que entra no destino}
+- **Capa:** {a frase e o gatilho dela, o que manter do jeito da capa e o que trocar; se o assunto é de um país, a peça do lugar (marca, loja, placa, dinheiro) e a que entra no destino}
 ```
 
 - **Tamanho e texto:** cerca de 1.000 palavras, de 4 a 6 dobras, a melhor primeiro. Frases curtas e completas, sem abreviar.

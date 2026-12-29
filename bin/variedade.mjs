@@ -73,6 +73,7 @@ const mostrarPlacar = (memoria, nome, permitidas = [], idioma = null) => {
     for (const m of p.midia.slice(0, 15)) console.log(`  ${m.videos.length} vídeos (${m.videos.join(', ')}): ${m.pagina}`);
   }
   if (p.assuntos.length) console.log(`\nPalavras do título em 3+ dos 10 últimos vídeos: ${p.assuntos.map((a) => `${a.palavra}… (${a.videos})`).join(', ')}`);
+  if (p.titulos.length) console.log(`\nA mesma frase no título, com outro assunto, em ${p.titulos.length} dos ${p.recentes} últimos: ${p.titulos.slice(-3).map((t) => `"${t}"`).join('; ')}`);
   if (p.curtas.length) console.log(`\nExpressões curtas em metade ou mais dos ${p.recentes} últimos: ${p.curtas.slice(0, 15).map((c) => `"${c.frase}" (${c.videos})`).join(', ')}`);
   if (p.moldes) {
     const lista = (xs) => xs.map((x) => `${x.nome} (${x.videos})`).join(', ') || 'nada que se repita';
