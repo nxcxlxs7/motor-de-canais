@@ -28,6 +28,7 @@ O motor modela hits gringos, e o título é o do modelo traduzido (regra do dono
 - **O selo é obrigatório** (no envio, em "AI use") quando a IA faz uma pessoa real parecer dizer ou fazer algo, altera filmagem de um evento real ou cria uma cena realista que não aconteceu. Música feita por IA (inclusive a ElevenLabs Music) também exige [14328491].
 - **Narrador genérico** da biblioteca da ElevenLabs não aparece nos exemplos da página. Pela letra dela, não exige o selo, mas isso é interpretação. Marcar "sim" não reduz alcance nem monetização, segundo o YouTube, mas o rótulo aparece para o público.
 - **Quem decide o selo é o criador de cada canal, na criação** (regra do dono, 28/11/2026), olhando como o canal modelado faz: abrir 2 ou 3 vídeos do modelo e ver se a descrição traz "Como este conteúdo foi feito › Conteúdo alterado ou sintético" (na página, o texto em inglês é "Altered or synthetic content"). A escolha vai para o `CLAUDE.md` do canal. Com música de IA ou cena realista feita por IA, o selo é obrigatório de qualquer jeito.
+- **Miniatura feita com IA não pede o selo** (lido na página em 29/12/2026): ela põe a miniatura entre as ajudas de produção que não precisam ser declaradas, ao lado do roteiro e do título [14328491]. A mesma página exige o selo da cena realista que não aconteceu, e não diz como fica a miniatura que mostra uma. Por isso a capa de IA mostra algo que o vídeo tem, sem inventar acontecimento; na dúvida, vai ao dono, nos "Riscos". A declaração do vídeo segue o que está dentro dele.
 - **Nunca** dar a entender que o narrador é humano (nada de "Narrado por <nome de pessoa>"), imitar a voz de uma pessoa real ou "dar voz" a uma vítima ou a um morto (a política de assédio proíbe simular uma vítima narrando o que sofreu) [2802268].
 - **ElevenLabs:** uso comercial só em plano pago (no grátis, o título precisa levar "elevenlabs.io"); gerar pelo Text to Speech, que é a API que o motor usa, e não pelo Studio, cujos termos falam em uso pessoal fora do plano Enterprise; recurso marcado "beta" não tem licença comercial. O dono de uma voz da biblioteca pode tirá-la do ar, com aviso de 30 dias a 2 anos, ou sem aviso; o áudio já gerado continua valendo. Para o narrador fixo de um canal, prefira voz com aviso longo.
 - O YouTube pode pôr o selo sozinho (detecção própria, metadados C2PA). Quem deixa de declarar quando era obrigatório, de forma repetida, pode perder vídeos ou sair do YPP [14328491].
@@ -82,7 +83,7 @@ Os itens 1 a 5 se conferem antes do render, porque depois dele o roteiro, a pesq
 4. Nada de imagem ou trecho do modelo, de outro canal, de TV ou do YouTube.
 5. Tema sensível: contexto dentro do vídeo, sem imagem chocante, sem deboche, sem nome completo ou dado de vítima ou de menor.
 6. Título e miniatura entregam o que o vídeo mostra; sem palavrão e sem imagem de IA enganosa.
-7. Selo de IA: o que o criador decidiu na criação do canal (`CLAUDE.md` do canal). Música de IA ou cena realista feita por IA: selo obrigatório.
+7. Selo de IA: o que o criador decidiu na criação do canal (`CLAUDE.md` do canal). Música de IA ou cena realista feita por IA no vídeo: selo obrigatório. Só a miniatura de IA: não pede (§3).
 8. O que ficou em dúvida vai ao dono, numa seção "Riscos" do `publicacao.md`, antes de publicar.
 
 ## O que não está confirmado

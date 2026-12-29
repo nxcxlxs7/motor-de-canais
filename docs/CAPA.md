@@ -10,6 +10,32 @@ node motor.mjs <vídeo> capa <imagem> "LINHA 1" ["LINHA 2"]     uma versão, sem
 
 Fora de um canal: `node bin/motor.mjs <pasta do vídeo> capa …`.
 
+## Com o que a capa é feita: pergunte primeiro
+
+Regra do dono (29/12/2026): "você deve sempre perguntar se o criador tem opções para criar a thumb, se ele não tem, dê opções pagas e gratuitas". Pergunte na criação do canal, junto com a voz e a trilha. Num canal que ainda não tem a resposta anotada, pergunte antes da primeira capa. A resposta vai para o `CLAUDE.md` do canal (regra Capa, "Feita com"), e a proposta de cada vídeo diz com o que a capa vai ser feita, para o criador trocar se quiser.
+
+- **Já tenho:** a pessoa diz qual é (ChatGPT, Canva, um designer, ela mesma). Use essa, sem sugerir outras.
+- **Não tenho:** mostre as pagas e as gratuitas da tabela, com uma linha de cada, e deixe ela escolher. Nunca suponha a resposta, nem faça a capa de outro jeito "para adiantar".
+
+| Opção | Grátis | Paga | Cuidado |
+|---|---|---|---|
+| **Foto real com o comando `capa`** (o motor) | sim, sem limite | não tem | a foto precisa de licença (Pexels, Pixabay, Wikimedia); não cria cena que não existe em foto |
+| **ChatGPT** (chatgpt.com) | sim, com limite que a página não diz | Go R$ 39,99/mês; Plus R$ 99,90/mês | só cria imagem com a conta conectada |
+| **Gemini** (gemini.google.com) | sim, com limite que muda | Google AI Plus R$ 24,99/mês; Pro R$ 96,99/mês | |
+| **Adobe Express** (adobe.com/express) | sim, algumas criações por dia | Premium US$ 9,99/mês | |
+| **Canva** (canva.com) | sim | Pro: ver o preço na página | alguns elementos só saem no pago |
+| **Ideogram** (ideogram.ai) | não achado na página de preços | Plus US$ 20/mês; avulso a partir de US$ 10 | sem plano, a imagem criada fica pública |
+| **Midjourney** (midjourney.com) | não | ver o preço na página | |
+| **Photopea** (photopea.com) e **GIMP** (gimp.org) | sim | não precisa | editores: servem para montar foto, à mão |
+
+Lido nas páginas oficiais em 29/12/2026, com os preços em reais mostrados para o Brasil; as do Canva e do Midjourney não abriram, e o que está ali veio de sites de comparação. Preço e limite mudam: abra a página antes de dizer um número. Assinar, criar conta e entrar nela é com a pessoa.
+
+**Quando a imagem vem de IA:**
+- Peça sem texto, em 16:9, com o lugar do texto vazio; a escrita entra aqui, pelo `capa.json`.
+- O assunto que existe (um carro, um bicho, um lugar) vai com uma foto de referência com licença, e a imagem pronta é comparada com ela: a IA troca grade, farol, número de portas. A capa do modelo nunca vai como referência (`DIRETRIZES.md` §2).
+- Marque no crédito que é IA e com qual ferramenta (`midia/creditos.json`).
+- Selo: a miniatura feita com IA não pede o selo, desde que não engane (`DIRETRIZES.md` §3).
+
 ## A frase
 
 A regra inteira, com os números, está em `docs/TITULOS-E-CAPAS.md`. Em resumo: 2 ou 3 palavras, com um gatilho (uma vontade: medo, curiosidade, torcida), que mexem com quem nunca viu o vídeo; o vídeo cumpre o que ela promete; e a mesma frase não volta em outro vídeo do canal. As versões do `capa.json` testam frases diferentes, não só cores.

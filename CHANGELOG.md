@@ -4,6 +4,19 @@ Cada versão diz o que muda para quem tem canal. Depois do `git pull` no motor, 
 
 **Canal criado antes da 0.2.0:** o atalho dele ainda não conhece o `atualizar`. Na primeira vez, rode da pasta do motor: `node bin/atualizar.mjs <pasta do canal>` e depois com `--aplicar`.
 
+## 0.2.37 (29/12/2026)
+
+Com o que a thumb é feita: o motor pergunta antes.
+
+**Para o dono do canal**
+- **O motor pergunta se você já tem com o que fazer a thumb** (ChatGPT, Canva, um designer), ao criar o canal e, nos canais que já existem, antes da próxima capa. Se não tem, mostra as opções pagas e as gratuitas, e você escolhe. A resposta fica anotada no `CLAUDE.md` do canal, e a proposta de cada vídeo diz com o que a capa vai ser feita.
+- **As opções, com preço e cuidado de cada uma,** estão em `docs/CAPA.md`, lidas em 29/12/2026. Preço muda: a página é aberta de novo antes de dizer um número.
+- **Thumb feita com IA não pede o selo de IA,** pela página do YouTube, desde que não engane (`docs/DIRETRIZES.md` §3). O selo do vídeo continua seguindo o que está dentro dele.
+- **Como pegar:** `git pull` no motor e, em cada canal, `node motor.mjs atualizar --aplicar`; junte à mão, na regra Capa do `CLAUDE.md` do canal, o "Feita com". Vídeo pronto não muda.
+
+**Para quem mexe no motor**
+- Só texto: `docs/CAPA.md`, `docs/DIRETRIZES.md`, a `criar-canal`, o passo 13 da `produzir` e o `CLAUDE.md` do molde. Nenhum código confere se a pergunta foi feita.
+
 ## 0.2.36 (28/12/2026)
 
 O que faz clicar: as regras de título e de capa de dois estudos do dono (1.590 vídeos de 57 canais).
